@@ -22,9 +22,16 @@ export class RealtimeService extends DocumentUpdates implements RealtimePort {
     this.unsubscribe = context.events.subscribe(event => {
       switch (event.topic) {
         case "session.revoked": {
-          for (const socket of this.sockets.keys()) {
-            if (socket.data.actorId === event.payload.userId
-              && (event.payload.sessionId === null || socket.data.sessionId === event.payload.sessionId)) socket.close(1008, "Session revoked");
+          for (const [socket, connection] of this.sockets) {
+            if (socket.data.actorId !== event.payload.userId) continue;
+            if (event.payload.sessionId === socket.data.sessionId) socket.close(1008, "Session revoked");
+            else if (event.payload.sessionId === null) {
+              // A restarted dispatcher can deliver an older account-wide revocation after a fresh login.
+              void this.track(context.admission.background(async () => {
+                const current = await context.services.get("identity").authenticate(connection.request);
+                if (current?.sessionId !== socket.data.sessionId) socket.close(1008, "Session revoked");
+              }));
+            }
           }
           return;
         }

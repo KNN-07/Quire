@@ -13,7 +13,7 @@ import type { DiagnosticFixRequest, PdfPanelHandle } from "./pdf";
 import { ReviewPanel } from "./review";
 import { GitPanel } from "./git";
 import { AssistantPanel } from "./assistant";
-import { EditorApiError, parseEditorRoute } from "./shared";
+import { EditorApiError, needsAccessRefresh, parseEditorRoute } from "./shared";
 import type { AuthoringHandle, CompileController, CompileState, EditorDocument, EditorNavigation, EditorPageProps, EditorRoute, LanguageActionRequest, ReviewThreadRequest, SourceLocation, SourceSelection } from "./shared";
 import { EditorWorkspaceFrame } from "./workspace";
 import type { EditorAuthoringMode, EditorPanes } from "./workspace";
@@ -111,6 +111,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const refreshWorkspace = useCallback(async () => {
     if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
     const before = controller.getSnapshot();
+    const recoveringAccess = before.kind === "ready" && needsAccessRefresh(before.document?.getSnapshot().persistence);
     try {
       if (await controller.refresh()) setSelection({ anchor: 0, head: 0 });
     } catch (cause) {
@@ -118,7 +119,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       throw cause;
     }
     const after = controller.getSnapshot();
-    if (before.kind === "ready" && after.kind === "ready" && before.userId !== after.userId) await props.onSessionChange();
+    if (before.kind === "ready" && after.kind === "ready" && (recoveringAccess || before.userId !== after.userId)) await props.onSessionChange();
   }, [controller, props.onSessionChange, report]);
   const go = useCallback(async (page: EditorRoute["page"], branch?: string) => {
     if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");

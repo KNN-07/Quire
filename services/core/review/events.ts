@@ -66,9 +66,9 @@ export function registerEvents(context: ModuleContext, store: ReviewStore): () =
           cursor = event.seq;
           switch (event.topic) {
             case "session.revoked": {
-              // Replay must not revoke a valid session created after an old wildcard.
+              // The identity check above also handles delayed account-wide revocations.
               if (live && principal && event.payload.userId === principal.user.id
-                && (event.payload.sessionId === null || event.payload.sessionId === principal.sessionId)) end();
+                && event.payload.sessionId === principal.sessionId) end();
               return;
             }
             case "notification.created": {

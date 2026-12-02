@@ -64,7 +64,8 @@ export function Figure({ editor, parsed, node, apply, report }: FigureProps) {
         onError={() => { setFailure("Image could not be decoded."); setPreview(null); }} />
       : <p>{failure ?? previewMessage}</p>}
     <figcaption>{caption || path}</figcaption>
-    <form onSubmit={event => {
+    <details className="q-visual-figure-settings"><summary>Figure settings</summary>
+    <form key={JSON.stringify([path, caption, label, width])} onSubmit={event => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
       const values = FigureFields.safeParse(Object.fromEntries(data));
@@ -90,5 +91,6 @@ export function Figure({ editor, parsed, node, apply, report }: FigureProps) {
       <Field label="Figure width" name="width" defaultValue={width} readOnly={editor.document.getSnapshot().readOnly} />
       <Button type="submit" disabled={editor.document.getSnapshot().readOnly}>Apply figure</Button>
     </form>
+    </details>
   </figure>;
 }

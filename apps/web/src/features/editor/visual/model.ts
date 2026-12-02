@@ -1,6 +1,7 @@
 export type Interval = { readonly from: number; readonly to: number };
 export type VisualKind = "paragraph" | "heading" | "bold" | "italic" | "list" | "item"
-  | "text" | "math" | "citation" | "reference" | "include" | "island" | "table" | "figure";
+  | "text" | "math" | "citation" | "reference" | "include" | "island" | "table" | "figure"
+  | "abstract" | "byline" | "bibliography";
 export type VisualNode = Interval & {
   readonly kind: VisualKind;
   readonly content: Interval;
@@ -52,4 +53,28 @@ export function escapeText(text: string): string {
       default: return `\\${character}`;
     }
   });
+}
+
+// Visual text and DOM selections use UTF-16 offsets; an escaped TeX character
+// can occupy several source units. Keep an exact boundary for each visible unit.
+const escaped = /\\(?:[{}$&#%_]|text(?:backslash|asciicircum|asciitilde)\{\})/y;
+export function textEscapeAt(source: string, at: number): string {
+  escaped.lastIndex = at;
+  return escaped.exec(source)?.[0] ?? "";
+}
+export function proseText(source: string, literal = false) {
+  let text = "";
+  const offsets = [0];
+  for (let at = 0; at < source.length;) {
+    const token = !literal && source[at] === "\\" ? textEscapeAt(source, at) : "";
+    if (token) {
+      text += token === "\\textbackslash{}" ? "\\" : token === "\\textasciicircum{}" ? "^" :
+        token === "\\textasciitilde{}" ? "~" : token.slice(1);
+      at += token.length;
+    } else if (source.startsWith("\r\n", at)) {
+      text += "\n"; at += 2;
+    } else { text += source.charAt(at); at++; }
+    offsets.push(at);
+  }
+  return { text, offsets };
 }

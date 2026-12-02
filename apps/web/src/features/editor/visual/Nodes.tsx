@@ -1,9 +1,10 @@
 import { assertNever } from "@quire/contracts";
-import { Button } from "../../../ui";
+import { Icon } from "../../../ui";
 import type { SourceEdit, VisualPanelProps } from "../shared";
 import { VisualEditError } from "./model";
-import { fieldEdit } from "./commands";
-import type { Interval, ParsedLatex, VisualNode } from "./model";
+import { IncludedFile } from "./IncludedFile";
+import { Prose, SourceField } from "./Prose";
+import type { ParsedLatex, VisualNode } from "./model";
 import { tableShape } from "./structures";
 import { Figure } from "./Figure";
 
@@ -11,72 +12,51 @@ export type NodeProps = {
   readonly editor: VisualPanelProps;
   readonly parsed: ParsedLatex;
   readonly node: VisualNode;
-  readonly apply: (edits: readonly SourceEdit[]) => void;
+  readonly apply: (edits: readonly SourceEdit[]) => boolean;
   readonly report: (error: Error) => void;
 };
-export function SourceField({ context, range, label, literal = false }: {
-  readonly context: NodeProps; readonly range: Interval; readonly label: string; readonly literal?: boolean;
-}) {
-  const value = context.parsed.source.slice(range.from, range.to);
-  return <textarea aria-label={label} className={`q-visual-input${literal ? " q-visual-literal" : ""}`}
-    data-source-from={range.from} data-source-to={range.to}
-    value={value} rows={Math.max(1, value.split("\n").length)}
-    readOnly={context.editor.document.getSnapshot().readOnly}
-    onSelect={event => {
-      const field = event.currentTarget;
-      const start = range.from + field.selectionStart;
-      const end = range.from + field.selectionEnd;
-      context.editor.onSelectionChange({
-        anchor: field.selectionDirection === "backward" ? end : start,
-        head: field.selectionDirection === "backward" ? start : end,
-      });
-    }}
-    onChange={event => context.apply([fieldEdit(context.parsed.source, range,
-      { text: event.currentTarget.value, literal })])} />;
-}
 export function Nodes(props: NodeProps) {
   const { node, parsed } = props;
-  const children = node.children.map(child => <Nodes {...props} key={`${child.from}:${child.kind}`} node={child} />);
+  const children = node.children.map((child, index) => <Nodes {...props} key={index + ":" + child.kind} node={child} />);
+  const prose = !children.length || children.length === 1 && node.children[0]?.kind === "text"
+    ? <Prose context={props} /> : children;
   switch (node.kind) {
     case "text":
       return parsed.source.slice(node.from, node.to).trim()
-        ? <SourceField context={props} range={node.content} label="Paragraph text" /> : null;
+        ? <Prose context={props} /> : parsed.source.slice(node.from, node.to);
     case "paragraph": return <div className="q-visual-paragraph">{children}</div>;
-    case "heading": return <div className="q-visual-heading" role="group" aria-label={`${node.command} heading`}>
-      {children}
+    case "heading": return <div className="q-visual-heading" data-command={node.command} role="group" aria-label={`${node.command} heading`}>
+      {prose}
     </div>;
-    case "bold": return <strong className="q-visual-bold">{children}</strong>;
-    case "italic": return <em className="q-visual-italic">{children}</em>;
+    case "abstract": return <section className="q-visual-abstract" aria-label="Abstract"><h2>Abstract</h2>
+      <div>{prose}</div></section>;
+    case "byline": return node.content.from === node.content.to ? null :
+      <div className="q-visual-byline" aria-label={node.command}>{children}</div>;
+    case "bold": return <strong className="q-visual-bold">{prose}</strong>;
+    case "italic": return <em className="q-visual-italic">{prose}</em>;
     case "list": return node.command === "enumerate" ? <ol>{children}</ol> : <ul>{children}</ul>;
     case "item": return <li>{children}</li>;
-    case "math": return <label className="q-visual-math">Math (LaTeX)
+    case "math": return <label className="q-visual-math" data-inline={node.command === "$" || node.command === "\\("}><Icon name="sigma" size={14} />
       <SourceField context={props} range={node.content} label="Math expression" literal />
     </label>;
-    case "include": {
-      const path = parsed.source.slice(node.content.from, node.content.to);
-      const file = props.editor.workspace.files.find(entry => entry.path === path || entry.path === `${path}.tex`);
-      return <div className="q-visual-command"><label>{node.command}
-        <SourceField context={props} range={node.content} label={`${node.command} target`} literal /></label>
-        {file ? <Button disabled={props.editor.document.getSnapshot().persistence.kind === "offline"}
-          onClick={() => {
-            void props.editor.document.flush(AbortSignal.timeout(30_000))
-              .then(() => props.editor.navigation.openFile(file.id))
-              .catch((failure: unknown) => {
-                if (!(failure instanceof Error)) throw failure;
-                props.report(failure);
-              });
-          }}>Open {file.path}</Button> : <span>Included file is not in this project.</span>}
-      </div>;
-    }
+    case "include": return <IncludedFile {...props} />;
+    case "bibliography": return <div className="q-visual-bibliography"><Icon name="book" size={17} /><label>Bibliography
+      <SourceField context={props} range={node.content} label="Bibliography files" literal /></label></div>;
     case "citation": case "reference":
-      return <label className="q-visual-command">{node.command}
-        <SourceField context={props} range={node.content} label={`${node.command} target`} literal />
-      </label>;
-    case "island":
+      return <span className="q-visual-token" title={node.command}>
+        <span aria-hidden="true">{node.kind === "citation" ? "[" : "§"}</span>
+        <SourceField context={props} range={node.content} label={node.command + " target"} literal />
+        {node.kind === "citation" && <span aria-hidden="true">]</span>}
+      </span>;
+    case "island": {
+      const raw = parsed.source.slice(node.from, node.to);
+      if (raw === "\\and") return <span className="q-visual-and">·</span>;
+      if (raw === "\\maketitle" || raw === "\\end{document}" || /^\\bibliographystyle\{[^{}]*\}$/.test(raw)) return null;
       return <details className="q-visual-island">
-        <summary>{node.command === "comment" ? "Comment" : `Source island${node.command ? ` · ${node.command}` : ""}`}</summary>
+        <summary><Icon name="code" size={14} />{node.command === "comment" ? "Comment" : node.command || "LaTeX source"}</summary>
         <SourceField context={props} range={node} label="Preserved LaTeX source" literal />
       </details>;
+    }
     case "table": {
       const shape = tableShape(parsed.source, node);
       if (!shape) return <details open className="q-visual-island"><summary>Complex table source</summary>

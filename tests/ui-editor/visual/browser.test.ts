@@ -3,8 +3,8 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { endpoints, resultSchema } from "@quire/contracts";
 import { editorValue } from "../../../apps/web/src/features/editor/shared";
-import { fixtureIds } from "../../fixtures/foundation";
-import { authenticatedContext, projectDocument, startEditorApplication, startEditorBrowser } from "../shared";
+import { exampleFiles, fixtureIds } from "../../fixtures/foundation";
+import { authenticateApi, authenticatedContext, projectDocument, startEditorApplication, startEditorBrowser } from "../shared";
 import type { EditorApplication, EditorBrowser } from "../shared";
 import type { VisualHarness } from "./browser-entry";
 
@@ -48,6 +48,75 @@ async function editAndSave<T>(page: Page, action: () => Promise<T>): Promise<T> 
   const [value] = await Promise.all([action(), receipt]);
   return value;
 }
+test("reads the manuscript on a phone with viewer access", async () => {
+  await using viewer = await authenticatedContext(browser, app, { email: "alex@quire.local",
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await viewer.context.newPage();
+  await page.goto("/projects/" + fixtureIds.project + "/edit");
+  await page.getByRole("group", { name: "Editor mode" }).getByRole("button", { name: "Visual", exact: true }).click();
+  const manuscript = page.getByRole("article", { name: "main.tex" });
+  await manuscript.getByRole("heading", { name: "Introduction", exact: true }).waitFor();
+  expect(await manuscript.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.getByRole("button", { name: "Bold", exact: true }).isDisabled()).toBe(true);
+  expect(await manuscript.locator('[contenteditable="plaintext-only"]').count()).toBe(0);
+  await page.locator(".q-visual").screenshot({ path: fileURLToPath(new URL("./evidence/manuscript-mobile.png", import.meta.url)) });
+  await manuscript.getByRole("button", { name: "Open sections/intro.tex", exact: true }).click();
+  await page.getByRole("article", { name: "sections/intro.tex" }).waitFor();
+}, 90_000);
+
+test("opens the seeded manuscript and edits the included section in its own file", async () => {
+  await using actor = await authenticatedContext(browser, app, { viewport: { width: 1600, height: 960 } });
+  const page = await actor.context.newPage();
+  const scope = { projectId: fixtureIds.project, branch: "main" };
+  const main = await projectDocument(actor.context, { ...scope, fileId: fixtureIds.mainFile });
+  await page.goto('/projects/' + fixtureIds.project + '/edit');
+  const modes = page.getByRole("group", { name: "Editor mode" });
+  await modes.getByRole("button", { name: "Visual", exact: true }).click();
+  const manuscript = page.getByRole("article", { name: "main.tex" });
+  await manuscript.getByRole("heading", { name: "Introduction", exact: true }).waitFor();
+  expect(await manuscript.locator(".q-visual-byline").innerText()).toContain("Mai Tran");
+  expect(await manuscript.getByRole("region", { name: "Abstract" }).innerText()).toContain("We study compact latent dynamics");
+  expect(await manuscript.locator(".q-visual-island:visible").count()).toBe(0);
+  await page.locator(".q-visual").screenshot({ path: fileURLToPath(new URL("./evidence/manuscript.png", import.meta.url)) });
+  await manuscript.getByRole("button", { name: "Open sections/intro.tex", exact: true }).click();
+  const section = page.getByRole("article", { name: "sections/intro.tex" });
+  const heading = section.getByRole("group", { name: "section heading" }).getByRole("textbox");
+  await heading.fill("Revised introduction");
+  await heading.press("Control+End");
+  await page.keyboard.insertText(" & results");
+  await heading.press("Control+Shift+ArrowLeft");
+  await page.getByRole("button", { name: "Bold", exact: true }).click();
+  await section.locator("strong").getByText("results", { exact: true }).waitFor();
+  await modes.getByRole("button", { name: "Code", exact: true }).click();
+  await page.getByRole("textbox", { name: "Source: sections/intro.tex", exact: true }).getByText("Revised introduction", { exact: false }).first().waitFor();
+  await page.locator('.qe-status [data-save-state="saved"]').waitFor();
+  expect((await projectDocument(actor.context, { ...scope, fileId: fixtureIds.mainFile })).text).toBe(main.text);
+  const intro = exampleFiles.find(file => file.path === "sections/intro.tex");
+  if (!intro) throw new Error("Missing included file");
+  expect((await projectDocument(actor.context, { ...scope, fileId: intro.id })).text)
+    .toContain("\\section{Revised introduction \\& \\textbf{results}}");
+}, 90_000);
+
+test("reconnects a read-only manuscript after the same author signs back in", async () => {
+  await using actor = await authenticatedContext(browser, app);
+  const page = await actor.context.newPage();
+  await page.goto('/projects/' + fixtureIds.project + '/edit');
+  await page.getByRole("group", { name: "Editor mode" }).getByRole("button", { name: "Visual", exact: true }).click();
+  const toolbar = page.getByRole("group", { name: "Visual formatting" });
+  await toolbar.locator('button:enabled').first().waitFor();
+  const replacement = await authenticateApi(app);
+  await actor.context.addCookies([replacement.cookie]);
+  const revoked = await actor.context.request.post("/api/me/sessions/revoke-others", {
+    headers: { origin: app.url.origin, "x-csrf-token": replacement.session.csrfToken }, data: {},
+  });
+  expect(revoked.status()).toBe(200);
+  await page.getByRole("button", { name: "Reconnect", exact: true }).waitFor();
+  expect(await toolbar.getByRole("button", { name: "Bold", exact: true }).isDisabled()).toBe(true);
+  await page.getByRole("button", { name: "Reconnect", exact: true }).click();
+  await toolbar.locator('button:enabled').first().waitFor();
+  expect(await page.getByRole("button", { name: "Reconnect", exact: true }).count()).toBe(0);
+}, 90_000);
+
 test.each([1440, 390])("round trips visual, source, TSV and real PNG upload at %i", async width => {
   // Given: real HTTP/WS persistence and the production VisualPanel, no replacement client.
   await using actor = await authenticatedContext(browser, app, {
@@ -79,7 +148,7 @@ test.each([1440, 390])("round trips visual, source, TSV and real PNG upload at %
     }
     expect(snapshot.readOnly).toBe(false);
     const initial = await page.evaluate(() => window.visualHarness.text());
-    const unknown = page.locator("details").filter({ hasText: "Source island · unrecognized" });
+    const unknown = page.locator(".q-visual-island").filter({ has: page.getByText("unrecognized", { exact: true }) });
     await unknown.locator("summary").click();
     const island = unknown.getByRole("textbox", { name: "Preserved LaTeX source" });
     await editAndSave(page, async () =>
@@ -143,6 +212,7 @@ test.each([1440, 390])("round trips visual, source, TSV and real PNG upload at %
       element.addEventListener("error", () => reject(new TypeError("Image decode failed")), { once: true });
       if (element.complete && element.naturalWidth > 0) resolve();
     }));
+    await page.getByText("Figure settings", { exact: true }).click();
     await page.getByRole("textbox", { name: "Figure caption" }).fill("Pasted image caption");
     await page.getByRole("textbox", { name: "Figure label" }).fill("fig:pasted");
     const beforeInvalidFigure = await page.evaluate(() => window.visualHarness.text());

@@ -20,16 +20,16 @@ unlabelled controls and reserializing the document after editing one field.
 
 Required content: paragraphs; section/subsection/chapter/title headings; bold and
 italic; simple ordered/unordered lists; inline/display/environment math; citation
-keys with optional notes; reference/label targets; include placeholders with
-actual navigation; simple tabular cells/alignment; figure previews from actual
+keys with optional notes; reference/label targets; included-file excerpts with
+navigation to the editable file; simple tabular cells/alignment; figure previews from actual
 file bytes, caption, label and width; project-image insertion; actual single PNG
 upload; graphicx insertion; editable unsupported/comment source islands.
 
 Coverage: one visual panel at 1440x900 and 390x844 (true touch/mobile, DPR 3).
 Each final panel has light/dark top/figure/figure-controls/end captures. A single
-document measure aligns headings, text, tables and figure fields. Preamble
-source islands remain available inside one disclosure, with title headings
-still rendered separately. The same E2E narrative edits an
+document measure aligns headings, text, tables and figure fields. Titles,
+authors and abstracts render on the manuscript. A disclosure below the paper
+exposes the complete LaTeX source, including the preamble. The same E2E narrative edits an
 unsupported source island, edits a heading, switches to the fixture source
 surface, edits it, switches back, pastes TSV and one real PNG, updates figure
 fields, compares actual API document bytes and reopens the persistent document.

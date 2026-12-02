@@ -8,14 +8,16 @@ export function parseLatex(source: string, revision: string): ParsedLatex {
   let at = 0;
   while (at < source.length) {
     const start = at;
-    const heading = /^\\(section|subsection|subsubsection|chapter|title)\*?\{/.exec(source.slice(at));
+    const heading = /^\\(section|subsection|subsubsection|chapter|title|author|date)\*?\{/.exec(source.slice(at));
     const environment = /^\\begin\{([^}]+)\}/.exec(source.slice(at));
     if (heading) {
       const open = at + heading[0].length - 1;
       const end = groupEnd(source, open);
       if (end !== null) {
         const content = interval(open + 1, end - 1);
-        nodes.push(node("heading", interval(at, end), { content, command: heading[1] ?? "", children: parseInline(source, content) }));
+        const command = heading[1] ?? "";
+        nodes.push(node(command === "author" || command === "date" ? "byline" : "heading",
+          interval(at, end), { content, command, children: parseInline(source, content) }));
         at = end;
         continue;
       }
@@ -32,6 +34,13 @@ export function parseLatex(source: string, revision: string): ParsedLatex {
         const content = interval(at + environment[0].length, end - `\\end{${name}}`.length);
         const range = interval(at, end);
         switch (name) {
+          case "abstract": {
+            const raw = source.slice(content.from, content.to);
+            const startText = content.from + raw.length - raw.trimStart().length;
+            const prose = interval(startText, Math.max(startText, content.from + raw.trimEnd().length));
+            nodes.push(node("abstract", range, { content: prose, children: parseInline(source, prose) }));
+            break;
+          }
           case "itemize": case "enumerate":
             nodes.push(source.slice(content.from, content.to).includes("\\begin{")
               ? node("island", range, { command: `${name} with nested structure` })
@@ -55,7 +64,7 @@ export function parseLatex(source: string, revision: string): ParsedLatex {
     // Paragraphs stop before blank lines or structural commands, never inside groups.
     while (at < source.length) {
       if (at > start && (/^\s*\n\s*\n/.test(source.slice(at)) ||
-        /^\\(?:begin|end|section|subsection|subsubsection|chapter|title)\b/.test(source.slice(at)))) break;
+        /^\\(?:begin|end|section|subsection|subsubsection|chapter|title|author|date)\b/.test(source.slice(at)))) break;
       if (source[at] === "%") {
         const newline = source.indexOf("\n", at);
         at = newline < 0 ? source.length : newline;

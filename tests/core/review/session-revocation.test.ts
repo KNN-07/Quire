@@ -148,3 +148,22 @@ test("wildcard revocation closes existing matching WS/SSE but not later sessions
   expect(freshSocket.socket.readyState).toBe(WebSocket.OPEN);
   expect(freshStream).not.toContain("session.revoked");
 });
+
+test("a dispatcher restart keeps a later login connected when it reads an old account-wide revocation", async () => {
+  await using fixture = await reviewFixture();
+  const operator = await fixture.login("operator@quire.local");
+  expect((await fixture.request('/api/admin/users/' + ids.kien + '/revoke-sessions',
+    mutation(operator.headers, { expectedVersion: 0 }))).status).toBe(200);
+  const fresh = await fixture.login();
+  await fixture.restart();
+  const scope = { projectId: ids.project, branch: "main" };
+  const source = await fixture.service.loadDocument(scope, ids.mainFile);
+  await using socket = await peer(fixture.url, scope, fresh.headers);
+  await subscribe(socket, source);
+  await using stream = await events(fixture, fresh.headers);
+  const update = socket.next(message => message.type === "update");
+  const checkpoint = await fixture.service.snapshot(fresh.user.id, scope, (await fixture.service.getBranch(scope)).revision);
+  await stream.through(checkpoint.id);
+  await update;
+  await subscribe(socket, source);
+});

@@ -1,6 +1,6 @@
 import { PreferencesSchema, endpoints } from "@quire/contracts";
 import type { Id, Preferences } from "@quire/contracts";
-import { EditorApiError, editorValue, loadEditorWorkspace } from "./shared";
+import { EditorApiError, editorValue, loadEditorWorkspace, needsAccessRefresh } from "./shared";
 import type { EditorClient, EditorDocument, EditorRoute, EditorWorkspace } from "./shared";
 import { createEditorTransport } from "./transport";
 import type { EditorTransport } from "./transport";
@@ -167,7 +167,8 @@ export class EditorSessionController {
         if (request !== this.sequence || this.closed || this.expired) return replaced;
         if (this.refreshRequested) continue;
         const actorChanged = workspace.access.actorId !== current.workspace.access.actorId;
-        const changed = actorChanged || current.workspace.files.some(previous => {
+        const accessRecovery = needsAccessRefresh(current.document?.getSnapshot().persistence);
+        const changed = actorChanged || accessRecovery || current.workspace.files.some(previous => {
           const next = workspace.files.find(file => file.id === previous.id);
           return !next || next.version.epoch !== previous.version.epoch || next.path !== previous.path;
         });

@@ -65,6 +65,10 @@ export function createWorkspaceStore(initial: WorkspaceState) {
     },
   };
 }
+export function needsAccessRefresh(persistence?: PersistenceStatus): boolean {
+  return persistence?.kind === "recovery" &&
+    ["ACCESS_REVOKED", "UNAUTHENTICATED", "SESSION_CHANGED"].includes(persistence.code);
+}
 export function readOnlyReason(access: EffectiveAccess, file: FileEntry, persistence: PersistenceStatus): string | null {
   if (!access.capabilities.edit) return access.capabilities.join ? "Join the project to edit" : "Project access is read-only";
   if (!file.editable) return "This file is not editable text";

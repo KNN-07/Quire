@@ -1,10 +1,10 @@
-import { groupEnd, interval, node } from "./model";
+import { groupEnd, interval, node, textEscapeAt } from "./model";
 import type { VisualKind, VisualNode } from "./model";
 
 const commands: Readonly<Record<string, VisualKind>> = {
   textbf: "bold", textit: "italic", emph: "italic", cite: "citation", citep: "citation",
   citet: "citation", ref: "reference", eqref: "reference", pageref: "reference",
-  input: "include", include: "include", label: "reference",
+  input: "include", include: "include", label: "reference", bibliography: "bibliography",
 };
 /** A conservative scanner: unrecognized syntax is never interpreted or normalized. */
 export function parseInline(source: string, range: { readonly from: number; readonly to: number }): readonly VisualNode[] {
@@ -36,7 +36,7 @@ export function parseInline(source: string, range: { readonly from: number; read
         at = end + close.length;
         nodes.push(node("math", interval(start, at), { content: interval(start + open.length, end), command: open }));
       }
-    } else if (char === "\\") {
+    } else if (char === "\\" && !textEscapeAt(source, at)) {
       const match = /^\\([a-zA-Z@]+\*?|.)/.exec(source.slice(at, range.to));
       const command = match?.[1] ?? "";
       at += match?.[0].length ?? 1;
@@ -80,14 +80,19 @@ export function parseInline(source: string, range: { readonly from: number; read
             at = close;
           }
         }
-        nodes.push(node("island", interval(start, at)));
+        nodes.push(node("island", interval(start, at), { command }));
       }
     } else if (char === "{" || char === "}") {
       const end = groupEnd(source, at, range.to);
       at = end ?? at + 1;
       nodes.push(node("island", interval(start, at)));
     } else {
-      while (at < range.to && !/[\\%${}]/.test(source[at] ?? "")) at++;
+      while (at < range.to) {
+        const escape = source[at] === "\\" ? textEscapeAt(source, at) : "";
+        if (escape) at = Math.min(at + escape.length, range.to);
+        else if (/[\\%${}]/.test(source[at] ?? "")) break;
+        else at++;
+      }
       nodes.push(node("text", interval(start, at)));
     }
   }
