@@ -157,3 +157,5 @@
 .qe-rail-button[aria-pressed="true"]::after{content:"";position:absolute;inset-inline-start:-6px;inset-block:10px;inline-size:2px;border-radius:2px;background:var(--q-brand);animation:q-fade var(--q-motion) var(--q-ease)}
 .qe-compile-status--queued::before,.qe-compile-status--running::before{background:var(--q-warning);animation:q-pulse 1.2s var(--q-ease) infinite}
 .qe-count{animation:q-pop var(--q-motion) var(--q-ease-out)}
+.qe-share-dialog .quire-review__footer>.q-button{display:none}
+.qe-share-dialog .quire-share>.quire-review__section-header{display:none}

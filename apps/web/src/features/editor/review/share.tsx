@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf, Role } from "@quire/contracts";
-import { Button, EmptyState, Field, Modal, Spinner } from "../../../ui";
+import { Button, EmptyState, Field, Icon, Modal, Spinner } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
-import { errorMessage, PanelMessage, reviewRoles } from "./common";
+import { errorMessage, PanelMessage, reviewRoles, roleName } from "./common";
 import { subscribeProjectEvents } from "./events";
 import { ShareAccessLists } from "./share-access";
 import { CurrentBenefits, WritableMembers } from "./WritableMembers";
@@ -149,8 +149,7 @@ export function SharePanel(props: ReviewPanelProps) {
   return <section className="quire-review__section quire-share" aria-labelledby="share-title"
     data-review-live={live ? "true" : "false"}>
     <header className="quire-review__section-header">
-      <div><h2 id="share-title">Share “{workspace.project.name}”</h2>
-        <p>Named roles remain after link revocation. Reviewer links are never offered.</p></div>
+      <div><h2 id="share-title">Share “{workspace.project.name}”</h2></div>
     </header>
     <form className="quire-share__invite" onSubmit={event => {
       event.preventDefault();
@@ -166,26 +165,25 @@ export function SharePanel(props: ReviewPanelProps) {
       <Field label="Email to invite" type="email" required value={email}
         onChange={event => setEmail(event.currentTarget.value)}
         placeholder="coauthor@example.edu" />
-      <label>Role<select value={inviteRole}
+      <label className="quire-share__role">Role<select value={inviteRole}
         onChange={event => {
           const role = event.currentTarget.value;
           if (role === "editor" || role === "reviewer" || role === "viewer") setInviteRole(role);
-        }}>{reviewRoles.map(role => <option value={role} key={role}>{role}</option>)}</select></label>
+        }}>{reviewRoles.map(role => <option value={role} key={role}>{roleName(role)}</option>)}</select></label>
       <Button variant="primary" type="submit" busy={busy === "invite"}>Invite</Button>
     </form>
 
-    <WritableMembers props={props} access={access.data} version={access.version}
-      reload={async () => { await Promise.all([load(), refreshWorkspace()]); }} />
     <ShareAccessLists props={props} access={access.data} busy={busy}
       mutate={mutate} onTransfer={setTransferUser} />
 
     <div className="quire-share__link">
-      <div><h3>Link sharing</h3><p>{access.data.link.role === "off"
+      <div className="quire-share__link-text"><h3>Link sharing</h3><p>{access.data.link.role === "off"
         ? "Only named people can open this project."
-        : `The active link grants ${access.data.link.role} access until it is revoked.`}</p></div>
+        : `The active link grants ${access.data.link.role} access until it is revoked.`}</p>
+        <p className="quire-review__fine">Named roles remain after link revocation. Reviewer links are never offered.</p></div>
       <div className="quire-share__link-actions" role="group" aria-label="Link access">
-        {(["off", "viewer", "editor"] as const).map(role => <Button key={role}
-          variant={access.data.link.role === role ? "dark" : "neutral"}
+        {(["off", "viewer", "editor"] as const).map(role => <Button key={role} variant="ghost" size="small"
+          aria-pressed={access.data.link.role === role}
           busy={busy === `link-${role}`} onClick={() => void setLink(role)}>
           {role === "off" ? "Off" : role === "viewer" ? "Anyone can view" : "Anyone can edit"}
         </Button>)}
@@ -196,12 +194,17 @@ export function SharePanel(props: ReviewPanelProps) {
         })}>Copy link</Button></div>}
     </div>
 
+    <WritableMembers props={props} access={access.data} version={access.version}
+      reload={async () => { await Promise.all([load(), refreshWorkspace()]); }} />
+
     <footer className="quire-review__footer"><a href={`/projects/${workspace.scope.projectId}/git?branch=${encodeURIComponent(workspace.scope.branch)}`}>
-      Share via Git instead</a><span className="quire-review__spacer" />
+      <Icon name="branch" size={14} />Share via Git instead</a><span className="quire-review__spacer" />
       <a className="q-button q-button--neutral q-button--regular"
         href={`/projects/${workspace.scope.projectId}/edit?branch=${encodeURIComponent(workspace.scope.branch)}`}>Done</a></footer>
-    {error && <PanelMessage tone="error">{error}</PanelMessage>}
-    {success && <PanelMessage tone="success">{success}</PanelMessage>}
+    {(error || success) && <div className="quire-share__feedback">
+      {error && <PanelMessage tone="error">{error}</PanelMessage>}
+      {success && <PanelMessage tone="success">{success}</PanelMessage>}
+    </div>}
 
     <Modal open={transferUser !== null} onClose={() => setTransferUser(null)}
       title="Transfer project ownership"
