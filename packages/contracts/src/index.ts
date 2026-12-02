@@ -12,6 +12,7 @@ export * from "./registry";
 export * from "./client";
 export * from "./multipart";
 export * from "./version-headers";
+export * from "./return-path";
 export { WorkerLeaseSchema } from "./routes-compiler";
 export type { WorkerLease } from "./routes-compiler";
 export { AdapterActions, AiToolSchema } from "./routes-adapters";

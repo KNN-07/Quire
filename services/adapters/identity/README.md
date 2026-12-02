@@ -72,7 +72,13 @@ third-party authorization has been verified. Provider failures remain failures.
 ## Browser flows
 
 Start login at `GET /api/auth/:provider/start?returnTo=/projects`. Return paths
-are restricted to local `/projects` and `/settings` paths. The redirect sets
+may target local `/projects`, `/settings`, and `/admin` paths with their query
+and fragment, or the exact `/sign-up?step=start` path. The OAuth state rejects
+return paths carrying a project share credential. For links that require sign-in,
+the browser retains the original link in tab-scoped storage for one sign-in
+attempt, with a ten-minute expiry. OAuth returns carry a correlation nonce
+alongside the destination, and the browser removes it when handling the return.
+The redirect sets
 an HttpOnly, SameSite=Lax browser-binding cookie (Secure under HTTPS).
 Only state hashes and encrypted PKCE verifiers are stored. State expires after
 10 minutes and is consumed before exchange; provider, browser, configuration,

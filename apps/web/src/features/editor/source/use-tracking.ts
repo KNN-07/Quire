@@ -23,7 +23,7 @@ export function useSourceTracking(props: SourcePanelProps, snapshot: DocumentSna
   const write = (next: SourceDraft) => {
     current.current = next;
     setDraft(next);
-    try { saveDraft(key, next); }
+    try { saveDraft(props.workspace, props.document, next); }
     catch (cause) {
       if (!(cause instanceof Error)) throw cause;
       setError(`Draft is retained only in this page's memory: ${cause.message}. Copy it before closing this tab.`);
@@ -75,7 +75,7 @@ export function useSourceTracking(props: SourcePanelProps, snapshot: DocumentSna
         submission = { key: crypto.randomUUID(), body: proposalBody(props.document, current.current, latestAccess.branchRevision) };
         // Persist the exact request before sending it: a lost reply can only retry this request.
         const pending = { ...current.current, submission };
-        saveDraft(key, pending);
+        saveDraft(props.workspace, props.document, pending);
         current.current = pending; setDraft(pending);
       }
       editorValue(await props.client.call(endpoints.suggestionCreate, {

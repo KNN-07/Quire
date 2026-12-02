@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { endpoints } from "@quire/contracts";
+import type { Id } from "@quire/contracts";
 import { createAnchor } from "../review/anchors";
 import type { EditorDocument, EditorWorkspace } from "../shared";
 import { sourceOffset } from "./tex";
+import type { RetainedSource } from "./recovery";
 
 const draftSchema = z.object({
   enabled: z.boolean(), base: z.string(), text: z.string(), epoch: z.number().int().nonnegative(),
@@ -12,6 +14,9 @@ const draftSchema = z.object({
 });
 export type SourceDraft = z.infer<typeof draftSchema>;
 const retained = new Map<string, SourceDraft>();
+const unpersisted = new Map<string, {
+  readonly actorId: Id | null; readonly file: RetainedSource["file"];
+}>();
 
 /** Actor and scope are part of recovery identity; epoch stays in the record to expose conflicts. */
 export function draftKey(workspace: EditorWorkspace, document: EditorDocument): string {
@@ -29,9 +34,33 @@ export function readDraft(key: string, document: EditorDocument): SourceDraft {
   // Do not erase an unreadable recovery record.
   return draftSchema.parse(JSON.parse(raw));
 }
-export function saveDraft(key: string, draft: SourceDraft): void {
+export function saveDraft(workspace: EditorWorkspace, document: EditorDocument, draft: SourceDraft): void {
+  const key = draftKey(workspace, document);
   retained.set(key, draft);
+  const { id, path } = document.file;
+  unpersisted.set(key, { actorId: workspace.access.actorId, file: { id, path } });
+  persistDraft(key, draft);
+}
+
+function persistDraft(key: string, draft: SourceDraft): void {
   sessionStorage.setItem(key, JSON.stringify(draft));
+  unpersisted.delete(key);
+}
+
+function pendingDrafts(actorId: Id) {
+  return [...unpersisted].flatMap(([key, entry]) => {
+    const draft = retained.get(key);
+    return draft && (draft.text !== draft.base || draft.submission) && entry.actorId === actorId
+      ? [{ key, file: entry.file, draft }] : [];
+  });
+}
+
+export function savePendingDrafts(actorId: Id): void {
+  for (const { key, draft } of pendingDrafts(actorId)) persistDraft(key, draft);
+}
+
+export function pendingDraftCopies(actorId: Id): readonly RetainedSource[] {
+  return pendingDrafts(actorId).map(({ key, file, draft }) => ({ key, file, text: draft.text }));
 }
 export function draftConflict(document: EditorDocument, draft: SourceDraft): boolean {
   return document.getSnapshot().version.epoch !== draft.epoch || document.source.toJSON() !== draft.base;

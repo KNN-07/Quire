@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { localReturnUrl } from "@quire/contracts";
 
-/** The same origin check used by password sign-in, shared with signup. */
 export function accountReturnPath(requested: string | null, origin: string): string | null {
-  const destination = requested && URL.canParse(requested, origin) ? new URL(requested, origin) : null;
-  return destination?.origin === origin ? destination.pathname + destination.search + destination.hash : null;
+  const destination = localReturnUrl(requested, origin);
+  return destination ? destination.pathname + destination.search + destination.hash : null;
 }
 export function billingReturnPath(requested: string | null, origin: string): string | null {
   const safe = accountReturnPath(requested, origin);
@@ -38,14 +38,13 @@ export function useAuthReturn(path: string, resume = true): string | null {
   const explicit = params.has("returnTo");
   const [pending] = useState(pendingBillingReturn);
   const requested = explicit ? accountReturnPath(params.get("returnTo"), location.origin) : resume ? pending : null;
-  const destination = billingReturnPath(requested, location.origin) ?? requested;
   useEffect(() => {
     if (!explicit) return;
-    const billing = billingReturnPath(destination, location.origin);
+    const billing = billingReturnPath(requested, location.origin);
     if (billing) localStorage.setItem(key, JSON.stringify({ version: 1, path: billing, expiresAt: Date.now() + 86_400_000 }));
     else clearBillingReturn();
-  }, [explicit, destination]);
-  return destination;
+  }, [explicit, requested]);
+  return requested;
 }
 export function authPath(path: string, returnTo: string | null): string {
   const destination = new URL(path, location.origin);

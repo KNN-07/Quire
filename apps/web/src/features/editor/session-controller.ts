@@ -1,9 +1,12 @@
-import { PreferencesSchema, assertNever, endpoints } from "@quire/contracts";
-import type { FileEntry, Id, Preferences } from "@quire/contracts";
+import { PreferencesSchema, endpoints } from "@quire/contracts";
+import type { Id, Preferences } from "@quire/contracts";
 import { EditorApiError, editorValue, loadEditorWorkspace } from "./shared";
-import type { EditorClient, EditorDocument, EditorRoute, EditorWorkspace, PersistenceStatus } from "./shared";
+import type { EditorClient, EditorDocument, EditorRoute, EditorWorkspace } from "./shared";
 import { createEditorTransport } from "./transport";
 import type { EditorTransport } from "./transport";
+import { discardRetainedSource, readRetainedSource, retainClosingSource, retainedSourceKey, saveRetainedSource } from "./source/recovery";
+import type { RecoveryRecord, RetainedSource } from "./source/recovery";
+import { pendingDraftCopies, savePendingDrafts } from "./source/tracking";
 
 const guestPreferences = PreferencesSchema.parse({
   theme: "system", bindings: "default", fontSize: 13, fontFamily: "plex", lineHeight: "normal",
@@ -13,11 +16,6 @@ const guestPreferences = PreferencesSchema.parse({
   inlineCompletion: false, errorAssist: false, citationWebSearch: false, aiBranch: false,
   shareAiChat: false, compileBeforeCommit: false, version: 0,
 });
-export type RetainedSource = {
-  readonly key: string;
-  readonly file: FileEntry;
-  readonly text: string;
-};
 export type EditorSessionReady = {
   readonly kind: "ready";
   readonly workspace: EditorWorkspace;
@@ -25,7 +23,7 @@ export type EditorSessionReady = {
   readonly preferences: Preferences;
   readonly userId: Id | null;
   readonly userName: string | null;
-  readonly retained: readonly RetainedSource[];
+  readonly retained: readonly RecoveryRecord[];
 };
 export type EditorSessionSnapshot = { readonly kind: "loading" } | EditorSessionReady;
 
@@ -35,12 +33,12 @@ export class EditorSessionController {
   private readonly listeners = new Set<() => void>();
   private readonly abort = new AbortController();
   private transport: EditorTransport | null = null;
-  private unsubscribeDocument: (() => void) | null = null;
   private preferences = guestPreferences;
   private userId: Id | null = null;
   private userName: string | null = null;
-  private retained: readonly RetainedSource[] = [];
-  private dirty = false;
+  private retained: readonly RecoveryRecord[] = [];
+  private recoveryKey: string | null = null;
+  private expired = false;
   private sequence = 0;
   private closed = false;
   private disposal: Promise<void> | null = null;
@@ -63,33 +61,29 @@ export class EditorSessionController {
     return this.snapshot;
   }
   async start(): Promise<void> {
-    const account = await this.client.call(endpoints.me, { params: {}, query: {}, body: undefined }, this.abort.signal);
-    if ("error" in account && account.error.code !== "UNAUTHENTICATED") editorValue(account);
-    if ("data" in account) { this.preferences = account.data.preferences; this.userId = account.data.user.id; this.userName = account.data.user.name; }
     const workspace = await loadEditorWorkspace(this.client, this.route, this.abort.signal);
+    await this.readActor(workspace);
     await this.open(workspace, null);
   }
-  private rememberPersistence(status: PersistenceStatus): void {
-    switch (status.kind) {
-      case "saved": this.dirty = false; break;
-      case "saving": this.dirty = true; break;
-      case "offline": this.dirty = status.pendingUpdates > 0; break;
-      case "recovery": if (status.code === "READ_ONLY_EDIT") this.dirty = true; break;
-      case "connecting": case "closed": break;
-      default: assertNever(status);
-    }
+  private async loadAccount() {
+    const account = await this.client.call(endpoints.me, { params: {}, query: {}, body: undefined }, this.abort.signal);
+    if ("error" in account && account.error.code !== "UNAUTHENTICATED") editorValue(account);
+    return "data" in account ? account.data : null;
   }
-  private bind(document: EditorDocument | null): void {
-    this.unsubscribeDocument?.();
-    this.unsubscribeDocument = null;
-    this.dirty = false;
-    if (document) {
-      this.rememberPersistence(document.getSnapshot().persistence);
-      this.unsubscribeDocument = document.subscribe(() => this.rememberPersistence(document.getSnapshot().persistence));
+  private async readActor(workspace: EditorWorkspace): Promise<void> {
+    const user = await this.loadAccount();
+    if (this.closed || this.expired) return;
+    if ((user?.user.id ?? null) !== workspace.access.actorId) {
+      throw new EditorApiError("SESSION_CHANGED", "The signed-in account changed. Retry opening the editor.");
     }
+    this.userId = user?.user.id ?? null;
+    this.userName = user?.user.name ?? null;
+    this.preferences = user?.preferences ?? guestPreferences;
+    this.recoveryKey = this.userId ? retainedSourceKey(this.userId, workspace.scope) : null;
+    this.retained = this.recoveryKey ? readRetainedSource(this.recoveryKey) : [];
   }
   private async open(workspace: EditorWorkspace, selected: Id | null): Promise<void> {
-    if (this.closed) return;
+    if (this.closed || this.expired) return;
     const transport = createEditorTransport({ client: this.client, workspace });
     this.transport = transport;
     const file = workspace.files.find(entry => entry.id === selected && entry.editable)
@@ -97,16 +91,28 @@ export class EditorSessionController {
       ?? workspace.files.find(entry => entry.kind === "file" && entry.editable);
     try {
       const document = file ? await transport.open(file) : null;
-      if (this.closed) return;
-      this.bind(document);
+      if (this.closed || this.expired) return;
       this.publish({ kind: "ready", workspace, document, preferences: this.preferences, userId: this.userId, userName: this.userName, retained: this.retained });
     } catch (cause) { await this.closeTransport(); throw cause; }
   }
   private closeTransport(): Promise<void> {
     const owned = this.transport;
     this.transport = null;
-    if (owned) this.closingTransport = this.closingTransport.then(() => owned.dispose());
+    if (owned) {
+      this.retained = [...this.retained, ...owned.retainPending()];
+      if (this.recoveryKey) retainClosingSource(this.recoveryKey, this.sourceCopies());
+      this.closingTransport = this.closingTransport.then(() => owned.dispose());
+    }
     return this.closingTransport;
+  }
+  private sourceCopies(): readonly RetainedSource[] {
+    return this.retained.filter((entry): entry is RetainedSource => !("raw" in entry));
+  }
+  private clearActor(): void {
+    this.userId = null;
+    this.userName = null;
+    this.recoveryKey = null;
+    this.retained = [];
   }
   readonly settle = async (): Promise<void> => {
     const { document } = this.ready();
@@ -114,7 +120,7 @@ export class EditorSessionController {
     if (status?.kind === "offline" || status?.kind === "recovery" || status?.kind === "closed") {
       throw new EditorApiError("DOCUMENT_UNAVAILABLE", "Reconnect or recover retained source before leaving this document");
     }
-    if (this.retained.length) throw new EditorApiError("RECOVERY_REQUIRED", "Copy retained local source or explicitly discard its recovery copy before leaving");
+    if (this.sourceCopies().length) throw new EditorApiError("RECOVERY_REQUIRED", "Copy retained local source or explicitly discard its recovery copy before leaving");
     await document?.flush(AbortSignal.timeout(30_000));
   };
   readonly openFile = async (fileId: Id): Promise<void> => {
@@ -127,9 +133,8 @@ export class EditorSessionController {
     if (!transport) throw new EditorApiError("EDITOR_CLOSED", "The document transport is closed");
     const request = ++this.sequence;
     const document = await transport.open(file);
-    if (request !== this.sequence || this.closed) return;
-    this.bind(document);
-    this.publish({ ...current, document });
+    if (request !== this.sequence || this.closed || this.expired) return;
+    this.publish({ ...this.ready(), document });
   };
   readonly refresh = (): Promise<boolean> => {
     this.refreshRequested = true;
@@ -139,24 +144,43 @@ export class EditorSessionController {
         this.refreshRequested = false;
         const current = this.ready();
         const request = ++this.sequence;
-        const workspace = await loadEditorWorkspace(this.client, this.route, this.abort.signal);
+        const workspace = await loadEditorWorkspace(this.client, this.route, this.abort.signal).catch(async (cause: unknown) => {
+          // The new account may be denied before effective access can identify it.
+          if (cause instanceof EditorApiError && ["FORBIDDEN", "NOT_FOUND", "UNAUTHENTICATED"].includes(cause.code)) {
+            const account = await this.loadAccount();
+            if (request === this.sequence && !this.closed && !this.expired && account && account.user.id !== this.userId) {
+              this.publish({ kind: "loading" });
+              const closing = this.closeTransport();
+              this.clearActor();
+              await closing;
+            }
+          }
+          throw cause;
+        });
         if (request !== this.sequence || this.closed) return replaced;
         if (this.refreshRequested) continue;
-        const changed = current.workspace.files.some(previous => {
+        // Anonymous link access can succeed after logout. Let the session guard
+        // preserve the original actor's recovery before the editor changes scope.
+        if (workspace.access.actorId === null && current.userId && !await this.loadAccount()) {
+          throw new EditorApiError("UNAUTHENTICATED", "Your session expired");
+        }
+        if (request !== this.sequence || this.closed || this.expired) return replaced;
+        if (this.refreshRequested) continue;
+        const actorChanged = workspace.access.actorId !== current.workspace.access.actorId;
+        const changed = actorChanged || current.workspace.files.some(previous => {
           const next = workspace.files.find(file => file.id === previous.id);
           return !next || next.version.epoch !== previous.version.epoch || next.path !== previous.path;
         });
         if (!changed) {
-          this.publish({ ...current, workspace });
+          this.publish({ ...this.ready(), workspace });
         } else {
           replaced = true;
-          if (current.document && this.dirty) {
-            this.retained = [...this.retained, { key: crypto.randomUUID(), file: current.document.file, text: current.document.source.toJSON() }];
-          }
           this.publish({ kind: "loading" });
-          this.unsubscribeDocument?.(); this.unsubscribeDocument = null;
-          await this.closeTransport();
-          if (request !== this.sequence || this.closed) return replaced;
+          const closing = this.closeTransport();
+          if (actorChanged) this.clearActor();
+          await closing;
+          if (request !== this.sequence || this.closed || this.expired) return replaced;
+          if (actorChanged) await this.readActor(workspace);
           await this.open(workspace, current.document?.file.id ?? null);
         }
       } while (this.refreshRequested);
@@ -177,8 +201,26 @@ export class EditorSessionController {
     this.transport?.reconnect();
   };
   readonly discardRecovery = (key: string): void => {
+    if (this.recoveryKey) discardRetainedSource(this.recoveryKey, key);
     this.retained = this.retained.filter(entry => entry.key !== key);
     if (this.snapshot.kind === "ready") this.publish({ ...this.snapshot, retained: this.retained });
+  };
+  readonly recoveryCopies = (): readonly RecoveryRecord[] => this.expired && this.userId
+    ? [...this.retained, ...pendingDraftCopies(this.userId)] : this.retained;
+  readonly preserveOnExpiry = (): void => {
+    if (!this.expired) {
+      this.expired = true;
+      this.abort.abort();
+      this.retained = [...this.retained, ...(this.transport?.retainPending(true) ?? [])];
+    }
+    try {
+      const copies = this.sourceCopies();
+      if (!copies.length) return;
+      if (!this.recoveryKey) throw new EditorApiError("RECOVERY_UNAVAILABLE", "The original actor for this source could not be verified");
+      saveRetainedSource(this.recoveryKey, copies);
+    } finally {
+      if (this.userId) savePendingDrafts(this.userId);
+    }
   };
   readonly path = async (page: EditorRoute["page"], branch?: string): Promise<string> => {
     await this.settle();
@@ -193,7 +235,6 @@ export class EditorSessionController {
   readonly dispose = (): Promise<void> => {
     this.disposal ??= (async () => {
       this.closed = true; this.sequence++; this.abort.abort();
-      this.unsubscribeDocument?.(); this.unsubscribeDocument = null;
       await this.closeTransport();
       this.listeners.clear();
     })();

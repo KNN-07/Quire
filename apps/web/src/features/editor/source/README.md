@@ -75,6 +75,17 @@ can perform subsequent direct package edits. Draft selection offsets are not
 published as committed-source selections to Review or Assistant. Normal source
 mode retains its existing transport and authoring paths.
 
+If the authenticated editor session expires, its transport stops sending edits
+and retains full text for documents with pending acknowledgements. The editor
+stores those copies in this tab under the original actor, project and branch.
+After signing in as that actor, the editor offers the copies by file for explicit
+copy or discard. The shared document still opens at its server revision.
+If this tab cannot persist a copy, the editor shows the local text and lets the
+user retry recovery storage before continuing to sign-in.
+The retry also saves any private proposals that only exist in memory, using
+their existing actor-scoped draft records. Unreadable shared recovery records
+remain available to copy as raw text or explicitly discard.
+
 Assembly also supplies ToolsPanel with `sourceToolsClient`. It checks the current
 retained tracking state at HTTP dispatch and rejects every project mutation before
 delegating to the authenticated client. This covers citation copies (which mutate

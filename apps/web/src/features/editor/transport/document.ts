@@ -44,6 +44,7 @@ export class PersistentDocument implements EditorDocument {
     this.ydoc.on("update", this.localUpdate);
   }
   readonly getSnapshot = (): DocumentSnapshot => this.snapshot;
+  get hasPendingEdits(): boolean { return this.pending.length > 0; }
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };

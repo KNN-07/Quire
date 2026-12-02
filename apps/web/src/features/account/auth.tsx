@@ -9,6 +9,7 @@ import { ProviderOptions, useAuthOptions } from "./auth-options";
 import { PasswordCreationField } from "./PasswordStrength";
 import { onboardingScreen, rememberOnboardingScreen } from "./onboarding-progress";
 import { authPath, billingReturnPath, clearBillingReturn, useAuthReturn } from "./onboarding-return";
+import { beginShareOAuth, finishShareSignIn } from "./share-return";
 
 function AuthShell({ signup = false, children }: { readonly signup?: boolean; readonly children: ReactNode }) {
   return <div className={`account-auth${signup ? " account-signup" : ""}`}>
@@ -34,10 +35,11 @@ export function SignIn(props: AccountPageProps) {
   const returnTo = requested ?? (params.get("onboarding") === "1" ? "/sign-up?step=start" : "/projects");
   function navigate(path: string) {
     if (billingReturnPath(path, location.origin)) clearBillingReturn();
-    props.navigate(path);
+    if (props.path === location.pathname + location.search + location.hash) props.navigate(finishShareSignIn(props.path, path));
   }
   return <AuthShell><div><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></div>
-    <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange} navigate={navigate} organizationDiscovery /><div className="account-divider">or with email</div>
+    <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange}
+      navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery /><div className="account-divider">or with email</div>
     {availability.options && !availability.options.passwordEnabled && <p className="account-muted">Password sign-in is disabled by this server. Use an enabled identity provider.</p>}
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);

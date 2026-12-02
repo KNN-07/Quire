@@ -6,7 +6,8 @@ import { BrandMark, Button, Icon, Modal } from "../../ui";
 import { editorValue } from "./shared";
 import type { CompileState, DocumentSnapshot, EditorClient, EditorDocument, EditorLayout, EditorRoute, EditorWorkspace, SourceLocation } from "./shared";
 import type { ToolPanel } from "./tools";
-import type { EditorSessionReady, RetainedSource } from "./session-controller";
+import type { EditorSessionReady } from "./session-controller";
+import type { RecoveryRecord } from "./source/recovery";
 import type { SourceCommand, SourceToolsHandle } from "./source";
 import type { SourceTool } from "./shared";
 
@@ -202,18 +203,25 @@ export function EditorStatus({ model, actions, metadata }: ChromeProps) {
   </>;
 }
 export function EditorRecovery({ retained, discard, copy }: {
-  readonly retained: readonly RetainedSource[];
-  readonly discard: (key: string) => void;
+  readonly retained: readonly RecoveryRecord[];
+  readonly discard?: (key: string) => void;
   readonly copy: (text: string) => void;
 }) {
-  const [selected, setSelected] = useState<RetainedSource | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selected = retained.find(entry => entry.key === selectedKey);
   return <>{retained.map(entry => <details className="qe-message" key={entry.key}>
-    <summary>Unsaved local source retained: {entry.file.path}</summary>
-    <textarea aria-label={`Retained source: ${entry.file.path}`} readOnly value={entry.text} />
-    <Button onClick={() => copy(entry.text)}>Copy retained source</Button>
-    <Button variant="danger" onClick={() => setSelected(entry)}>Discard recovery copy…</Button>
-  </details>)}{selected && <Modal open title="Discard recovery copy?" onClose={() => setSelected(null)}
-    footer={<><Button onClick={() => setSelected(null)}>Cancel</Button><Button variant="danger" onClick={() => { discard(selected.key); setSelected(null); }}>Discard copy</Button></>}>
-    <p>This removes the retained local text for {selected.file.path}. Copy it first if you still need it.</p>
+    {"raw" in entry ? <>
+      <summary>Recovery record preserved but unreadable</summary>
+      <textarea aria-label="Raw recovery record" readOnly value={entry.raw} />
+      <Button onClick={() => copy(entry.raw)}>Copy raw record</Button>
+    </> : <>
+      <summary>Unsaved local source retained: {entry.file.path}</summary>
+      <textarea aria-label={`Retained source: ${entry.file.path}`} readOnly value={entry.text} />
+      <Button onClick={() => copy(entry.text)}>Copy retained source</Button>
+    </>}
+    {discard && <Button variant="danger" onClick={() => setSelectedKey(entry.key)}>Discard recovery copy…</Button>}
+  </details>)}{selected && discard && <Modal open title="Discard recovery copy?" onClose={() => setSelectedKey(null)}
+    footer={<><Button onClick={() => setSelectedKey(null)}>Cancel</Button><Button variant="danger" onClick={() => { discard(selected.key); setSelectedKey(null); }}>Discard copy</Button></>}>
+    <p>This removes {"raw" in selected ? "the unreadable recovery record" : `the retained local text for ${selected.file.path}`}. Copy it first if you still need it.</p>
   </Modal>}</>;
 }

@@ -49,7 +49,7 @@ export function Settings(props: AccountPageProps) {
         {error && <><Notice error={error} message="" /><Button onClick={() => {
           setError(""); setLoading(true);
           void refresh().catch((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; }).finally(() => setLoading(false));
-        }}>Retry loading account</Button><a href="/sign-in">Sign in</a></>}
+        }}>Retry loading account</Button></>}
         {settingsProps && (tab === "profile" ? <Profile {...settingsProps} /> : tab === "editor" || tab === "ai" ? <PreferenceForm {...settingsProps} tab={tab} /> : tab === "security" ? <Security {...settingsProps} /> : tab === "git" ? <GitSettings {...settingsProps} /> : tab === "notifications" ? <Notifications {...settingsProps} /> : tab === "billing" ? <Billing {...settingsProps} /> : tab === "organizations" ? <Organizations {...settingsProps} /> : <><h2>Settings section not found</h2><a href="/settings/profile">Open profile settings</a></>)}
       </main>
     </div>

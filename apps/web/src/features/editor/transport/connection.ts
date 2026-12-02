@@ -2,7 +2,7 @@ import { RealtimeServerMessageSchema, endpoints } from "@quire/contracts";
 import type { RealtimeClientMessage } from "@quire/contracts";
 import { EditorApiError, editorValue } from "../shared";
 import type { EditorClient, EditorWorkspace } from "../shared";
-import { editorEvents } from "../shared/events";
+import { editorEventActor, editorEvents } from "../shared/events";
 import type { PersistentDocument } from "./document";
 import { PresenceBridge } from "./presence";
 
@@ -66,6 +66,13 @@ export class DocumentConnection {
   private send(message: RealtimeClientMessage): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
   }
+  private checkActor(actorId: EditorWorkspace["access"]["actorId"]): void {
+    if (actorId !== this.options.workspace.access.actorId) {
+      const error = new EditorApiError("SESSION_CHANGED", "The signed-in account changed. Refresh the editor before resuming.");
+      this.document.recover(error.code, error.message, null);
+      throw error;
+    }
+  }
   private async connect(): Promise<void> {
     const generation = ++this.generation;
     const { client, workspace } = this.options;
@@ -73,11 +80,13 @@ export class DocumentConnection {
       params: { p: workspace.scope.projectId }, query: { branch: workspace.scope.branch },
       headers: workspace.requestHeaders, body: undefined,
     }, this.abort.signal));
+    this.checkActor(access.actorId);
     this.document.updateWorkspace({ ...workspace, access });
     this.presenceEnabled = access.actorId !== null;
     const protocols = ["quire"];
     if (access.actorId) {
       const session = editorValue(await client.call(endpoints.me, { params: {}, query: {}, body: undefined }, this.abort.signal));
+      this.checkActor(session.user.id);
       protocols.push(`quire.csrf.${session.csrfToken}`);
     }
     if (this.disposed || generation !== this.generation) return;
@@ -115,8 +124,11 @@ export class DocumentConnection {
       this.socket = null;
       this.abort.abort(); this.abort = new AbortController();
       this.presence.clear();
-      if (event.code === 1008) this.document.recover("ACCESS_REVOKED", event.reason || "Session or project access revoked", null);
-      else { this.document.disconnect(); this.schedule(); }
+      if (event.code === 1008) {
+        this.document.recover("ACCESS_REVOKED", event.reason || "Session or project access revoked", null);
+        // A policy close can also mean project access changed. Check session authority.
+        if (access.actorId) this.track(editorEventActor(client, this.abort.signal).then(() => undefined, () => undefined));
+      } else { this.document.disconnect(); this.schedule(); }
     });
   }
   private async events(signal: AbortSignal): Promise<void> {
@@ -131,6 +143,7 @@ export class DocumentConnection {
             params: { p: workspace.scope.projectId }, query: { branch: workspace.scope.branch },
             headers: workspace.requestHeaders, body: undefined,
           }, signal));
+          this.checkActor(access.actorId);
           this.document.updateWorkspace({ ...workspace, access });
         }
       },

@@ -1,4 +1,4 @@
-import ky from "ky";
+import ky, { HTTPError } from "ky";
 import { EventSchema, endpoints } from "@quire/contracts";
 import type { Event, Id } from "@quire/contracts";
 import type { EditorClient, EditorRequestHeaders } from "./contracts";
@@ -123,7 +123,11 @@ class SharedEvents {
           for (;;) {
             const chunk = await reader.read();
             if (controller.signal.aborted) break;
-            if (chunk.done) throw new TypeError("Editor event stream disconnected");
+            if (chunk.done) {
+              // Revocation ends an already-open stream with EOF, after the 200 headers.
+              if (this.authority?.actorId) await eventAuthority(this.input.client, controller.signal);
+              throw new TypeError("Editor event stream disconnected");
+            }
             buffered += decoder.decode(chunk.value, { stream: true });
             // Normalize after buffering so a CRLF split across chunks is intact.
             buffered = buffered.replaceAll("\r\n", "\n");
@@ -145,7 +149,13 @@ class SharedEvents {
           }
         } finally { await reader.cancel(); reader.releaseLock(); }
       } catch (error) {
-        if (!controller.signal.aborted) throw error;
+        if (!controller.signal.aborted) {
+          // Native streams bypass client.call(), so confirm a 401 through the session API.
+          if (error instanceof HTTPError && error.response.status === 401) {
+            await eventAuthority(this.input.client, controller.signal);
+          }
+          throw error;
+        }
       } finally { this.opened = false; }
       if (!this.rewind) return;
     }
