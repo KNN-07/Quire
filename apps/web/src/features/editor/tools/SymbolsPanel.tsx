@@ -13,10 +13,10 @@ export function SymbolsPanel(props: ToolsPanelProps) {
   return <section aria-label="Symbols">
     <h2>Symbols</h2>
     <Field label="Search symbols" value={query} placeholder="Command or glyph" onChange={event => setQuery(event.target.value)} />
-    <div className="editor-tools__cluster" aria-label="Symbol categories">
+    <div className="editor-tools__chips" role="group" aria-label="Symbol categories">
       {symbolCategories.map(name => <Button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</Button>)}
     </div>
-    <p>Inserts LaTeX at the source cursor. Use within math delimiters. Package requirements are shown before insertion.</p>
+    <p className="editor-tools__hint">Inserts LaTeX at the source cursor. Use within math delimiters. Package requirements are shown before insertion.</p>
     <div className="editor-tools__symbols">
       {symbols.filter(symbol => (query ? `${symbol.command} ${symbol.glyph}`.toLowerCase().includes(query.toLowerCase()) : symbol.category === category)).map(symbol =>
         <Button key={symbol.command} title={`${symbol.command}${symbol.packageName ? ` requires ${symbol.packageName}` : " (LaTeX core)"}`}

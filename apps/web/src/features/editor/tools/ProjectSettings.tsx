@@ -8,6 +8,8 @@ import { createToolsActions } from "./actions";
 import { Feedback } from "./Feedback";
 import { useTool } from "./use-tool";
 
+const engineNames = { pdflatex: "pdfLaTeX", latex: "LaTeX", xelatex: "XeLaTeX", lualatex: "LuaLaTeX", plain: "Plain TeX" } as const;
+
 export function ProjectSettings(props: ToolsPanelProps) {
   const state = useTool(props);
   const [settings, setSettings] = useState(props.workspace.project.settings);
@@ -63,7 +65,7 @@ export function ProjectSettings(props: ToolsPanelProps) {
           <p>Only the project owner can rename this project.</p>}
         <label>Compiler engine<select aria-label="Compiler engine" value={settings.engine}
           onChange={event => setSettings({ ...settings, engine: EngineSchema.parse(event.target.value) })}>
-          {EngineSchema.options.map(engine => <option key={engine} value={engine} disabled={environment ? !environment.engines.includes(engine) : false}>{engine}</option>)}
+          {EngineSchema.options.map(engine => <option key={engine} value={engine} disabled={environment ? !environment.engines.includes(engine) : false}>{engineNames[engine]}</option>)}
         </select></label>
         <label>Main document<select aria-label="Main document" value={settings.mainFileId}
           onChange={event => setSettings({ ...settings, mainFileId: IdSchema.parse(event.target.value) })}>
