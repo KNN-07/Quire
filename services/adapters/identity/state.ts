@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IdSchema } from "@quire/contracts";
+import { IdSchema, localReturnUrl } from "@quire/contracts";
 import { ServiceError } from "@quire/runtime";
 import type { ModuleContext, RequestContext } from "@quire/runtime";
 import { hash, secret } from "../../accounts/identity/store";
@@ -13,17 +13,13 @@ const stateSchema = z.object({
   user_id: IdSchema.nullable(), session_id: IdSchema.nullable(), account_version: z.number().nullable(),
 });
 export function returnPath(value: string, publicUrl: string): string {
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") ||
-    value.split("").some((character) => character.charCodeAt(0) < 32)) {
-    throw new ServiceError("OAUTH_RETURN_DENIED", 400, "Return path must be a local projects or settings page");
-  }
-  const destination = new URL(value, publicUrl);
-  if (destination.origin !== new URL(publicUrl).origin || destination.hash ||
-    (!["/projects", "/settings"].some((path) => destination.pathname === path || destination.pathname.startsWith(`${path}/`))
+  const destination = localReturnUrl(value, publicUrl);
+  if (!destination ||
+    (!["/projects", "/settings", "/admin"].some((path) => destination.pathname === path || destination.pathname.startsWith(`${path}/`))
       && value !== "/sign-up?step=start")) {
-    throw new ServiceError("OAUTH_RETURN_DENIED", 400, "Return path must be a local projects or settings page");
+    throw new ServiceError("OAUTH_RETURN_DENIED", 400, "Return path must be a local projects, settings, or administration page");
   }
-  return destination.pathname + destination.search;
+  return destination.pathname + destination.search + destination.hash;
 }
 export class IdentityStates {
   private readonly box: SecretBox;
@@ -82,6 +78,7 @@ export class IdentityStates {
       return row;
     });
     request.responseHeaders.append("set-cookie", this.cookie(input.provider, "", 0));
-    return { ...state, verifier: this.box.open(state.verifier, `identity-state:${digest}`) };
+    return { ...state, return_to: returnPath(state.return_to, this.context.config.publicUrl),
+      verifier: this.box.open(state.verifier, `identity-state:${digest}`) };
   }
 }

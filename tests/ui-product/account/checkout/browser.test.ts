@@ -157,7 +157,7 @@ describe("configured checkout through real account HTTP and merchant protocol", 
     } finally { await context.close(); }
   }, 120_000);
 
-  test("retains real session denial after a preview without navigating", async () => {
+  test("redirects an expired checkout session to sign-in with the billing return path", async () => {
     const context = await app.context(browser);
     try {
       const page = await context.newPage();
@@ -169,13 +169,17 @@ describe("configured checkout through real account HTTP and merchant protocol", 
       });
       expect(logout.ok()).toBe(true);
       const calls = app.provider.calls.length;
+      const landings = app.landings.length;
+      const signIn = page.waitForURL(url => url.pathname === "/sign-in" && url.searchParams.get("returnTo") === "/settings/billing");
       const response = await checkout(page, app.path);
       expect(response.status()).toBe(401);
-      const error = ErrorResultSchema.parse(await response.json()).error;
-      await waitForRenderedText(page, error.message);
-      expect(page.url()).toBe(`${app.app.url.origin}/settings/billing`);
+      expect(ErrorResultSchema.parse(await response.json()).error.code).toBe("UNAUTHENTICATED");
+      await signIn;
+      await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
+      expect(await page.locator(".account-shell").count()).toBe(0);
       expect(app.provider.calls).toHaveLength(calls);
-      await capture(page, "denied-session-1440");
+      expect(app.landings).toHaveLength(landings);
+      await capture(page, "sign-in-session-expired-1440");
     } finally { await context.close(); }
   }, 120_000);
 });

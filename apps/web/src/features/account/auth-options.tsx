@@ -35,17 +35,20 @@ function providerIcon(id: string): IconName {
   return "key";
 }
 
-export function ProviderOptions({ client, availability, returnTo, onSessionChange, navigate, organizationDiscovery = false }: Pick<AccountPageProps, "onSessionChange" | "navigate"> & {
+export function ProviderOptions({ client, availability, returnTo, onSessionChange, navigate, externalReturn, organizationDiscovery = false }: Pick<AccountPageProps, "onSessionChange" | "navigate"> & {
   readonly client: ReturnType<typeof createClient>;
   readonly availability: ReturnType<typeof useAuthOptions>;
   readonly returnTo: string;
+  readonly externalReturn?: () => string;
   readonly organizationDiscovery?: boolean;
 }) {
   const [screen, setScreen] = useState<"providers" | "organization" | "ldap">("providers");
   const { options, error } = availability;
   function selectProvider(provider: string) {
     if (provider === "ldap") { setScreen("ldap"); return; }
-    location.assign(client.url(endpoints.identityStart, { params: { provider }, query: { returnTo }, body: undefined }).href);
+    location.assign(client.url(endpoints.identityStart, {
+      params: { provider }, query: { returnTo: externalReturn?.() ?? returnTo }, body: undefined,
+    }).href);
   }
   if (screen === "ldap") {
     return <LdapSignIn client={client} onSessionChange={onSessionChange} navigate={navigate} returnTo={returnTo} onBack={() => setScreen("providers")} />;

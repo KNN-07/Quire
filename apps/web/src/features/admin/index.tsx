@@ -49,7 +49,7 @@ export function AdminPage({ path, client, navigate }: AdminPageProps) {
     void client.call(endpoints.adminOverview, { params: {}, query: {}, body: undefined }, controller.signal).then(response => {
       if (controller.signal.aborted) return;
       if ("error" in response) {
-        setDenied(["FORBIDDEN", "UNAUTHENTICATED", "DENIED", "UNAUTHORIZED", "OPERATOR_REQUIRED"].includes(response.error.code));
+        setDenied(["FORBIDDEN", "DENIED", "UNAUTHORIZED", "OPERATOR_REQUIRED"].includes(response.error.code));
         setMessage(`${response.error.code}: ${response.error.message}`);
       } else { setOverview(response.data); setMessage(""); }
       setLoading(false);

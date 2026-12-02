@@ -24,12 +24,13 @@ import type { EditorChromeActions, EditorChromeModel } from "./chrome";
 const subscribeEmpty = () => () => undefined;
 const snapshotEmpty = () => null;
 const sessionLoading: EditorSessionSnapshot = { kind: "loading" };
-export function EditorPage(props: EditorPageProps) {
+type SessionExpiryProps = { readonly finishSessionExpiry?: (() => void) | undefined };
+export function EditorPage(props: EditorPageProps & SessionExpiryProps) {
   const route = parseEditorRoute(props.path);
   if (!route) return <main><h1>Project editor not found</h1><Button onClick={() => props.navigate("/projects")}>Back to projects</Button></main>;
   return <EditorSession {...props} route={route} key={`${route.projectId}:${route.branch ?? "main"}:${route.shareToken}`} />;
 }
-function EditorSession(props: EditorPageProps & { readonly route: EditorRoute }) {
+function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly route: EditorRoute }) {
   const { route, client } = props;
   const scopeKey = `${route.projectId}:${route.branch ?? "main"}:${route.shareToken}`;
   const [controller, setController] = useState<EditorSessionController | null>(null);
@@ -39,6 +40,7 @@ function EditorSession(props: EditorPageProps & { readonly route: EditorRoute })
   const activeAuthoring = useRef<{ readonly document: EditorDocument; readonly handle: AuthoringHandle } | null>(null);
   const viewer = useRef<PdfPanelHandle | null>(null);
   const [error, setError] = useState("");
+  const [expiryError, setExpiryError] = useState("");
   const [generation, setGeneration] = useState(0);
   const [working, setWorking] = useState(false);
   const [layout, setLayout] = useState<EditorLayout>("split");
@@ -74,6 +76,18 @@ function EditorSession(props: EditorPageProps & { readonly route: EditorRoute })
     setError(""); setWorking(true);
     try { await action(); } catch (cause) { report(cause); } finally { setWorking(false); }
   }, [report]);
+  const { finishSessionExpiry } = props;
+  const recoverSession = useCallback(() => {
+    if (!finishSessionExpiry) return;
+    try {
+      controller?.preserveOnExpiry();
+      finishSessionExpiry();
+    } catch (cause) {
+      if (!(cause instanceof Error)) throw cause;
+      setExpiryError(cause.message);
+    }
+  }, [controller, finishSessionExpiry]);
+  useEffect(recoverSession, [recoverSession]);
   useEffect(() => {
     let active = true;
     const next = new EditorSessionController(client, route);
@@ -89,8 +103,16 @@ function EditorSession(props: EditorPageProps & { readonly route: EditorRoute })
   }, [client, scopeKey, generation, report]);
   const refreshWorkspace = useCallback(async () => {
     if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
-    if (await controller.refresh()) setSelection({ anchor: 0, head: 0 });
-  }, [controller]);
+    const before = controller.getSnapshot();
+    try {
+      if (await controller.refresh()) setSelection({ anchor: 0, head: 0 });
+    } catch (cause) {
+      if (controller.getSnapshot().kind === "loading") report(cause);
+      throw cause;
+    }
+    const after = controller.getSnapshot();
+    if (before.kind === "ready" && after.kind === "ready" && before.userId !== after.userId) await props.onSessionChange();
+  }, [controller, props.onSessionChange, report]);
   const go = useCallback(async (page: EditorRoute["page"], branch?: string) => {
     if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
     props.navigate(await controller.path(page, branch));
@@ -142,11 +164,20 @@ function EditorSession(props: EditorPageProps & { readonly route: EditorRoute })
     const leaving = (event: BeforeUnloadEvent) => {
       const value = controller?.getSnapshot();
       const status = value?.kind === "ready" ? value.document?.getSnapshot().persistence : null;
-      if (value?.kind === "ready" && (value.retained.length || status && status.kind !== "saved" && status.kind !== "connecting")) event.preventDefault();
+      if (controller?.recoveryCopies().length || status && status.kind !== "saved" && status.kind !== "connecting") event.preventDefault();
     };
     window.addEventListener("keydown", key, true); window.addEventListener("beforeunload", leaving);
     return () => { window.removeEventListener("keydown", key, true); window.removeEventListener("beforeunload", leaving); };
   }, [run, recompile, controller]);
+  if (finishSessionExpiry) return <main className="qe-loading">
+    <h1>Session expired</h1>
+    {expiryError ? <>
+      <p role="alert">This tab could not store your recovery copies. Copy your local source before leaving this page.</p>
+      <EditorRecovery retained={controller?.recoveryCopies() ?? []} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} />
+      {error && <p role="alert">{error}</p>}
+      <Button onClick={recoverSession}>Retry saving recovery copies</Button>
+    </> : <Spinner label="Preserving local source" />}
+  </main>;
   if (!loaded || !controller) return <main className="qe-loading"><h1>Project editor</h1>{error ? <><p role="alert">{error}</p><Button onClick={() => setGeneration(value => value + 1)}>Retry editor</Button></> : <Spinner label="Opening project editor" />}</main>;
   const { workspace, document, preferences } = loaded;
   const common = { client, workspace, document, navigation, refreshWorkspace };
@@ -192,7 +223,7 @@ function EditorSession(props: EditorPageProps & { readonly route: EditorRoute })
   const model: EditorChromeModel = { session: loaded, page: route.page, layout: visibleLayout, tool, toolsOpen, assistantOpen, snapshot, compilation, location, compilerAvailable: compile !== null, working, sourceTracking: trackingEnabled };
   const header = <><EditorHeader model={model} actions={actions} metadata={metadata} />
     {error && <p className="qe-message" role="alert">{error}</p>}
-    <EditorRecovery retained={loaded.retained} discard={controller.discardRecovery} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
+    <EditorRecovery retained={loaded.retained} discard={key => { void run(async () => controller.discardRecovery(key)); }} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
   return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} layout={visibleLayout}
     toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) setAssistantOpen(false); setToolsOpen(value); }}
     assistantOpen={assistantOpen} onAssistantOpenChange={value => { if (value) setToolsOpen(false); setAssistantOpen(value); }}
