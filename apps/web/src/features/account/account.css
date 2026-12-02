@@ -38,11 +38,6 @@
 .account-provider-grid .q-button{padding-inline:var(--q-space-2);min-height:44px}
 .account-auth__form .account-sso{width:100%;min-height:46px}
 .account-auth__form .account-stack{gap:var(--q-space-5)}
-.account-unavailable{color:var(--q-secondary);font-size:var(--q-text-sm);margin-top:calc(var(--q-space-3) * -1)}
-.account-unavailable summary{cursor:pointer;width:fit-content;color:var(--q-tertiary)}
-.account-unavailable summary:hover{color:var(--q-ink)}
-.account-unavailable ul{margin:var(--q-space-4) 0 0;padding:var(--q-space-5) var(--q-space-6);list-style:none;display:flex;flex-direction:column;gap:var(--q-space-4);background:var(--q-inset);border-radius:var(--q-radius-md);line-height:var(--q-line-body);overflow-wrap:anywhere}
-.account-unavailable strong{color:var(--q-ink);font-weight:600}
 .account-password{position:relative}
 .account-forgot{position:absolute;top:0;inset-inline-end:0;font-size:var(--q-text-sm)}
 .account-legal{color:var(--q-secondary);font-size:var(--q-text-sm)}
