@@ -87,7 +87,7 @@ test("reference controls and result sheets expose real states and bounded scroll
     const page = await actor.context.newPage();
     page.on("pageerror", error => setup.errors.push(error.message));
     await openSurface(page, { path: `/projects/${project.id}/edit`, selector: ".qe-main .cm-content" });
-    await page.getByRole("button", { name: "Source", exact: true }).first().click();
+    await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Code", exact: true }).click();
     for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       const take = async (state: string) => {

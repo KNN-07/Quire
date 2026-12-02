@@ -39,7 +39,7 @@ async function hashes(phase: string) {
 }
 async function mode(page: Page, label: "Source" | "Visual") {
   const visible = await surfaceSignal(page, label === "Source" ? sourceSelector : ".q-visual");
-  await page.getByRole("group", { name: "Workspace layout", exact: true }).getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: label === "Source" ? "Code" : label, exact: true }).click();
   await visible.observed;
 }
 async function closeDrawer(page: Page) {

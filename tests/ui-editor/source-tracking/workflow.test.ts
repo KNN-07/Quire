@@ -16,7 +16,7 @@ const textbox = (page: Page) => page.getByRole("textbox", { name: "Source: main.
 const hash = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
 async function capture(page: Page, evidence: string, name: string) {
-  await page.locator(".qe-project-header").getByRole("button", { name: "Source", exact: true }).click();
+  await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Code", exact: true }).click();
   const assistant = page.locator(".qe-project-header").getByRole("button", { name: "Assistant", exact: true });
   if (await assistant.getAttribute("aria-pressed") === "true") await assistant.click();
   for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
@@ -120,7 +120,7 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     const proposed = await page.getByLabel("Retained proposal draft").inputValue();
     expect(proposed).toBe(pasted.replace("article", "report") + "日本語");
     expect((await projectDocument(ownerContext, scope)).text).toBe(original.text);
-    await page.getByRole("button", { name: "Visual", exact: true }).click();
+    await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Visual", exact: true }).click();
     expect(await page.getByRole("textbox", { name: "Source: main.tex", exact: true }).count()).toBe(1);
     await waitForRenderedText(page, "Turn off Track changes in Source");
     await capture(page, evidence, "draft");
@@ -225,7 +225,7 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     await other.getByRole("treeitem", { name: "sections/intro.tex", exact: true }).click();
     await anotherFile.observed;
     const visual = await surfaceSignal(other, '.qe-authoring[aria-label="Visual workspace"]');
-    await other.locator(".qe-project-header").getByRole("button", { name: "Visual", exact: true }).click();
+    await other.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Visual", exact: true }).click();
     await visual.observed;
     const trackedMain = await surfaceSignal(other, '.q-source-panel[data-tracking="on"] .cm-content[aria-label="Source: main.tex"]');
     await other.getByRole("treeitem", { name: "main.tex", exact: true }).click();

@@ -4,17 +4,17 @@ import { IdSchema, assertNever, endpoints } from "@quire/contracts";
 import type { Environment, GitStatus, Id } from "@quire/contracts";
 import { BrandMark, Button, Icon, Modal } from "../../ui";
 import { editorValue } from "./shared";
-import type { CompileState, DocumentSnapshot, EditorClient, EditorDocument, EditorLayout, EditorRoute, EditorWorkspace, SourceLocation } from "./shared";
+import type { CompileState, DocumentSnapshot, EditorClient, EditorDocument, EditorRoute, EditorWorkspace, SourceLocation } from "./shared";
 import type { ToolPanel } from "./tools";
 import type { EditorSessionReady } from "./session-controller";
 import type { RecoveryRecord } from "./source/recovery";
 import type { SourceCommand, SourceToolsHandle } from "./source";
 import type { SourceTool } from "./shared";
+import type { EditorAuthoringMode } from "./workspace";
 
 export type EditorChromeActions = {
   readonly navigate: (page: EditorRoute["page"]) => void;
   readonly projects: () => void;
-  readonly layout: (layout: EditorLayout) => void;
   readonly tool: (tool: ToolPanel) => void;
   readonly assistant: () => void;
   readonly share: () => void;
@@ -27,7 +27,6 @@ export type EditorChromeActions = {
 export type EditorChromeModel = {
   readonly session: EditorSessionReady;
   readonly page: EditorRoute["page"];
-  readonly layout: EditorLayout;
   readonly tool: ToolPanel;
   readonly toolsOpen: boolean;
   readonly assistantOpen: boolean;
@@ -113,10 +112,18 @@ const sourceFormats: readonly { readonly command: SourceCommand; readonly label:
   { command: "comment", label: "Toggle comment" }, { command: "complete", label: "Completion" },
   { command: "line", label: "Go to line" },
 ];
-export function EditorSourceChrome({ document, tools, readOnly }: {
+const authoringModes: readonly { readonly mode: EditorAuthoringMode; readonly label: string }[] = [
+  { mode: "source", label: "Code" }, { mode: "visual", label: "Visual" },
+];
+export function EditorSourceChrome({ document, tools, readOnly, mode, onModeChange }: {
   readonly document: EditorDocument; readonly tools: SourceToolsHandle | null; readonly readOnly: boolean;
+  readonly mode: EditorAuthoringMode; readonly onModeChange: (mode: EditorAuthoringMode) => void;
 }) {
   return <header className="qe-source-header"><strong title={document.file.path}>{document.file.path}</strong>
+    <div className="qe-authoring-modes" role="group" aria-label="Editor mode">
+      {authoringModes.map(entry => <button type="button" key={entry.mode} aria-pressed={mode === entry.mode}
+        onClick={() => onModeChange(entry.mode)}>{entry.label}</button>)}
+    </div>
     <details className="qe-project-menu" onKeyDown={event => {
       if (event.key === "Escape") { event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
     }}><summary className="q-button q-icon-button" aria-label="Source actions" title="Source actions"><Icon name="more" /></summary><nav aria-label="Source actions">
@@ -141,9 +148,6 @@ export function EditorHeader({ model, actions, metadata }: ChromeProps) {
   useEffect(() => { window.document.title = `${pageLabels[model.page]} | ${workspace.project.name} | Quire`; }, [model.page, workspace.project.name]);
   return <header className="q-header qe-project-header"><BrandMark /><h1 className="q-sr-only">{pageLabels[model.page]}</h1>
     <nav className="qe-breadcrumb" aria-label="Breadcrumb"><Button variant="ghost" onClick={actions.projects}>Projects</Button><span aria-hidden="true">/</span><strong className="qe-title">{workspace.project.name}</strong>{model.page !== "edit" && <><span aria-hidden="true">/</span><strong>{pageLabels[model.page]}</strong></>}</nav>
-    {model.page === "edit" && <div className="qe-modes" role="group" aria-label="Workspace layout">
-      {(["source", "split", "visual", "pdf", "stacked"] as const).map(mode => <Button size="small" variant="ghost" key={mode} aria-pressed={model.layout === mode} onClick={() => actions.layout(mode)}>{mode === "stacked" ? "Vertical" : mode === "pdf" ? "PDF" : mode.slice(0, 1).toUpperCase() + mode.slice(1)}</Button>)}
-    </div>}
     {workspace.access.capabilities.join && <Button variant="primary" disabled={model.working || blocked} onClick={actions.join}>Join project to edit</Button>}
     {["edit", "review", "logs"].includes(model.page) && <Button variant={pending || workspace.access.capabilities.join ? "neutral" : "primary"} title={pending ? "Cancel compilation" : "Recompile (Ctrl/Cmd+Enter)"} disabled={!model.compilerAvailable || !workspace.access.capabilities.compile || blocked || model.working}
       onClick={pending ? actions.cancel : actions.compile}><Glyph name="play" small />{pending ? "Cancel compile" : "Recompile"}</Button>}

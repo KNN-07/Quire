@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { mkdir } from "node:fs/promises";
-import type { BrowserContextOptions } from "@playwright/test";
+import type { BrowserContextOptions, Locator } from "@playwright/test";
 import { z } from "zod";
 import { CompileSettingsSchema, endpoints, resultSchema } from "@quire/contracts";
 import { fixtureIds } from "../../fixtures/foundation";
@@ -230,11 +230,45 @@ describe("actual assembled editor routes", () => {
         ...(width === 390 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {}) });
       const page = await actor.context.newPage();
       await openSurface(page, { path: projectPath + "/edit", selector: sourceSelector });
-      const modes = page.getByRole("group", { name: "Workspace layout", exact: true });
-      for (const [layout, label] of [["source", "Source"], ["pdf", "PDF"], ["visual", "Visual"], ["stacked", "Vertical"], ["split", "Split"]] as const) {
-        // When the real header changes the frame, it keeps the ordinary PDF controller mounted.
-        const changed = await surfaceSignal(page, `.qe-panes[data-layout="${layout}"]`);
-        await modes.getByRole("button", { name: label, exact: true }).click();
+      const wide = width === 1440;
+      const pair = page.locator(".qe-panes");
+      const separator = page.getByRole("separator", { name: "Resize source and PDF", exact: true });
+      const editorMode = page.getByRole("group", { name: "Editor mode", exact: true });
+      const tabs = page.getByRole("navigation", { name: "Workspace panes", exact: true });
+      // Pointer drags use one move so that snapping, not an intermediate resize, decides the pane set.
+      // The separator is grabbed away from its centre, where the dock grip sits.
+      const drag = async (handle: Locator, to: (bounds: { x: number; y: number; width: number; height: number }) => readonly [number, number], at = 0.5) => {
+        const [from, area] = await Promise.all([handle.boundingBox(), pair.boundingBox()]);
+        if (!from || !area) throw new TypeError("Layout handle is not rendered");
+        await page.mouse.move(from.x + from.width / 2, from.y + from.height * at);
+        await page.mouse.down();
+        await page.mouse.move(...to(area));
+        await page.mouse.up();
+      };
+      const steps = [
+        { layout: "source", selector: '.qe-panes[data-secondary="false"] .qe-authoring[aria-label="Source workspace"]', act: () => wide
+          ? drag(separator, area => [area.x + area.width * 0.95, area.y + area.height / 2], 0.25)
+          : tabs.getByRole("button", { name: "Source", exact: true }).click() },
+        { layout: "pdf", selector: '.qe-panes[data-source="false"] .qe-secondary', act: () => wide
+          ? drag(separator, area => [area.x + area.width * 0.05, area.y + area.height / 2], 0.25)
+          : tabs.getByRole("button", { name: "PDF", exact: true }).click() },
+        { layout: "visual", selector: ".qe-authoring:not([hidden]) .q-visual", act: async () => {
+          await (wide ? page.getByRole("button", { name: "Show code", exact: true }) : tabs.getByRole("button", { name: "Source", exact: true })).click();
+          await editorMode.getByRole("button", { name: "Visual", exact: true }).click();
+        } },
+        ...wide ? [{ layout: "stacked", selector: '.qe-panes[data-dock="bottom"][data-source="true"][data-secondary="true"]',
+          act: () => drag(page.getByRole("button", { name: /^Move PDF/ }), area => [area.x + area.width / 2, area.y + area.height * 0.95]) },
+        { layout: "pdf-left", selector: '.qe-panes[data-dock="left"][data-source="true"][data-secondary="true"]',
+          act: () => drag(page.getByRole("button", { name: /^Move PDF/ }), area => [area.x + area.width * 0.05, area.y + area.height / 2]) }] : [],
+        { layout: "split", selector: '.qe-panes[data-orientation="horizontal"] .qe-authoring:not([hidden]) .cm-content', act: async () => {
+          if (wide) await page.getByRole("button", { name: /^Move PDF/ }).press("ArrowRight");
+          await editorMode.getByRole("button", { name: "Code", exact: true }).click();
+        } },
+      ] as const;
+      for (const { layout, selector, act } of steps) {
+        // When real drags and toggles change the frame, it keeps the ordinary PDF controller mounted.
+        const changed = await surfaceSignal(page, selector);
+        await act();
         await changed.observed;
         expect(await page.locator(".q-pdf-panel").count()).toBe(1);
         if (layout === "visual") {
