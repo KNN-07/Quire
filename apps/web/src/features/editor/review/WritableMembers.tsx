@@ -3,7 +3,7 @@ import { endpoints } from "@quire/contracts";
 import type { Id, ResponseOf } from "@quire/contracts";
 import { Button } from "../../../ui";
 import type { EditorWorkspace, ReviewPanelProps } from "../shared";
-import { errorMessage, PanelMessage } from "./common";
+import { errorMessage, initials, PanelMessage } from "./common";
 import "./benefits.css";
 
 type Access = ResponseOf<typeof endpoints.accessGet>;
@@ -83,14 +83,14 @@ export function WritableMembers({ props, access, version, reload }: {
   }
   return <section className="quire-benefits" aria-labelledby="writable-members-title"
     data-writable-version={version} data-selection-required={access.writableSelection.selectionRequired}>
-    <h3 id="writable-members-title">Writable collaborators</h3>
-    <p>{access.writableSelection.effectiveCount} effective · {capacity === null ? "Unlimited capacity" : `${capacity} writable ${capacity === 1 ? "place" : "places"}`}. Owners and Viewers do not use a place.</p>
+    <header className="quire-benefits__header"><h3 id="writable-members-title">Writable collaborators</h3>
+      <span className="quire-benefits__count">{access.writableSelection.effectiveCount} effective · {capacity === null ? "Unlimited capacity" : `${capacity} writable ${capacity === 1 ? "place" : "places"}`}</span></header>
+    <p className="quire-benefits__hint">Editors and Reviewers use a writable place. Owners and Viewers do not use a place.</p>
     {access.writableSelection.selectionRequired && <PanelMessage tone="error">
       Selection required. Current assignments exceed capacity; no Editor or Reviewer is writable until the owner selects a group that fits.
     </PanelMessage>}
-    <p>Unselected people keep their assigned roles and retained history and proposals. Their effective role is Viewer until selected again; current benefits still govern history access.</p>
     <form className="quire-benefits__form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <label>Selection mode<select value={selected === null ? "automatic" : "explicit"} disabled={busy || stale}
+      <label className="quire-benefits__mode">Selection mode<select value={selected === null ? "automatic" : "explicit"} disabled={busy || stale}
         onChange={event => {
           setSelected(event.currentTarget.value === "automatic" ? null : candidates.flatMap(member =>
             member.memberId === null ? [] : [member.memberId]));
@@ -113,6 +113,7 @@ export function WritableMembers({ props, access, version, reload }: {
                   setSelected(event.currentTarget.checked ? [...selected, id] : selected.filter(value => value !== id));
                   setDirty(true); setSuccess("");
                 }} />
+              <span className="quire-review__avatar" aria-hidden="true">{initials(member.user.name)}</span>
               <span><strong>{member.user.name}</strong><span>Assigned: {member.role} · Effective: {member.effectiveRole}</span>
                 {member.capacityLimited && <span>Read-only: writable capacity. Assigned role preserved.</span>}
               </span>
@@ -120,13 +121,14 @@ export function WritableMembers({ props, access, version, reload }: {
           </li>;
         })}
       </ul>
-      {candidates.length === 0 && <p>No Editors or Reviewers are assigned. Invite a named collaborator above.</p>}
-      <p>{count} selected{capacity === null ? "" : ` of ${capacity} places`}.
-        {overCapacity ? " Deselect collaborators or increase the owner's benefits before saving." : ""}</p>
+      {candidates.length === 0 && <p className="quire-benefits__empty">No Editors or Reviewers are assigned. Invite a named collaborator above.</p>}
+      <p className="quire-benefits__hint">Unselected people keep their assigned roles and retained history and proposals. Their effective role is Viewer until selected again; current benefits still govern history access.</p>
       {stale && <PanelMessage tone="error">Access changed while this selection was open. Reload access and review current roles and capacity before saving again.</PanelMessage>}
       <div className="quire-benefits__actions">
-        <Button type="submit" busy={busy} disabled={!dirty || overCapacity || stale}>Save writable selection</Button>
-        <Button disabled={busy} onClick={() => void reloadCurrent()}>Reload access</Button>
+        <span className="quire-benefits__selected" data-over={overCapacity || undefined}>{count} selected{capacity === null ? "" : ` of ${capacity} places`}.
+          {overCapacity ? " Deselect collaborators or increase the owner's benefits before saving." : ""}</span>
+        <Button size="small" variant="ghost" disabled={busy} onClick={() => void reloadCurrent()}>Reload access</Button>
+        <Button size="small" type="submit" busy={busy} disabled={!dirty || overCapacity || stale}>Save writable selection</Button>
       </div>
     </form>
     {error && <PanelMessage tone="error">{error}</PanelMessage>}

@@ -28,3 +28,8 @@ export function localTime(instant: string): string {
 }
 
 export const reviewRoles = ["editor", "reviewer", "viewer"] as const;
+
+/** Display name for a role value; the value itself stays lowercase in requests. */
+export function roleName(role: string): string {
+  return role.slice(0, 1).toUpperCase() + role.slice(1);
+}

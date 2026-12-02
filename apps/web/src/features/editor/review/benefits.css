@@ -19,3 +19,31 @@
   .quire-benefits{font-size:var(--q-text-dialog)}
   .quire-benefits select,.quire-benefits .q-button{font-size:inherit;min-block-size:var(--q-touch-target)}
 }
+
+/* Capacity and benefits: a header with a count pill, a bordered member list and a quiet stat card. */
+.quire-benefits{gap:var(--q-space-5);padding-block:var(--q-space-8) 0;font-size:var(--q-text-base)}
+.quire-benefits h3{font-size:var(--q-text-base);font-weight:600}
+.quire-benefits__header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--q-space-3)}
+.quire-benefits__count{padding:2px var(--q-space-4);border-radius:999px;background:var(--q-wash);color:var(--q-secondary);font-size:var(--q-text-sm);font-weight:500}
+.quire-benefits .quire-benefits__hint{font-size:var(--q-text-sm);line-height:1.5;color:var(--q-tertiary)}
+.quire-review .quire-benefits__mode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--q-space-3);font-size:var(--q-text-sm)}
+.quire-review .quire-benefits__mode select{inline-size:auto;min-inline-size:13rem;min-block-size:32px;padding-block:0;font-size:var(--q-text-sm);font-weight:400}
+.quire-benefits__members{border:1px solid var(--q-border);border-radius:var(--q-radius-md);overflow:hidden}
+.quire-benefits__members:empty{display:none}
+.quire-benefits__members>li{padding:0}
+.quire-benefits__members>li:last-child{border-block-end:0}
+.quire-review .quire-benefits__member{min-block-size:52px;padding:var(--q-space-3) var(--q-space-5);font-weight:400}
+.quire-benefits__member strong{font-weight:600}
+.quire-benefits__member>span>span{font-size:var(--q-text-sm)}
+.quire-benefits__member:has(input:enabled:checked){background:var(--q-active-line)}
+.quire-benefits__member:has(input:disabled){cursor:default}
+.quire-benefits__empty{padding:var(--q-space-6);border:1px dashed var(--q-control-border);border-radius:var(--q-radius-md);text-align:center;color:var(--q-secondary)}
+.quire-benefits__actions{align-items:center;gap:var(--q-space-2)}
+.quire-benefits__selected{flex:1;min-inline-size:10rem;font-size:var(--q-text-sm);color:var(--q-secondary)}
+.quire-benefits__selected[data-over]{color:var(--q-error)}
+.quire-benefits .quire-benefits{gap:var(--q-space-4);padding:var(--q-space-6);border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-inset)}
+.quire-benefits .quire-benefits h3{font-size:var(--q-text-sm);color:var(--q-secondary)}
+.quire-benefits__values{grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));gap:var(--q-space-4)}
+.quire-benefits__values dt{font-size:var(--q-text-sm);color:var(--q-tertiary)}
+.quire-benefits__values dd{font-weight:600}
+.quire-benefits>p:last-child{font-size:var(--q-text-sm);color:var(--q-tertiary)}
