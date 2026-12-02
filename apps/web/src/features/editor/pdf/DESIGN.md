@@ -44,8 +44,9 @@ Required content: Recompile, cancel, automatic compile, draft, stop on first
 error, cache clear, actual job status/revision/time, last-good PDF label,
 page number/count, zoom, presentation, PDF.js/browser viewer, download,
 source-to-PDF and PDF-to-source navigation.
-Assembly receives Source, Split, Visual, PDF and Stacked layout controls;
-the surrounding workspace, not this panel, owns their geometry.
+The surrounding workspace, not this panel, owns pane geometry: dragging the
+pair separator resizes, past 90% hides the smaller pane, and the dock grip
+places the PDF against any edge: right, left, below or above. The Code/Visual toggle lives in the file header.
 Incomplete TeX is persisted unchanged, including a missing or misspelled
 documentclass. Compilation uses the acknowledged source revision and displays
 the compiler's diagnostics; the UI does not repair or reject draft syntax.

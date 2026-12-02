@@ -12,7 +12,7 @@ import type { RemoteFixture } from "./fixture";
 
 async function enable(page: Page, project: string, target?: string) {
   await openSurface(page, { path: `/projects/${project}/edit`, selector: ".qe-main .cm-content" });
-  await page.getByRole("button", { name: "Source", exact: true }).first().click();
+  await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Code", exact: true }).click();
   await page.locator(".q-source-references summary").click();
   if (target) {
     expect(await page.getByLabel("Inline bibliography destination").inputValue()).toBe("");

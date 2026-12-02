@@ -172,7 +172,6 @@ export type EditorSlots = {
   readonly header: ReactNode;
   readonly tools: ReactNode;
   readonly source: ReactNode;
-  readonly visual: ReactNode;
   readonly pdf: ReactNode;
   readonly review: ReactNode;
   readonly git: ReactNode;

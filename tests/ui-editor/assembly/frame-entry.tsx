@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { createSession } from "../../../apps/web/src/session";
 import { BrandMark, Button } from "../../../apps/web/src/ui";
 import { EditorWorkspaceFrame } from "../../../apps/web/src/features/editor/workspace";
+import type { EditorAuthoringMode } from "../../../apps/web/src/features/editor/workspace";
 import { loadEditorWorkspace, parseEditorRoute } from "../../../apps/web/src/features/editor/shared";
-import type { AuthoringHandle, EditorLayout, EditorNavigation, SourceSelection } from "../../../apps/web/src/features/editor/shared";
+import type { AuthoringHandle, EditorNavigation, SourceSelection } from "../../../apps/web/src/features/editor/shared";
 import { createEditorTransport } from "../../../apps/web/src/features/editor/transport";
 import type { EditorTransport } from "../../../apps/web/src/features/editor/transport";
 import { SourcePanel } from "../../../apps/web/src/features/editor/source";
@@ -38,7 +39,7 @@ async function boot() {
   const host = window.document.getElementById("frame-root");
   if (!host) throw new TypeError("Geometry fixture root is missing");
   function Frame() {
-    const [layout, setLayout] = useState<EditorLayout>("source");
+    const [layout, setLayout] = useState<EditorAuthoringMode>("source");
     const [tools, setTools] = useState(!matchMedia("(max-width:1023px)").matches);
     const [preferences, setPreferences] = useState(initialPreferences);
     const [selection, setSelection] = useState<SourceSelection>({ anchor: 0, head: 0 });
@@ -55,7 +56,7 @@ async function boot() {
       selection, onSelectionChange: setSelection, onHandle, diagnostics: [],
       navigation, refreshWorkspace: async () => { await loadEditorWorkspace(session.client, currentRoute); },
     };
-    return <EditorWorkspaceFrame userId={userId} layout={layout} page="edit"
+    return <EditorWorkspaceFrame userId={userId} authoring={layout} panes="authoring" onPanesChange={() => undefined} page="edit"
       toolsOpen={tools} onToolsOpenChange={setTools} assistantOpen={false}
       onAssistantOpenChange={() => { throw new TypeError("Assistant is outside this geometry fixture"); }}
       rail={<Button variant="ghost" onClick={() => setTools(value => !value)}>Files</Button>}
@@ -66,8 +67,7 @@ async function boot() {
         tools: <div style={{ padding: "var(--q-space-5)" }}><h2>Files</h2><ul>
           {workspace.files.map(entry => <li key={entry.id}>{entry.path}</li>)}
         </ul></div>,
-        source: layout === "source" ? <SourcePanel {...authoring} /> : null,
-        visual: layout === "visual" ? <VisualPanel {...authoring} /> : null,
+        source: layout === "source" ? <SourcePanel {...authoring} /> : <VisualPanel {...authoring} />,
         pdf: null, review: null, git: null,
         status: <span>{snapshot.persistence.kind === "saved" ? "All changes saved" : document.getSnapshot().readOnlyReason}</span>,
       }} />;

@@ -215,8 +215,8 @@ describe("independent current-source editor visual matrix", () => {
               await page.keyboard.press("Escape");
               await page.keyboard.press("Escape");
             } else {
-              await page.getByRole("button", { name: "Vertical", exact: true }).click();
-              const stacked = await surfaceSignal(page, '.qe-panes[data-layout="stacked"]');
+              const stacked = await surfaceSignal(page, '.qe-panes[data-orientation="vertical"]');
+              await page.getByRole("button", { name: /^Move PDF/ }).press("ArrowDown");
               await stacked.observed;
               await optionsSummary.click();
               await page.screenshot({ path: `${evidence}/${base}-stacked-options.png` });

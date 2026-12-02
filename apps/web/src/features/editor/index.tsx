@@ -14,8 +14,9 @@ import { ReviewPanel } from "./review";
 import { GitPanel } from "./git";
 import { AssistantPanel } from "./assistant";
 import { EditorApiError, parseEditorRoute } from "./shared";
-import type { AuthoringHandle, CompileController, CompileState, EditorDocument, EditorLayout, EditorNavigation, EditorPageProps, EditorRoute, LanguageActionRequest, ReviewThreadRequest, SourceLocation, SourceSelection } from "./shared";
+import type { AuthoringHandle, CompileController, CompileState, EditorDocument, EditorNavigation, EditorPageProps, EditorRoute, LanguageActionRequest, ReviewThreadRequest, SourceLocation, SourceSelection } from "./shared";
 import { EditorWorkspaceFrame } from "./workspace";
+import type { EditorAuthoringMode, EditorPanes } from "./workspace";
 import { EditorSessionController } from "./session-controller";
 import type { EditorSessionSnapshot } from "./session-controller";
 import { EditorHeader, EditorRail, EditorRecovery, EditorSourceChrome, EditorStatus, useEditorMetadata } from "./chrome";
@@ -24,6 +25,10 @@ import type { EditorChromeActions, EditorChromeModel } from "./chrome";
 const subscribeEmpty = () => () => undefined;
 const snapshotEmpty = () => null;
 const sessionLoading: EditorSessionSnapshot = { kind: "loading" };
+/** A saved default view selects the authoring producer and which panes start visible. */
+function defaultPanes(view: Preferences["defaultView"]): EditorPanes {
+  return view === "source" ? "authoring" : view === "pdf" ? "secondary" : "both";
+}
 type SessionExpiryProps = { readonly finishSessionExpiry?: (() => void) | undefined };
 export function EditorPage(props: EditorPageProps & SessionExpiryProps) {
   const route = parseEditorRoute(props.path);
@@ -43,7 +48,8 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const [expiryError, setExpiryError] = useState("");
   const [generation, setGeneration] = useState(0);
   const [working, setWorking] = useState(false);
-  const [layout, setLayout] = useState<EditorLayout>("split");
+  const [mode, setMode] = useState<EditorAuthoringMode>("source");
+  const [panes, setPanes] = useState<EditorPanes>("both");
   const [tool, setTool] = useState<ToolPanel>("files");
   const [toolsOpen, setToolsOpen] = useState(() => matchMedia("(min-width:1024px)").matches);
   const [assistantOpen, setAssistantOpen] = useState(() => matchMedia("(min-width:1280px)").matches);
@@ -69,8 +75,8 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       && readDraft(draftKey(current.workspace, current.document), current.document).enabled;
   }), [client]);
   useEffect(() => () => { toolsSession.current = null; }, []);
-  const visibleLayout = trackingEnabled && layout === "visual" ? "source" : layout;
-  useEffect(() => { if (trackingEnabled && layout === "visual") setLayout("source"); }, [trackingEnabled, layout]);
+  const visibleMode = trackingEnabled ? "source" : mode;
+  useEffect(() => { if (trackingEnabled && mode === "visual") setMode("source"); }, [trackingEnabled, mode]);
   const report = useCallback((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; }, []);
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(""); setWorking(true);
@@ -96,7 +102,8 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       const value = next.getSnapshot();
       if (active && value.kind === "ready") {
         const tracking = value.document && readDraft(draftKey(value.workspace, value.document), value.document).enabled;
-        setLayout(tracking && value.preferences.defaultView === "visual" ? "source" : value.preferences.defaultView);
+        setMode(value.preferences.defaultView === "visual" && !tracking ? "visual" : "source");
+        setPanes(defaultPanes(value.preferences.defaultView));
       }
     }).catch(cause => { if (active) report(cause); });
     return () => { active = false; void next.dispose().catch(cause => window.reportError(cause)); };
@@ -121,7 +128,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
     async openFile(fileId) {
       if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
       await controller.openFile(fileId); setSelection({ anchor: 0, head: 0 });
-      setLayout(currentLayout => currentLayout === "pdf" ? "split" : currentLayout);
+      setPanes(current => current === "secondary" ? "both" : current);
       if (!["edit", "logs", "review"].includes(route.page)) await go("edit");
     },
     changeBranch: branch => go("edit", branch),
@@ -138,7 +145,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       const prefix = text.split("\n").slice(0, location.line - 1);
       const at = prefix.reduce((sum, line) => sum + line.length + 1, 0) + location.column - 1;
       setSelection({ anchor: at, head: at });
-      setLayout(currentLayout => currentLayout === "pdf" ? "split" : currentLayout);
+      setPanes(current => current === "secondary" ? "both" : current);
       if (value.kind === "ready" && activeAuthoring.current?.document === value.document) {
         activeAuthoring.current.handle.reveal(location); pendingLocation.current = null;
       }
@@ -185,7 +192,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const onPreferencesChange = (value: Preferences) => {
     if (value.defaultView !== preferences.defaultView) {
       if (value.defaultView === "visual" && trackingEnabled) setError("Turn off Track changes in Source before using Visual. Your proposal draft will be retained.");
-      else setLayout(value.defaultView);
+      else { setMode(value.defaultView === "visual" ? "visual" : "source"); setPanes(defaultPanes(value.defaultView)); }
     }
     controller.updatePreferences(value);
     window.document.documentElement.dataset["theme"] = value.theme;
@@ -202,13 +209,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
       await controller.settle(); await controller.dispose(); props.navigate("/projects");
     }); },
-    layout: next => {
-      if (next === "visual" && trackingEnabled) {
-        setError("Turn off Track changes in Source before using Visual. Your proposal draft will be retained.");
-        return;
-      }
-      setLayout(next);
-    }, tool: chooseTool,
+    tool: chooseTool,
     assistant: () => { if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setAssistantOpen(value => !value); },
     share: () => { setAssistantOpen(false); if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setDialog("share"); },
     chat: () => { setAssistantOpen(false); if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setDialog("chat"); },
@@ -217,25 +218,33 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
     cancel: () => { void run(async () => { if (!compile) throw new EditorApiError("COMPILER_LOADING", "Compilation is still connecting"); await compile.cancel(); }); },
     sourceToPdf: () => { void run(async () => {
       if (!viewer.current || !location) throw new EditorApiError("NO_PREVIEW", "Compile a PDF and select a source location first");
-      await viewer.current.forward(location); if (layout === "source") setLayout("split");
+      await viewer.current.forward(location); setPanes(current => current === "authoring" ? "both" : current);
     }); },
   };
-  const model: EditorChromeModel = { session: loaded, page: route.page, layout: visibleLayout, tool, toolsOpen, assistantOpen, snapshot, compilation, location, compilerAvailable: compile !== null, working, sourceTracking: trackingEnabled };
+  const changeMode = (next: EditorAuthoringMode) => {
+    if (next === "visual" && trackingEnabled) {
+      setError("Turn off Track changes in Source before using Visual. Your proposal draft will be retained.");
+      return;
+    }
+    setMode(next);
+  };
+  const model: EditorChromeModel = { session: loaded, page: route.page, tool, toolsOpen, assistantOpen, snapshot, compilation, location, compilerAvailable: compile !== null, working, sourceTracking: trackingEnabled };
   const header = <><EditorHeader model={model} actions={actions} metadata={metadata} />
     {error && <p className="qe-message" role="alert">{error}</p>}
     <EditorRecovery retained={loaded.retained} discard={key => { void run(async () => controller.discardRecovery(key)); }} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
-  return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} layout={visibleLayout}
+  return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} authoring={visibleMode} panes={panes} onPanesChange={setPanes}
     toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) setAssistantOpen(false); setToolsOpen(value); }}
     assistantOpen={assistantOpen} onAssistantOpenChange={value => { if (value) setToolsOpen(false); setAssistantOpen(value); }}
     rail={<EditorRail model={model} actions={actions} metadata={metadata} />}
     slots={{ header, tools: <ToolsPanel {...common} client={toolsClient} filesPresentation="compact" authoring={trackingEnabled ? null : authoring} panel={tool} onPanelChange={setTool} onPreferencesChange={onPreferencesChange} onSessionChange={props.onSessionChange} />,
-      source: source ? <div className="qe-source"><EditorSourceChrome document={source.document} tools={sourceTools} readOnly={snapshot?.readOnly ?? true} />
-        <SourcePanel {...source} presentation="embedded" onToolsHandle={setSourceTools} onTrackingChange={setSourceTracking}
+      source: source ? <div className="qe-source">
+        <EditorSourceChrome document={source.document} tools={visibleMode === "source" ? sourceTools : null} readOnly={snapshot?.readOnly ?? true}
+          mode={visibleMode} onModeChange={changeMode} />
+        {visibleMode === "visual" ? <VisualPanel {...source} /> : <SourcePanel {...source} presentation="embedded" onToolsHandle={setSourceTools} onTrackingChange={setSourceTracking}
           onLanguageAction={request => {
             setDiagnosticFix(null); setThreadContext(null); setLanguageAction(request);
             setToolsOpen(false); setAssistantOpen(true);
-          }} /></div> : <p className="qe-message">No editable text file is selected. Open Files to create or select one.</p>,
-      visual: source ? <VisualPanel {...source} /> : <p className="qe-message">Select an editable text file to use Visual.</p>,
+          }} />}</div> : <p className="qe-message">No editable text file is selected. Open Files to create or select one.</p>,
       pdf: <PdfPanel {...common} presentation="embedded" preferences={preferences} onController={setCompile} onCompileStateChange={setCompilation} onViewer={value => { viewer.current = value; }} view={route.page === "logs" ? "logs" : route.page === "pdf-diff" ? "diff" : "pdf"}
         {...preferences.errorAssist && !trackingEnabled ? { onFixDiagnostic: (request: DiagnosticFixRequest) => {
           setThreadContext(null); setDiagnosticFix(request); void run(() => go("agent"));

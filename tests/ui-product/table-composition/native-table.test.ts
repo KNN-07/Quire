@@ -77,7 +77,7 @@ test("native supported visual tables persist, round-trip through Source, and com
       await source.press("ControlOrMeta+a");
       await page.keyboard.insertText(base);
     });
-    const modes = page.getByRole("group", { name: "Workspace layout", exact: true });
+    const modes = page.getByRole("group", { name: "Editor mode", exact: true });
     const visual = await surfaceSignal(page, ".q-visual-body textarea");
     await Promise.all([visual.observed, modes.getByRole("button", { name: "Visual", exact: true }).click()]);
     const paragraph = page.getByRole("textbox", { name: "Paragraph text", exact: true }).filter({ hasText: "Table composition proof." });
@@ -105,7 +105,7 @@ test("native supported visual tables persist, round-trip through Source, and com
     expect(await page.locator(".q-visual-table").nth(1).getByRole("textbox", { name: "Row 3 column 2", exact: true }).inputValue()).toBe("");
     await Bun.write(`${evidence}/controlled-input.tsv`, tsv);
     const sourceReady = await surfaceSignal(page, sourceSelector);
-    await Promise.all([sourceReady.observed, modes.getByRole("button", { name: "Source", exact: true }).click()]);
+    await Promise.all([sourceReady.observed, modes.getByRole("button", { name: "Code", exact: true }).click()]);
     const beforeEdit = await projectDocument(actor.context, scope);
     expect(beforeEdit.text).toContain("North & 42");
     const finalText = beforeEdit.text.replace("North & 42", "North & 84");
@@ -166,11 +166,19 @@ test("native supported visual tables persist, round-trip through Source, and com
       const capturePage = await capture.context.newPage();
       await openSurface(capturePage, { path: `/projects/${fixtureIds.project}/edit`, selector: sourceSelector });
       await capturePage.evaluate(value => { document.documentElement.dataset["theme"] = value; }, theme);
-      const captureModes = capturePage.getByRole("group", { name: "Workspace layout", exact: true });
-      for (const [layout, label] of [["visual", "Visual"], ["source", "Source"], ["pdf", "PDF"]]) {
-        if (!layout || !label) throw new TypeError("Incomplete layout fixture");
-        const changed = await surfaceSignal(capturePage, `.qe-panes[data-layout="${layout}"]`);
-        await Promise.all([changed.observed, captureModes.getByRole("button", { name: label, exact: true }).click()]);
+      const captureModes = capturePage.getByRole("group", { name: "Editor mode", exact: true });
+      const separator = capturePage.getByRole("separator", { name: "Resize source and PDF", exact: true });
+      for (const [layout, selector, act] of [
+        ["visual", ".qe-authoring:not([hidden]) .q-visual", () => captureModes.getByRole("button", { name: "Visual", exact: true }).click()],
+        ["source", `.qe-authoring:not([hidden]) ${sourceSelector}`, () => captureModes.getByRole("button", { name: "Code", exact: true }).click()],
+        // Past the minimum split, one more step hides the source; the compact frame selects the PDF tab instead.
+        ["pdf", '.qe-panes[data-source="false"] .qe-secondary', async () => {
+          if (width === 390) await capturePage.locator(".qe-mobile-tabs").getByRole("button", { name: "PDF", exact: true }).click();
+          else { await separator.press("Home"); await separator.press("ArrowLeft"); }
+        }],
+      ] as const) {
+        const changed = await surfaceSignal(capturePage, selector);
+        await Promise.all([changed.observed, act()]);
         if (layout === "visual") {
           const visible = await surfaceSignal(capturePage, ".q-visual-table textarea");
           await visible.observed;
