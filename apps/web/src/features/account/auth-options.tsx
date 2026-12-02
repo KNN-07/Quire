@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { AuthOptions, createClient } from "@quire/contracts";
 import { Button, Icon } from "../../ui";
@@ -42,7 +42,6 @@ export function ProviderOptions({ client, availability, returnTo, onSessionChang
   readonly organizationDiscovery?: boolean;
 }) {
   const [screen, setScreen] = useState<"providers" | "organization" | "ldap">("providers");
-  const idPrefix = useId();
   const { options, error } = availability;
   function selectProvider(provider: string) {
     if (provider === "ldap") { setScreen("ldap"); return; }
@@ -54,8 +53,6 @@ export function ProviderOptions({ client, availability, returnTo, onSessionChang
   if (screen === "organization") {
     return <OrganizationSignIn client={client} onBack={() => setScreen("providers")} onSelect={selectProvider} />;
   }
-  const unavailable = options?.providers.filter(provider => !provider.capability.enabled) ?? [];
-  const reason = (provider: AuthOptions["providers"][number]) => provider.capability.reason ?? `${provider.label} is ${provider.capability.state}.`;
   return <>{organizationDiscovery && <Button variant="primary" className="account-sso" onClick={() => setScreen("organization")}><Icon name="building" />Sign in with your organization</Button>}
     {error ? <><Notice error={error} message="" /><Button onClick={() => {
     void availability.reload().catch((cause: unknown) => { if (cause instanceof Error) availability.setError(cause.message); else throw cause; });
@@ -63,9 +60,5 @@ export function ProviderOptions({ client, availability, returnTo, onSessionChang
     <div className="account-provider-grid">
       {options.providers.filter(provider => provider.capability.enabled).map(provider => <Button key={provider.id} onClick={() => selectProvider(provider.id)}><Icon name={providerIcon(provider.id)} />Continue with {provider.label}</Button>)}
     </div>
-    {unavailable.length > 0 && <details className="account-unavailable">
-      <summary>{unavailable.length === 1 ? "1 sign-in option unavailable" : `${unavailable.length} sign-in options unavailable`}</summary>
-      <ul>{unavailable.map(provider => <li key={provider.id} id={`${idPrefix}-${provider.id}`}><strong>{provider.label}</strong> {reason(provider)}</li>)}</ul>
-    </details>}
   </>}</>;
 }
