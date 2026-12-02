@@ -34,7 +34,7 @@ export function AssistantConversation({ state }: { readonly state: AssistantStat
           params: state.params, query: {}, headers: state.headers, body: { branch: state.workspace.scope.branch },
         }, state.signal));
         if (state.run?.mode === "ask" && state.run.conversationId === null) state.updateRun(null);
-        state.setNotice("Private session chat cleared; Agent audit records remain");
+        state.setNotice("Private session chat cleared. Saved edit records remain.");
       })}>Clear private session</Button>
       {state.conversation && <Button variant="danger" disabled={state.busy || !state.online}
         onClick={() => void state.execute(async () => {
@@ -46,7 +46,7 @@ export function AssistantConversation({ state }: { readonly state: AssistantStat
             params: { ...state.params, id: latest.id }, query: {}, headers: state.headers, body: { expectedVersion: latest.version },
           }, state.signal));
           state.setConversation(null);
-          state.setNotice("Shared chat cleared; Agent audit records remain");
+          state.setNotice("Shared chat cleared. Saved edit records remain.");
         })}>Clear shared chat</Button>}
     </div>
     <form onSubmit={event => { event.preventDefault(); void state.execute(async () => {

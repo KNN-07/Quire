@@ -40,7 +40,7 @@ test("uploads a consented image through real HTTP and executes the selected imag
   // When the user explicitly sends the image request.
   await browser.page.getByLabel("Message the assistant").fill("Transcribe this image as a table");
   await sendAndRefresh(browser.page, app);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   // Then the actual model HTTP envelope contains an image part and the selected tool.
   expect(app.provider.contexts.at(-1)?.tool).toBe("table-image");
   expect(app.provider.received.at(-1)?.messages.at(-1)?.content).toEqual(expect.arrayContaining([

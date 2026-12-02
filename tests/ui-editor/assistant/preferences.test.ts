@@ -51,7 +51,7 @@ test("regenerates through a new governed invocation and consumes another actual 
   await browser.open(); await consent(browser.page);
   await browser.page.getByLabel("Message the assistant").fill("Explain the document");
   await sendAndRefresh(browser.page, app);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   // When the user explicitly regenerates.
   const completed = browser.page.waitForResponse(response => response.request().method() === "POST"
     && new URL(response.url()).pathname.endsWith("/ai/runs"), { timeout: 30_000 });
@@ -63,7 +63,7 @@ test("regenerates through a new governed invocation and consumes another actual 
   await finished.done;
   await browser.page.getByRole("button", { name: "Refresh", exact: true }).click();
   await waitForRenderedText(browser.page, next.id);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   await assistantSettings(browser.page, true);
   await waitForRenderedText(browser.page, "usage · 2 used");
   // Then both requests crossed the provider boundary and actual usage increased.
@@ -80,7 +80,7 @@ test("clears private session memory through the actual session endpoint", async 
   await browser.open(); await consent(browser.page);
   await browser.page.getByLabel("Message the assistant").fill("Private session context");
   await sendAndRefresh(browser.page, app);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   // When the user explicitly clears the private session.
   await assistantSettings(browser.page, true);
   await browser.page.getByRole("button", { name: "Clear private session", exact: true }).click();
@@ -118,6 +118,7 @@ test.each(["private", "shared"] as const)("accepts retained Agent review after %
   await browser.page.getByRole("button", { name: privacy === "shared" ? "Clear shared chat" : "Clear private session", exact: true }).click();
   await waitForRenderedText(browser.page, privacy === "shared" ? "Shared chat cleared" : "Private session chat cleared");
   // When the user accepts that separately retained Agent review.
+  await assistantSettings(browser.page, false);
   await browser.page.getByRole("button", { name: "Accept all", exact: true }).click();
   await waitForRenderedText(browser.page, "Accepted 1 edits");
   // Then the governed source edit persists despite chat clear.

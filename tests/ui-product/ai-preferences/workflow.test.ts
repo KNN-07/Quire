@@ -86,7 +86,7 @@ test("saved future sharing choice isolates private history and branch default re
       fileId: file.id, path: file.path, from: 0, to: 0, before: "", after: "% reviewed preference branch\n",
     }], citations: [] };
   });
-  await page.getByRole("button", { name: "Agent", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await page.locator(".qa-assistant__context summary").click();
   await page.getByRole("checkbox", { name: "main.tex", exact: true }).check();
   const falseRun = await send("Propose a comment without applying it.");
@@ -100,7 +100,7 @@ test("saved future sharing choice isolates private history and branch default re
   expect((await projectDocument(context, scope)).text).toBe(original.text);
   await savePreferences(page, { branch: true });
   await openAssistant(page);
-  await page.getByRole("button", { name: "Agent", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await page.locator(".qa-assistant__context summary").click();
   await page.getByRole("checkbox", { name: "main.tex", exact: true }).check();
   const rejectedRun = await send("Propose a comment for rejection.");
@@ -116,6 +116,7 @@ test("saved future sharing choice isolates private history and branch default re
   expect(editorValue(resultSchema(endpoints.aiRunDecide.output).parse(await (await secondRejection).json()))
     .proposals.flatMap(proposal => proposal.edits).filter(edit => edit.status === "rejected")).toHaveLength(1);
   expect(await branches()).toEqual(baselineBranches);
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   const acceptedRun = await send("Propose a comment for branch approval.");
   const acceptedBranch = `ai/${acceptedRun.id}`;
   const commitPreferences = editorValue(resultSchema(endpoints.preferencesGet.output).parse(
@@ -230,7 +231,7 @@ test("error assistance persists per actor and hides offers without bypassing dia
     expect(await offered.count()).toBeGreaterThan(0);
     for (const button of await offered.all()) expect(await button.isDisabled()).toBe(true);
     await openAssistant(viewerPage);
-    expect(await viewerPage.getByRole("button", { name: "Agent", exact: true }).isDisabled()).toBe(true);
+    expect(await viewerPage.getByRole("checkbox", { name: "Propose edits", exact: true }).isDisabled()).toBe(true);
   } finally { await viewerContext.close(); }
   await savePreferences(page, { error: false });
   await openSurface(page, { path: `/projects/${scope.projectId}/logs`, selector: ".q-pdf-diagnostics" });

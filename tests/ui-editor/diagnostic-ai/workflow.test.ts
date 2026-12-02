@@ -13,7 +13,7 @@ test("opens a real diagnostic as consented exact context, reviews its fix and re
   await original.card.getByRole("button", { name: "Fix with AI", exact: true }).click();
   await selected.observed;
   expect(await page.getByLabel("Tool", { exact: true }).inputValue()).toBe("error-fix");
-  expect(await page.getByRole("button", { name: "Agent", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(await page.getByRole("checkbox", { name: "Propose edits", exact: true }).isChecked()).toBe(true);
   expect(await page.getByLabel("Compile diagnostic", { exact: true }).inputValue()).toBe(original.diagnostic.id);
   expect(await page.getByLabel("Compile diagnostic", { exact: true }).isDisabled()).toBe(true);
   expect(await page.getByRole("group", { name: "Selected files" }).getByLabel("main.tex", { exact: true }).isChecked()).toBe(true);

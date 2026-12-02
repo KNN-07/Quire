@@ -6,7 +6,7 @@ import type { PersistenceStatus } from "../shared";
 import type { AssistantPanelProps } from "./types";
 import { useAssistant } from "./use-assistant";
 import type { AssistantState } from "./use-assistant";
-import { AssistantAttachments, AssistantComposer, AssistantModes, useComposer } from "./Composer";
+import { AssistantAttachments, AssistantComposer, useComposer } from "./Composer";
 import type { ComposerState } from "./Composer";
 import { AssistantReview } from "./Review";
 import { AssistantPreferences } from "./Preferences";
@@ -69,7 +69,7 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
   return <>
     <section aria-label="Assistant messages" className="qa-assistant__messages">
       {!messages.length && !state.run && <div className="qa-assistant__empty"><Icon name="sparkle" size={20} />
-        <p>Ask about your document, or switch to Agent to propose changes for review.</p>
+        <p>Ask about your document, or select Propose edits to review a diff before applying it.</p>
         <Suggestions items={starters} state={state} composer={composer} />
       </div>}
       {items}
@@ -89,8 +89,8 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
       </article>)}
     </section>}
     {state.run && idle && <div className="qa-assistant__actions">
-      <Button size="small" disabled={state.busy || !state.online || !composer.regeneratePrompt.trim()}
-        onClick={() => void state.execute(() => composer.generate(composer.regeneratePrompt))}>Regenerate (new use)</Button>
+      <Button size="small" disabled={!state.online || !composer.canRegenerate}
+        onClick={() => void state.execute(() => composer.generate("regenerate"))}>Regenerate (new use)</Button>
     </div>}
     {state.run && idle && <Suggestions title="Try next" items={followUps} state={state} composer={composer} />}
   </>;
@@ -118,7 +118,6 @@ function AssistantSession(props: AssistantPanelProps) {
   const persistence = document ? persistenceMessage(document.persistence) : null;
   return <section className="qa-assistant" aria-label="Assistant">
     <header className="qa-assistant__header"><Icon name="sparkle" /><h2>Assistant</h2>
-      <AssistantModes state={state} composer={composer} />
       <span className="qa-assistant__spacer" />
       <Button variant="ghost" size="small" className="qa-assistant__icon" title="Refresh" aria-label="Refresh"
         disabled={state.busy || !state.online} onClick={() => void state.execute(async () => {
@@ -130,7 +129,7 @@ function AssistantSession(props: AssistantPanelProps) {
     </header>
     <div className="qa-assistant__body">
       {!state.online && <p role="alert" className="qa-assistant__banner">Offline. AI requests are unavailable until you reconnect.</p>}
-      {!props.workspace.access.capabilities.edit && <p role="status" className="qa-assistant__banner">Viewer or review-only access. Agent edits cannot be accepted.</p>}
+      {!props.workspace.access.capabilities.edit && <p role="status" className="qa-assistant__banner">Viewer or review-only access. Edit proposals require editing access.</p>}
       {state.security?.confidential && <p role="status" className="qa-assistant__banner">Confidential project. AI context transmission is blocked by the owner label.</p>}
       {persistence && <div className="qa-assistant__recovery qa-assistant__banner" role="status"><p>{persistence}</p>
         {document?.persistence.kind === "recovery" && <details><summary>Retained local source</summary>

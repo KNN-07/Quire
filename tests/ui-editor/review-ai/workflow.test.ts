@@ -22,7 +22,7 @@ test("review thread opens an inert consented snapshot and rejects a changed thre
   await page.getByRole("region", { name: "Selected review thread" }).waitFor();
   const threadConsent = page.getByLabel("Send this review thread snapshot to the configured provider");
   expect(await threadConsent.isChecked()).toBe(false);
-  expect(await page.getByRole("button", { name: "Ask", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(await page.getByRole("checkbox", { name: "Propose edits", exact: true }).isChecked()).toBe(false);
   expect(provider.received).toHaveLength(0);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await waitForRenderedText(page, "Consent to the displayed review thread");
@@ -64,7 +64,7 @@ test("review thread opens an inert consented snapshot and rejects a changed thre
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await finished.promise;
   await completed.observed;
-  await waitForRenderedText(page, "Ask run");
+  await page.getByRole("heading", { name: "Read-only request", exact: true }).waitFor();
   expect(provider.contexts).toHaveLength(1);
   const sent = z.object({ reviewThread: z.object({ id: z.string(), version: z.number(),
     comments: z.array(z.object({ body: z.string() })) }) }).parse(JSON.parse(provider.contexts[0]?.prompt ?? ""));

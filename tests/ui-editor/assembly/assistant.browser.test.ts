@@ -44,7 +44,7 @@ test("consents to an actual compiler diagnostic and applies an ErrorFix before r
   await waitForRenderedText(page, "Consent accepted");
   await page.locator(".qa-assistant__settings summary").click();
   await assistantSettings(page, false);
-  await page.getByRole("button", { name: "Agent", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await page.getByLabel("Tool", { exact: true }).selectOption("error-fix");
   await page.getByRole("group", { name: "Selected files" }).getByLabel("main.tex", { exact: true }).check();
   await page.getByLabel("Compile diagnostic", { exact: true }).selectOption(diagnostic.id);
@@ -114,13 +114,12 @@ test("displays retrieved publication provenance and opens a different proposed s
   provider.respond({ text: "Retrieved and verified", patches: [], citations: [{ provider: "crossref", providerId: "10.1234/verified" }] });
   await page.getByLabel("Tool", { exact: true }).selectOption("citation-reviewer");
   await page.getByLabel("Message the assistant").fill("Find sources about latent dynamics");
-  const retrieved = await surfaceSignal(page, ".qa-assistant__source");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await retrieved.observed;
+  const review = page.getByRole("region", { name: "Citation review", exact: true });
+  await review.getByLabel("Publication to copy").selectOption("crossref:10.1234/verified");
   // Then displayed publication data comes from the real retrieval publication, not model prose.
   expect(provider.contexts.at(-1)?.publications).toHaveLength(1);
-  expect(await page.getByRole("region", { name: "Retrieved publications" }).locator("article").count()).toBe(1);
-  expect(await page.locator(".qa-assistant__source").innerText()).toContain("10.1234/verified");
+  expect(await review.locator(".qa-assistant__source").innerText()).toContain("10.1234/verified");
   await page.screenshot({ path: `${setup.evidence}/retrieved-publication.png` });
   // When a real proposal targets another existing file, Open source switches the actual authoring document.
   provider.respond(request => {
@@ -130,10 +129,11 @@ test("displays retrieved publication provenance and opens a different proposed s
       fileId: file.id, path: file.path, from: 0, to: 0, before: "", after: "% reviewed introduction\n",
     }], citations: [] };
   });
-  await page.getByRole("button", { name: "Agent", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await page.getByLabel("Tool", { exact: true }).selectOption("texgpt");
   await page.locator(".qa-assistant__context summary").click();
   await page.getByRole("group", { name: "Selected files" }).getByLabel("sections/intro.tex", { exact: true }).check();
+  await page.getByLabel("Message the assistant").fill("Propose a comment at the top of the introduction.");
   const proposed = await surfaceSignal(page, ".qa-assistant__review");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await proposed.observed;

@@ -9,8 +9,12 @@ test("sends the explicit UTF-16 range and exposes all governed tool values", asy
   // Given an active real document and explicit range consent.
   await using app = await assistantApplication();
   await app.configure();
+  const prefs = editorValue(resultSchema(endpoints.preferencesGet.output).parse(
+    await (await app.owner.http.get("api/me/preferences")).json()));
+  await app.owner.http.patch("api/me/preferences", { json: { aiMode: "agent", expectedVersion: prefs.version } });
   await using browser = await assistantBrowser(app);
   await browser.open(); await consent(browser.page);
+  expect(await browser.page.getByRole("checkbox", { name: "Propose edits", exact: true }).isChecked()).toBe(false);
   await browser.page.getByText("Context ·", { exact: false }).click();
   await browser.page.getByLabel("Send active UTF-16 range").check();
   const selected = await browser.page.getByLabel("Selected text").textContent();
@@ -19,7 +23,7 @@ test("sends the explicit UTF-16 range and exposes all governed tool values", asy
   // When a selected-range Ask request crosses the real HTTP boundary.
   await browser.page.getByLabel("Message the assistant").fill("Explain this range only");
   await sendAndRefresh(browser.page, app);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   // Then only the selected text was sent, and every registered tool is selectable.
   expect(options).toEqual(AiToolSchema.options);
   expect(app.provider.contexts.at(-1)?.files.map(file => ({ from: file.from, to: file.to, text: file.text })))
@@ -42,7 +46,7 @@ test("cancels a provider-bound run through the typed cancellation endpoint", asy
     await gate.entered;
     // When the user explicitly cancels the pending run.
     await browser.page.getByRole("button", { name: "Cancel run", exact: true }).click();
-    await waitForRenderedText(browser.page, "Ask run · canceled");
+    await browser.page.locator('[data-run-mode="ask"][data-run-status="canceled"]').waitFor();
     // Then no fabricated answer or source proposal appears.
     expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
     expect(await browser.page.getByRole("region", { name: "Proposed changes", exact: true }).count()).toBe(0);
@@ -68,7 +72,7 @@ test("persists explicitly opted-in shared chat and clears it through the actual 
   await waitForRenderedText(browser.page, conversation.id);
   await browser.page.getByLabel("Message the assistant").fill("Remember in shared chat");
   await sendAndRefresh(browser.page, app);
-  await waitForRenderedText(browser.page, "Ask run · succeeded");
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
   // When the user explicitly clears the shared chat.
   await assistantSettings(browser.page, true);
   await browser.page.getByRole("button", { name: "Clear shared chat", exact: true }).click();
@@ -90,9 +94,9 @@ test("shows viewer restrictions from actual effective access", async () => {
   await browser.context.addCookies([viewer.cookie]);
   // When the viewer opens the actual assistant surface.
   await browser.open();
-  // Then Agent acceptance is unavailable with a visible reason.
-  expect(await browser.page.getByRole("button", { name: "Agent", exact: true }).isDisabled()).toBe(true);
-  expect(await browser.page.getByRole("status").allTextContents()).toContain("Viewer or review-only access. Agent edits cannot be accepted.");
+  // Then edit proposals are unavailable with a visible reason.
+  expect(await browser.page.getByRole("checkbox", { name: "Propose edits", exact: true }).isDisabled()).toBe(true);
+  expect(await browser.page.getByRole("status").allTextContents()).toContain("Viewer or review-only access. Edit proposals require editing access.");
   await capture(browser.page, "viewer");
   expect(browser.errors).toEqual([]);
 }, 120_000);
@@ -136,7 +140,7 @@ test("publishes terminal AI state through authorized browser SSE without polling
     await assistantIdle(browser.page);
     // When the actual provider is released, without pressing Refresh.
     gate.release();
-    await waitForRenderedText(browser.page, "Ask run · succeeded");
+    await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
     // Then the terminal DTO reaches the UI from its real notification subscription.
     expect(app.provider.received).toHaveLength(1);
     expect(browser.errors).toEqual([]);

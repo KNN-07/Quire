@@ -35,10 +35,10 @@ export function AssistantRunProgress({ run, children }: {
 }) {
   const active = run.steps.find(step => step.status === "running");
   return <section className="qa-assistant__progress" aria-label="Run progress"
-    data-run-id={run.id} data-run-status={run.status} data-run-version={run.version}
+    data-run-id={run.id} data-run-mode={run.mode} data-run-status={run.status} data-run-version={run.version}
     data-result-ready={run.status === "succeeded"} data-step-history={run.steps.length ? "recorded" : "unavailable"}>
     <header>
-      <h3>{run.mode === "agent" ? "Agent" : "Ask"} run</h3>
+      <h3>{run.mode === "agent" ? "Edit request" : "Read-only request"}</h3>
       {run.steps.length > 0 && <span className="qa-assistant__progress-meta">{run.steps.length} {run.steps.length === 1 ? "step" : "steps"}</span>}
       <p className="qa-assistant__progress-summary" role="status" aria-atomic="true">
         {runStates[run.status]}{active ? ` · ${stageLabels[active.kind]}` : ""}

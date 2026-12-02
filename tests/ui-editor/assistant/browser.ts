@@ -57,13 +57,13 @@ export async function consent(page: Page) {
   await assistantSettings(page, false);
 }
 export async function generate(page: Page, app: Awaited<ReturnType<typeof assistantApplication>>) {
-  await page.getByRole("button", { name: "Agent", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await page.getByLabel("Tool", { exact: true }).selectOption("texgpt");
   await page.getByText("Context ·", { exact: false }).click();
   await page.getByRole("group", { name: "Selected files" }).getByLabel("main.tex", { exact: true }).check();
   await page.getByLabel("Message the assistant").fill("Add a reviewed comment");
   await sendAndRefresh(page, app);
-  await waitForRenderedText(page, "Agent run · succeeded");
+  await page.locator('[data-run-mode="agent"][data-run-status="succeeded"]').waitFor();
 }
 export async function assistantIdle(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve, reject) => {

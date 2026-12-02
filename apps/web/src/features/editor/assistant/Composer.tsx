@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AiToolSchema, IdSchema, endpoints, isContextualLanguageTool, isLanguageTool, languageCompletionPrefix, languageSelectionEligible } from "@quire/contracts";
 import type { AiTool } from "@quire/contracts";
 import { Button, Icon } from "../../../ui";
@@ -7,11 +7,10 @@ import { AssistantContext, emptyContext } from "./Context";
 import { tools } from "./tools";
 import type { AssistantState } from "./use-assistant";
 
-/** Composer state is shared by the header mode switch, body context cards and the pinned input. */
 export function useComposer(state: AssistantState) {
   const editable = state.workspace.access.capabilities.edit;
-  const [modeOverride, setMode] = useState<"ask" | "agent" | null>(null);
-  const mode = modeOverride ?? (state.threadContext || !editable ? "ask" : state.diagnosticFix ? "agent" : state.preferences?.aiMode ?? "ask");
+  const [proposalSelected, setProposalSelected] = useState(Boolean(state.diagnosticFix));
+  const proposeEdits = proposalSelected && editable;
   const [tool, setToolValue] = useState<AiTool>(state.diagnosticFix ? "error-fix" : "chat");
   const [prompt, setPrompt] = useState(state.diagnosticFix ? "Fix only the selected compiler diagnostic. Propose changes for review."
     : state.threadContext ? "Help me address this review thread." : "");
@@ -31,7 +30,7 @@ export function useComposer(state: AssistantState) {
   useEffect(() => {
     const action = state.languageAction;
     if (!action) return;
-    setCaptured(action); setToolValue(action.tool); setMode("agent"); setProjectSearch(false);
+    setCaptured(action); setToolValue(action.tool); setProposalSelected(true); setProjectSearch(false);
     setPrompt(action.tool === "inline-completion" ? "Complete the sentence at the selected caret. Propose an insertion for review."
       : `${tools[action.tool]} in the selected text. Preserve LaTeX and propose changes for review.`);
     setChoice({ ...emptyContext, range: true });
@@ -45,7 +44,12 @@ export function useComposer(state: AssistantState) {
   const eligible = (value: AiTool) => !isLanguageTool(value) || Boolean(state.preferences?.languageEnabled)
     && (value !== "inline-completion" || Boolean(state.preferences?.inlineCompletion))
     && languageSelectionEligible(value, languageSelection);
-  async function generate(text = prompt) {
+  const canRegenerate = Boolean(sent.trim() && state.run && (state.run.mode === "ask" || editable));
+  async function generate(action: "send" | "regenerate" = "send") {
+    const regenerate = action === "regenerate";
+    if (regenerate && !canRegenerate) return;
+    const mode = (regenerate ? state.run?.mode === "agent" : proposeEdits) ? "agent" : "ask";
+    const text = regenerate ? sent : prompt;
     if (state.threadContext && !threadConsent) throw new TypeError("Consent to the displayed review thread before sending it.");
     if (state.threadContext) {
       const current = await state.client.callWithMetadata(endpoints.threadGet, {
@@ -101,8 +105,11 @@ export function useComposer(state: AssistantState) {
     }, state.signal));
     state.updateRun(created);
     setSent(text);
-    // Diagnostic and review-thread instructions stay with their attached context for a retry.
-    if (!state.diagnosticFix && !state.threadContext) setPrompt(current => current === text ? "" : current);
+    if (!regenerate) {
+      setProposalSelected(false);
+      // Diagnostic and review-thread instructions stay with their attached context for a retry.
+      if (!state.diagnosticFix && !state.threadContext) setPrompt(current => current === text ? "" : current);
+    }
     await state.readRun(created.id);
     await state.refresh();
   }
@@ -121,21 +128,12 @@ export function useComposer(state: AssistantState) {
     input.current?.focus();
   }
   return {
-    mode, setMode, tool, setTool, prompt, setPrompt, threadConsent, setThreadConsent, projectSearch, setProjectSearch,
+    proposeEdits, setProposalSelected, tool, setTool, prompt, setPrompt, threadConsent, setThreadConsent, projectSearch, setProjectSearch,
     language, setLanguage, choice, setChoice, input, running, pending, generate, cancel, suggest, eligible, captured,
-    /** The last sent message, reused by Regenerate after the input is cleared. */
-    regeneratePrompt: sent || prompt,
+    canRegenerate,
   };
 }
 export type ComposerState = ReturnType<typeof useComposer>;
-
-export function AssistantModes({ state, composer }: { readonly state: AssistantState; readonly composer: ComposerState }) {
-  return <div className="qa-assistant__modes" role="group" aria-label="Assistant mode">
-    <Button aria-pressed={composer.mode === "ask"} onClick={() => composer.setMode("ask")}>Ask</Button>
-    <Button aria-pressed={composer.mode === "agent"} disabled={!state.workspace.access.capabilities.edit}
-      onClick={() => composer.setMode("agent")}>Agent</Button>
-  </div>;
-}
 
 /** Review-thread and diagnostic attachments render in the conversation, above the pinned composer. */
 export function AssistantAttachments({ state, composer }: { readonly state: AssistantState; readonly composer: ComposerState }) {
@@ -176,7 +174,10 @@ export function AssistantAttachments({ state, composer }: { readonly state: Assi
 }
 
 export function AssistantComposer({ state, composer }: { readonly state: AssistantState; readonly composer: ComposerState }) {
-  const { mode, tool, prompt, running } = composer;
+  const { proposeEdits, tool, prompt, running } = composer;
+  const visibilityId = useId();
+  const visibility = state.conversation ? "Shared with collaborators"
+    : proposeEdits ? "Project readers with the run ID can view it" : "Private to you";
   const sendDisabled = !prompt.trim() || state.busy || running || !state.online || !state.workspace.access.actorId || !composer.eligible(tool);
   return <form className="qa-assistant__composer" onSubmit={event => {
     event.preventDefault(); void state.execute(() => composer.generate());
@@ -196,12 +197,18 @@ export function AssistantComposer({ state, composer }: { readonly state: Assista
       </details>}
       {tool === "citation-reviewer" && <p className="qa-assistant__fine">Only publications retrieved from your selected, consented providers appear as sources.</p>}
       <label><span className="q-sr-only">Message the assistant</span><textarea ref={composer.input} rows={2} value={prompt}
-        placeholder={mode === "ask" ? "Ask about your paper" : "Ask, or describe a change to propose"}
+        placeholder={proposeEdits ? "Describe the changes you want to review" : "Ask about your paper"}
         onChange={event => composer.setPrompt(event.target.value)}
         onKeyDown={event => {
           if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || sendDisabled) return;
           event.preventDefault(); event.currentTarget.form?.requestSubmit();
         }} /></label>
+      <label className="qa-assistant__check qa-assistant__propose">
+        <input type="checkbox" checked={proposeEdits} aria-describedby={visibilityId}
+          disabled={state.busy || running || !state.workspace.access.capabilities.edit}
+          onChange={event => composer.setProposalSelected(event.currentTarget.checked)} />
+        <span>Propose edits</span>
+      </label>
       <div className="qa-assistant__send">
         <label className="qa-assistant__tool"><span className="q-sr-only">Tool</span><select aria-label="Tool" value={tool}
           onChange={event => composer.setTool(AiToolSchema.parse(event.target.value))}>
@@ -214,14 +221,14 @@ export function AssistantComposer({ state, composer }: { readonly state: Assista
         </section> : <span className="qa-assistant__spacer" />}
         {running && <Button size="small" disabled={state.busy || !state.online}
           onClick={() => void state.execute(composer.cancel)}>Cancel run</Button>}
-        <Button type="submit" aria-label="Send" title="Send (Enter)" className="qa-assistant__submit"
+        <Button type="submit" aria-label="Send" aria-describedby={visibilityId} title="Send (Enter)" className="qa-assistant__submit"
           variant={composer.pending ? "neutral" : "ai"} disabled={sendDisabled}><Icon name="arrowUp" /></Button>
       </div>
     </div>
-    <p role="status" aria-label="Message visibility" className="qa-assistant__fine">
-      <Icon name={state.conversation ? "users" : "lock"} size={12} />
+    <p id={visibilityId} role="status" aria-label="Message visibility" className="qa-assistant__fine">
+      <Icon name={state.conversation ? "users" : proposeEdits ? "file" : "lock"} size={12} />
       <span title={state.conversation ? `Conversation ${state.conversation.id}` : composer.projectSearch
         ? "Selected context and authorized project-search excerpts go to the configured provider."
-        : "Selected context goes to the configured provider."}>{mode === "ask" ? "Read only · " : "Edits need your OK · "}{state.conversation ? "Shared with collaborators" : "Private to you"}</span></p>
+        : "Selected context goes to the configured provider."}>{proposeEdits ? "Saved for review · " : "Read only · "}{visibility}</span></p>
   </form>;
 }

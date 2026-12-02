@@ -9,7 +9,7 @@ export function AssistantPreferences({ state }: { readonly state: AssistantState
   const metadata = state.consentMetadata;
   return <details className="qa-assistant__settings"><summary>AI preferences and consent</summary>
     <p>{state.availability}</p>
-    <p>Selected content is sent to the operator's configured provider. Provider retention terms are external. Private Ask history is session-local; Agent proposals remain audit records.</p>
+    <p>Selected content is sent to the configured provider, which sets its own retention terms. Private read-only chat stays in your session. Edit requests and proposals are saved for review.</p>
     {metadata ? <form key={`consent-${metadata.userVersion}-${metadata.requiredTermsVersion}-${metadata.current}`}
       onSubmit={event => {
       event.preventDefault();
@@ -39,7 +39,7 @@ export function AssistantPreferences({ state }: { readonly state: AssistantState
       void state.execute(async () => {
         const patch = endpoints.preferencesPatch.input.shape.body.parse({
           aiModel: z.string().parse(form.get("model")).trim() || null,
-          aiStyle: form.get("style"), aiMode: form.get("mode"),
+          aiStyle: form.get("style"),
           inlineCompletion: form.has("inline"), errorAssist: form.has("error"),
           languageEnabled: form.has("languageEnabled"), languageFloatingMenu: form.has("languageFloatingMenu"),
           aiBranch: form.has("branch"), shareAiChat: form.has("shared"),
@@ -57,15 +57,12 @@ export function AssistantPreferences({ state }: { readonly state: AssistantState
       <label>Writing style<select name="style" defaultValue={prefs.aiStyle}>
         <option value="match">Match document</option><option value="academic">Academic</option><option value="plain">Plain</option>
       </select></label>
-      <label>Default mode<select name="mode" defaultValue={prefs.aiMode}>
-        <option value="ask">Ask</option><option value="agent">Agent</option>
-      </select></label>
       <label className="qa-assistant__check"><input name="inline" type="checkbox" defaultChecked={prefs.inlineCompletion} />Enable inline completion</label>
       <label className="qa-assistant__check"><input name="languageEnabled" type="checkbox" defaultChecked={prefs.languageEnabled} />Enable language tools</label>
       <label className="qa-assistant__check"><input name="languageFloatingMenu" type="checkbox" defaultChecked={prefs.languageFloatingMenu} />Show contextual language menu</label>
       <p>Ctrl/Cmd+Alt+L opens language actions in Source. Completion runs only when you invoke it at the caret, and always produces a proposal for review.</p>
       <label className="qa-assistant__check"><input name="error" type="checkbox" defaultChecked={prefs.errorAssist} />Enable error assistance</label>
-      <label className="qa-assistant__check"><input name="branch" type="checkbox" defaultChecked={prefs.aiBranch} />Default future Agent approvals to a new branch</label>
+      <label className="qa-assistant__check"><input name="branch" type="checkbox" defaultChecked={prefs.aiBranch} />Default future edit approvals to a new branch</label>
       <label className="qa-assistant__check"><input name="shared" type="checkbox" defaultChecked={prefs.shareAiChat} />Default future conversation choice to shared</label>
       <p>Saving does not create a branch or share any messages. Accept still authorizes edits; Create or Open selects a shared conversation, and Send shares only future messages.</p>
       <label className="qa-assistant__check"><input name="retrieval" type="checkbox" defaultChecked={prefs.citationWebSearch} />Consent to citation web retrieval</label>

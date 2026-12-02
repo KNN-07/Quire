@@ -198,8 +198,11 @@ export async function exercise(phase: "before" | "after") {
     }], citations: [] };
   });
   const runs: AiRun[] = [];
+  const selectEditRequest = () => phase === "before"
+    ? page.getByRole("button", { name: "Agent", exact: true }).click()
+    : page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   for (const outcome of ["succeeded", "failed", "canceled"] as const) {
-    await page.getByRole("button", { name: "Agent", exact: true }).click();
+    await selectEditRequest();
     const contextPicker = page.locator(".qa-assistant__context");
     if (!await contextPicker.evaluate(node => node.hasAttribute("open"))) await contextPicker.locator("summary").click();
     await page.getByRole("checkbox", { name: "main.tex", exact: true }).check();
@@ -244,7 +247,7 @@ export async function exercise(phase: "before" | "after") {
           await page.getByRole("button", { name: "Assistant", exact: true }).last().click();
         }
         provider.status(200);
-        await page.getByRole("button", { name: "Agent", exact: true }).click();
+        await selectEditRequest();
         const retryContext = page.locator(".qa-assistant__context");
         if (!await retryContext.evaluate(node => node.hasAttribute("open"))) await retryContext.locator("summary").click();
         await page.getByRole("checkbox", { name: "main.tex", exact: true }).check();

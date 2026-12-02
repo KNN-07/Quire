@@ -13,13 +13,13 @@ async function captureGovernedReview() {
   await browser.open(); await consent(browser.page);
   const scope = { projectId: app.project.id, branch: app.project.defaultBranch };
   const original = await app.core.readDocument(scope, app.project.settings.mainFileId);
-  await browser.page.getByRole("button", { name: "Agent", exact: true }).click();
+  await browser.page.getByRole("checkbox", { name: "Propose edits", exact: true }).check();
   await browser.page.getByLabel("Tool", { exact: true }).selectOption("texgpt");
   await browser.page.getByText("Context ·", { exact: false }).click();
   await browser.page.getByRole("group", { name: "Selected files" }).getByLabel("main.tex", { exact: true }).check();
   await browser.page.getByLabel("Message the assistant").fill("Add a comment for explicit review");
   await browser.page.getByRole("button", { name: "Send", exact: true }).click();
-  await waitForRenderedText(browser.page, "Agent run · succeeded");
+  await browser.page.locator('[data-run-mode="agent"][data-run-status="succeeded"]').waitFor();
   const generated = await app.core.readDocument(scope, original.file.id);
   if (generated.text !== original.text) throw new TypeError("Generation changed source");
   await capture(browser.page, "review-pending");

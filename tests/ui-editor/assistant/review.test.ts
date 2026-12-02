@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { assistantApplication } from "./application";
-import { assistantBrowser, capture, consent, generate } from "./browser";
+import { aiCompletion, assistantBrowser, capture, consent, generate, sendAndRefresh } from "./browser";
 import { waitForRenderedText } from "../shared/browser";
 
 test("rejects generated proposals without modifying durable source", async () => {
@@ -14,7 +14,11 @@ test("rejects generated proposals without modifying durable source", async () =>
   await browser.open(); await consent(browser.page);
   const scope = { projectId: app.project.id, branch: app.project.defaultBranch };
   const original = await app.core.readDocument(scope, app.project.settings.mainFileId);
+  const proposal = browser.page.getByRole("checkbox", { name: "Propose edits", exact: true });
+  await proposal.check();
+  expect(await browser.page.getByRole("status", { name: "Message visibility" }).innerText()).toContain("Saved for review");
   await generate(browser.page, app);
+  expect(await proposal.isChecked()).toBe(false);
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
   await capture(browser.page, "pending");
   // When the user rejects all proposals.
@@ -23,6 +27,20 @@ test("rejects generated proposals without modifying durable source", async () =>
   // Then generation and rejection have left durable source unchanged.
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
   expect(app.provider.contexts.at(-1)?.files.map(file => file.id)).toEqual([original.file.id]);
+  // Regeneration follows the original request even though the next draft is read-only.
+  using regenerated = aiCompletion(app);
+  await browser.page.getByRole("button", { name: "Regenerate (new use)", exact: true }).click();
+  await regenerated.done;
+  await browser.page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await browser.page.getByRole("button", { name: "Reject all", exact: true }).click();
+  await waitForRenderedText(browser.page, "Rejected 1 edits");
+  // Asking for a rewrite in plain text keeps the next message read-only.
+  app.provider.respond({ text: "Here is a suggested rewrite.", citations: [], patches: [] });
+  await browser.page.getByLabel("Message the assistant").fill("Rewrite the comment");
+  await sendAndRefresh(browser.page, app);
+  await browser.page.locator('[data-run-mode="ask"][data-run-status="succeeded"]').waitFor();
+  expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
+  expect(app.provider.received).toHaveLength(3);
   expect(browser.errors).toEqual([]);
 }, 120_000);
 

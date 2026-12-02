@@ -74,7 +74,7 @@ test("native Assistant sends project search only with explicit consent and retai
     const assistant = page.locator(".qe-project-header").getByRole("button", { name: "Assistant", exact: true });
     if (await assistant.getAttribute("aria-pressed") !== "true") await assistant.click();
     await consent(page);
-    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    expect(await page.getByRole("checkbox", { name: "Propose edits", exact: true }).isChecked()).toBe(false);
     const search = page.getByRole("checkbox", { name: "Allow the assistant to search this project for this request", exact: true });
     expect(await search.isChecked()).toBe(false);
     await page.getByLabel("Message the assistant").fill("Explain the document structure.");
