@@ -43,7 +43,7 @@ export function ToolsPanel(props: EditorToolsProps) {
       const next = PanelSchema.parse(event.target.value); setInternal(next); props.onPanelChange?.(next);
     }}>
       <option value="files">Files</option><option value="search">Project search</option><option value="symbols">Symbols</option>
-      <option value="bibliography">Bibliography & Library</option><option value="figure">Insert figure</option>
+      <option value="bibliography">Bibliography & library</option><option value="figure">Insert figure</option>
       <option value="settings">Project settings</option><option value="preferences">Interface preferences</option>
       <option value="providers">Provider configuration</option><option value="python">Browser Python</option>
     </select></label>
