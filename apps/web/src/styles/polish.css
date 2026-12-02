@@ -83,7 +83,35 @@ main:has(>[role="status"]:only-child>.q-spinner){display:grid;place-items:center
 .p-table tbody tr:nth-child(3){animation-delay:60ms}
 .p-table tbody tr:nth-child(n+4){animation-delay:90ms}
 
-@media(forced-colors:active){select:not([multiple],[size]){appearance:auto;background-image:none!important;padding-inline-end:revert!important}}
+/* Customizable select pickers where the browser supports them (Chromium 135+). The control stays a
+ * native <select>, so keyboard, form and test semantics are unchanged; other browsers keep the
+ * platform list. Scoped to surfaces whose select widths are set explicitly. */
+:is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size]){font-weight:400}
+@supports (appearance:base-select){
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size]),
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size])::picker(select){appearance:base-select}
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size]){display:inline-flex;align-items:center}
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size])::picker-icon{display:none}
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size])::picker(select){
+    min-inline-size:max(anchor-size(self-inline),12rem);max-block-size:min(24rem,60dvh);margin-block:4px;padding:var(--q-space-1);
+    border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-surface);color:var(--q-ink);
+    box-shadow:var(--q-lift);font-size:var(--q-text-base);font-weight:400;letter-spacing:0;text-transform:none;
+    opacity:1;transition:opacity var(--q-motion-fast) var(--q-ease),translate var(--q-motion-fast) var(--q-ease),display var(--q-motion-fast) allow-discrete,overlay var(--q-motion-fast) allow-discrete;
+  }
+  :is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size]):not(:open)::picker(select){opacity:0;translate:0 -4px}
+  @starting-style{:is(.editor-tools,.p-create-dialog,.quire-share) select:not([multiple],[size]):open::picker(select){opacity:0;translate:0 -4px}}
+  :is(.editor-tools,.p-create-dialog,.quire-share) option{
+    display:flex;align-items:center;gap:var(--q-space-3);min-block-size:32px;padding:var(--q-space-2) var(--q-space-4);
+    border-radius:var(--q-radius-sm);color:var(--q-ink);font-weight:400;white-space:normal;cursor:pointer;
+  }
+  :is(.editor-tools,.p-create-dialog,.quire-share) option:hover,
+  :is(.editor-tools,.p-create-dialog,.quire-share) option:focus-visible{background:var(--q-wash);outline:none}
+  :is(.editor-tools,.p-create-dialog,.quire-share) option:checked{background:var(--q-selected);font-weight:600}
+  :is(.editor-tools,.p-create-dialog,.quire-share) option::checkmark{order:1;margin-inline-start:auto;color:var(--q-brand)}
+  :is(.editor-tools,.p-create-dialog,.quire-share) option:disabled{color:var(--q-muted);cursor:not-allowed;background:none}
+}
+
+@media(forced-colors:active){select:not([multiple],[size]){appearance:auto;background-image:none!important;padding-inline-end:revert!important}select::picker-icon{display:block!important}}
 
 /* Spacing corrections where a container's heading and paragraph margins leak into shared parts. */
 .q-empty>.q-empty__title,.q-empty>.q-empty__description{margin:0}

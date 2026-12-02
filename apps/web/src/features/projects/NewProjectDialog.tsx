@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { assertNever, endpoints, IdSchema } from "@quire/contracts";
 import type { Operation, Project, TemplateVersion } from "@quire/contracts";
-import { Button, Field, Modal, Tabs, formatBytes } from "../../ui";
+import { Button, Field, Icon, Modal, Tabs, formatBytes } from "../../ui";
 import { errorMessage, mutationHeaders, useResource, value } from "./api";
 import type { ProjectsPageProps } from "./api";
 import { TemplateBrowser } from "./Templates";
 import { OperationStatus } from "./OperationStatus";
-import { CreationSettings } from "./CreationSettings";
+import { CreationSettings, OptionCheck } from "./CreationSettings";
 import type { OnboardingImportContinuation } from "../account/onboarding-import";
 import "./projects.css";
 
@@ -182,46 +182,50 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
-  const blank = <div className="p-form-grid">
-    <label className="p-check p-full"><input type="checkbox" disabled={choicesLocked} checked={example} onChange={event => setExample(event.target.checked)} />Start with an example document and introduction</label>
-    <p className="p-full">You can change the compiler later in project settings.</p>
-  </div>;
+  const blank = <OptionCheck label="Start with an example document and introduction" disabled={choicesLocked} checked={example} onChange={setExample}
+    description={example ? "Adds main.tex with a title and a sections/introduction.tex file to edit."
+      : "Starts from a single, empty main.tex article."} />;
   const gitFields = <div className="p-stack">
     <Field label="Repository URL" type="url" required disabled={choicesLocked} value={url} onChange={event => setUrl(event.target.value)} placeholder="https://gitlab.example.edu/group/paper.git" />
     <div className="p-form-grid"><Field label="Branch" required disabled={choicesLocked} value={branch} onChange={event => setBranch(event.target.value)} />
       <label className="p-field">Saved connection<select aria-label="Saved connection" required disabled={choicesLocked} value={grant} onChange={event => setGrant(event.target.value)}>
         <option value="">Choose a ready connection</option>
         {readyGrants.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select><small>This installation requires a saved connection, including for public repositories. Manage credentials in Settings.</small></label></div>
-    {grants.loading && <p role="status">Loading connections…</p>}
-    {grants.error && <p role="alert">{grants.error} <Button onClick={grants.reload}>Retry connections</Button></p>}
-    {mode === "github" && grants.data && !grants.loading && !grants.error && readyGrants.length === 0 && <p role="status">GitHub is not connected. Requires GitHub connected in Settings.</p>}
-    {grantsForMode.filter(item => item.state !== "ready").map(item => <p key={item.id}>{item.label}: {item.state}</p>)}
-    <Button onClick={() => navigate("/settings/connections")}>Connection settings</Button>
-    <label className="p-check"><input type="checkbox" disabled={choicesLocked} checked={preserveHistory}
-      onChange={event => { setPreserveHistory(event.target.checked); if (!event.target.checked) setKeepConnected(false); }} />
-      Import full Git history</label>
-    <p>{preserveHistory ? "Retain the repository's branches, tags and commit history."
-      : "Create an independent project with one source snapshot, without remote history. The repository is still fetched for inspection."}</p>
-    <label className="p-check"><input type="checkbox" disabled={choicesLocked || !preserveHistory} checked={keepConnected}
-      onChange={event => setKeepConnected(event.target.checked)} />Keep remote connection for pull and push</label>
-    <p>Pull and push remain explicit actions, not automatic background synchronization.
-      An independent snapshot cannot keep a connection to unrelated remote history.</p>
+      </select></label>
+      <p className="p-full p-hint">This installation requires a saved connection, including for public repositories.{" "}
+        <Button size="small" variant="ghost" className="p-link" onClick={() => navigate("/settings/connections")}>Connection settings</Button></p></div>
+    {grants.loading && <p className="p-env-status" role="status"><span className="q-spinner" aria-hidden="true" />Loading connections…</p>}
+    {grants.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{grants.error}</p>
+      <Button size="small" onClick={grants.reload}>Retry connections</Button></div></div>}
+    {mode === "github" && grants.data && !grants.loading && !grants.error && readyGrants.length === 0 && <div className="p-callout" data-tone="info" role="status">
+      <Icon name="github" /><div><strong>GitHub is not connected</strong><p>Connect GitHub in Connection settings to import repositories.</p></div></div>}
+    {grantsForMode.filter(item => item.state !== "ready").map(item => <p className="p-hint" key={item.id}>{item.label}: {item.state}</p>)}
+    <div className="p-options">
+      <OptionCheck label="Import full Git history" disabled={choicesLocked} checked={preserveHistory}
+        onChange={checked => { setPreserveHistory(checked); if (!checked) setKeepConnected(false); }}
+        description={preserveHistory ? "Retain the repository's branches, tags and commit history."
+          : "Create an independent project with one source snapshot, without remote history. The repository is still fetched for inspection."} />
+      <OptionCheck label="Keep remote connection for pull and push" disabled={choicesLocked || !preserveHistory} checked={keepConnected}
+        onChange={setKeepConnected}
+        description={preserveHistory ? "Pull and push remain explicit actions, not automatic background synchronization."
+          : "An independent snapshot cannot keep a connection to unrelated remote history."} />
+    </div>
   </div>;
   const upload = onboardingImport && operation ? <p>The original upload is saved.</p> : <div className="p-upload" onDragOver={event => event.preventDefault()} onDrop={event => {
     event.preventDefault(); if (!busy && !created && !operation && (!importLocked || onboardingImport?.requiredFile)) setFile(event.dataTransfer.files[0]);
-  }}><strong>Drop a .zip project here</strong><p>Folders and file names are kept as they are. Server upload limits apply.</p>
+  }}><Icon name="upload" size={24} /><strong>Drop a .zip project here</strong><p>Folders and file names are kept as they are. Server upload limits apply.</p>
     <Field label="Choose file" type="file" accept=".zip,application/zip" disabled={busy || Boolean(created) || Boolean(operation) || importLocked && !onboardingImport?.requiredFile} onChange={event => setFile(event.target.files?.[0])} />
-    {file && <p>{file.name} · {formatBytes(file.size)}</p>}
+    {file && <p className="p-upload__file"><Icon name="archive" />{file.name} · {formatBytes(file.size)}</p>}
     {onboardingImport?.requiredFile && <p>To finish uploading, reselect {onboardingImport.requiredFile.filename} ({onboardingImport.requiredFile.bytes} bytes). The saved attempt will not be replaced.</p>}
     {importLocked && !onboardingImport?.requiredFile && <p>The original upload is saved. Resume without selecting a file again.</p>}
   </div>;
   const content = { blank, template: <fieldset className="p-template-choice" aria-label="Template selection" disabled={choicesLocked}><TemplateBrowser client={client} compact {...(template ? { selection: template.id } : {})} onChoose={setTemplate} /></fieldset>, github: gitFields, upload, git: gitFields };
   return <Modal open onClose={() => { if (!busy) onClose(); }} title="New project" size="wide" className="p-create-dialog"
-    footer={<div className="p-dialog-footer"><span>{template && mode === "template" ? `Selected: ${template.name}` : "Projects are private by default."}</span><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="primary" busy={busy}
+    footer={<div className="p-dialog-footer"><span className="p-dialog-footer__note">{template && mode === "template"
+      ? <><Icon name="template" />Selected: {template.name}</> : <><Icon name="lock" />Projects are private by default.</>}</span><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="primary" busy={busy}
       disabled={Boolean(operation) || onboardingImport?.pending || !importLocked && (!selectedEnvironment || remote && !readyGrants.some(item => item.id === grant))}
       type="submit" form="new-project-form">{created ? "Retry opening project" : importLocked ? "Resume import" : labels[mode]}</Button></div>}>
-    <form id="new-project-form" className="p-stack" onSubmit={event => { event.preventDefault(); void create(); }}>
+    <form id="new-project-form" className="p-stack p-create-form" onSubmit={event => { event.preventDefault(); void create(); }}>
       <div className="p-form-grid"><Field label="Project name" value={name} placeholder={projectName} disabled={choicesLocked} onChange={event => setName(event.target.value)} />
         <label className="p-field">Workspace<select aria-label="Workspace" disabled={choicesLocked} value={workspace} onChange={event => setWorkspace(event.target.value)}><option value="">Personal</option>{organizations.data?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
           {organizations.error && <span role="alert">{organizations.error}</span>}</label></div>
@@ -229,13 +233,15 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
       {importLocked && (!onboardingImport?.draft.engine || !onboardingImport.draft.environmentId)
         ? <p>The saved import did not specify all compiler settings. Its service defaults remain unchanged;
           open the imported project to review the resulting settings.</p>
-        : <CreationSettings blank={mode === "blank"} disabled={choicesLocked}
+        : <CreationSettings blank={mode === "blank"} disabled={choicesLocked} loading={environments.loading && !environments.data}
         engine={engine} environmentId={environmentId} compatible={compatible} selected={selectedEnvironment}
         mainPath={mainPath} onMainPath={setMainPath} onEngine={next => { setEngine(next); setEnvironment(""); }} onEnvironment={setEnvironment} />}
-      {environments.error && <p role="alert">{environments.error} <Button onClick={environments.reload}>Retry environments</Button></p>}
-      {mode === "blank" && preferences.error && <p role="alert">{preferences.error} <Button onClick={preferences.reload}>Retry saved compiler</Button></p>}
+      {environments.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{environments.error}</p>
+        <Button size="small" onClick={environments.reload}>Retry environments</Button></div></div>}
+      {mode === "blank" && preferences.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{preferences.error}</p>
+        <Button size="small" onClick={preferences.reload}>Retry saved compiler</Button></div></div>}
       {onboardingImport && <p role="status">{onboardingImport.pending ? "Saving import choices..." : importLocked ? "Import attempt saved." : "Import choices saved."}</p>}
-      {(error || onboardingImport?.error) && <p role="alert">{error || onboardingImport?.error}</p>}
+      {(error || onboardingImport?.error) && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{error || onboardingImport?.error}</p></div></div>}
       {created && error && <Button onClick={() => { onCreated(created); }}>Open created project to review settings</Button>}
       {operation && <OperationStatus key={operation.id} operation={operation} client={client} navigate={navigate} />}
     </form>
