@@ -75,7 +75,7 @@
 
 /* Tool sidebar system: one rhythm, one control size, quiet headings, toned feedback.
  * The assembled (compact) header names the open tool, so panel h2s stay for assistive tech only. */
-.editor-tools[data-presentation="compact"] .editor-tools__chooser{display:flex;align-items:center;height:40px;padding:0 var(--q-space-3)}
+.editor-tools[data-presentation="compact"] .editor-tools__chooser{display:flex;align-items:center;height:38px;padding:0 var(--q-space-3)}
 .editor-tools[data-presentation="compact"] .editor-tools__chooser select{inline-size:auto;max-inline-size:100%;min-height:28px;padding-block:0;padding-inline-start:var(--q-space-3);border-color:transparent;border-radius:var(--q-radius-md);background-color:transparent;font-size:var(--q-text-base);font-weight:600;letter-spacing:0;text-transform:none;color:var(--q-ink)}
 .editor-tools[data-presentation="compact"] .editor-tools__chooser select:hover:not(:disabled){background-color:var(--q-wash);border-color:transparent}
 .editor-tools[data-presentation="compact"][data-panel="files"] .editor-tools__chooser select{width:auto;max-inline-size:calc(100% - 48px)}
@@ -163,3 +163,14 @@
   .editor-tools .editor-tools__flags .editor-tools__flag{inline-size:32px;block-size:32px}
   .editor-tools__search .q-input{padding-inline-end:108px}
 }
+/* Compact file actions read as a menu: one action per row, uploads as labelled pickers, selection actions below a divider. */
+.editor-tools__file-menu{display:grid;gap:var(--q-space-1);width:240px;padding:var(--q-space-2)}
+.editor-tools__file-menu .editor-tools__cluster{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.editor-tools__file-menu .q-button{justify-content:flex-start;min-height:32px;padding-inline:var(--q-space-3);border-color:transparent;background:transparent;font-size:var(--q-text-sm)}
+.editor-tools__file-menu .q-button:hover:not(:disabled){background:var(--q-wash)}
+.editor-tools__file-menu>.q-field{display:grid;gap:var(--q-space-1);margin:0;padding:var(--q-space-2) var(--q-space-3);font-size:var(--q-text-xs);font-weight:600;color:var(--q-tertiary)}
+.editor-tools__file-menu input[type=file]{inline-size:100%;min-height:0;padding:0;border:0;background:transparent;color:var(--q-tertiary);font:400 var(--q-text-xs) var(--q-font-sans)}
+.editor-tools__file-menu input[type=file]::file-selector-button{margin-inline-end:var(--q-space-3);padding:var(--q-space-1) var(--q-space-3);border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-ink);font:500 var(--q-text-xs) var(--q-font-sans);cursor:pointer}
+.editor-tools__file-menu input[type=file]:hover:not(:disabled)::file-selector-button{background:var(--q-wash)}
+.editor-tools__file-menu>.editor-tools__stack{gap:var(--q-space-1);margin-block-start:var(--q-space-1);padding-block-start:var(--q-space-2);border-block-start:1px solid var(--q-border)}
+.editor-tools__file-menu .editor-tools__path{margin:0;padding-inline:var(--q-space-3);font-size:var(--q-text-xs);color:var(--q-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

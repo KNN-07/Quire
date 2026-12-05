@@ -118,6 +118,8 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
     `--- ${hunk.path}\n${hunk.before}\n+++ ${hunk.path}\n${hunk.after}`).join("\n\n") ?? "", [comparison, selectedFile]);
   const authorNames = new Map(changes?.participants.map((participant, index) =>
     [participant.id, participant.displayName ?? `Unknown actor ${index + 1}`]));
+  const recordedBy = (authors: readonly Id[]) => authors.map(author => authorNames.get(author)
+    ?? (author === workspace.access.actorId ? "you" : "an actor whose name is unavailable")).join(", ");
   const visibleChanges = changes?.changes.filter(change =>
     (!selectedFile || change.fileId === selectedFile) && (!actor || change.actorId === actor)) ?? [];
 
@@ -144,8 +146,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
           <time dateTime={version.snapshot.createdAt}>{localTime(version.snapshot.createdAt)}</time>
           <strong>{version.labels.map(item => item.name).join(", ")
             || historyReasonLabels[version.snapshot.reason]}</strong>
-          <span>Recorded by {version.authors.map(author => authorNames.get(author)
-            ?? (author === workspace.access.actorId ? "you" : "an actor whose name is unavailable")).join(", ")}</span>
+          <span>Recorded by {recordedBy(version.authors)}</span>
           {!version.accessible && <span>Source outside your history window</span>}
         </button>
       </li>)}</ol>
@@ -156,7 +157,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
     <main className="quire-history__detail">
       {selected && <><header className="quire-history__toolbar">
         <div><h2>{selected.labels[0]?.name ?? historyReasonLabels[selected.snapshot.reason]}</h2>
-          <p>Revision {selected.snapshot.revision} · {localTime(selected.snapshot.createdAt)} · <span title="Recorded actors are checkpoint actors, not original text ownership">checkpoint actor</span></p></div>
+          <p>Revision {selected.snapshot.revision} · {localTime(selected.snapshot.createdAt)} · <span title="Recorded actors are checkpoint actors, not original text ownership">Recorded by {recordedBy(selected.authors)}</span></p></div>
         <div><Button onClick={() => void run("download", async () => {
           const bytes = editorValue(await client.call(endpoints.historySource, {
             params: { p: workspace.scope.projectId, id: selected.id },

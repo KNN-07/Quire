@@ -42,7 +42,7 @@ export function Architecture({ overview }: { readonly overview: Overview }) {
         <li key={`${component.role}-${index}`}><strong>{component.role}</strong>: {component.backend}
           <p>Reported: {component.state}</p></li>)}</ol>
     </>}
-    <h2>Reported topology</h2><DataView value={overview.topology} />
-    <h2>Reported capabilities</h2><DataView value={overview.capabilities} />
+    <h2>Reported topology</h2><div className="admin-resource"><DataView value={overview.topology} /></div>
+    <h2>Reported capabilities</h2><div className="admin-resource"><DataView value={overview.capabilities} /></div>
   </>;
 }

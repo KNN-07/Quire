@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtifactSchema, IdSchema, endpoints } from "@quire/contracts";
 import type { Artifact, HistoryVersion } from "@quire/contracts";
-import { Button } from "../../../ui";
+import { Button, Icon } from "../../../ui";
 import { editorValue } from "../shared";
 import type { EditorClient, EditorWorkspace } from "../shared";
 import { useArtifact } from "./artifact";
@@ -105,7 +105,8 @@ export function PdfComparison({ client, workspace, onError }: {
     {data && result ? pdfView ? <PdfViewer data={data} browser={false} location={page} onError={onError} /> :
       <DifferencePages client={client} workspace={workspace} result={result}
         page={page?.page ?? result.regions[0]?.page ?? 1} /> :
-      <div className="q-pdf-body"><p>{loading ? "Loading historical revisions…" : versions.length < 2 ?
-        "Save two history revisions to compare their compiled PDFs." : "Choose two revisions and compare their rendered PDFs."}</p></div>}
+      <div className="q-pdf-body q-pdf-empty"><p>{loading ? "Loading historical revisions…" : <><Icon name="columns" size={28} />
+        <strong>{versions.length < 2 ? "Nothing to compare yet" : "Choose two revisions"}</strong><span>{versions.length < 2 ?
+        "Save two history revisions to compare their compiled PDFs." : "Choose two revisions and compare their rendered PDFs."}</span></>}</p></div>}
   </div>;
 }

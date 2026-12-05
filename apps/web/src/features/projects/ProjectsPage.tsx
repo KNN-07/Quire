@@ -100,6 +100,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
   const rows = projects.data?.items ?? [];
   const shownRows = projects.loading || projects.error ? [] : rows;
   const title = lists.find(item => item.owner === owner && item.state === state)?.label ?? "Projects";
+  useEffect(() => { document.title = "Projects · Quire"; }, []);
   const resetSelection = () => { setSelected([]); setCursor(undefined); };
   const reload = () => { setSelected([]); projects.reload(); };
   async function bulk(action: "archive" | "trash" | "restore" | "download") {
@@ -171,7 +172,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
     <div className="p-shell"><aside className="p-sidebar">{navigation}</aside><main className="p-main">
       <div className="p-heading"><IconButton className="p-drawer-trigger" label="Project filters" icon="menu" onClick={() => setDrawer(true)} /><h1>{title}</h1><Button className="p-mobile-new" variant="primary" onClick={() => setCreation({ mode: "template" })}><Icon name="plus" />New project</Button></div>
       <div className="p-cluster p-toolbar">
-        <label className="p-field p-inline"><Icon name="list" /><select aria-label="Sort by" value={sort} onChange={event => { setSort(SortSchema.parse(event.target.value)); resetSelection(); }}><option value="updated">Last edited</option><option value="title">Title</option><option value="owner">Owner</option></select></label>
+        <label className="p-field p-inline"><span className="p-toolbar__label">Sort by</span><select aria-label="Sort by" value={sort} onChange={event => { setSort(SortSchema.parse(event.target.value)); resetSelection(); }}><option value="updated">Last edited</option><option value="title">Title</option><option value="owner">Owner</option></select></label>
         <label className="p-field p-inline"><select aria-label="Direction" value={direction} onChange={event => { setDirection(DirectionSchema.parse(event.target.value)); resetSelection(); }}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
         <IconButton variant="ghost" icon="refresh" label="Refresh projects" onClick={reload} />
       </div>
@@ -192,7 +193,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
       {!projects.loading && !projects.error && rows.length === 0 && <EmptyState icon="folder" title="No projects found" description="Change the filters or create a project." action={<Button onClick={() => setCreation({ mode: "blank" })}>Blank project</Button>} />}
       {shownRows.length > 0 && <div className="p-table-wrap"><table className="p-table"><thead><tr><th><label className="p-select"><input type="checkbox" aria-label="Select all projects on this page" checked={shownRows.every(row => selected.includes(row.id))} onChange={event => setSelected(event.target.checked ? shownRows.map(row => row.id) : [])} /></label></th><th>Title</th><th>Owner</th><th>Last edited</th><th>Git</th><th>Compiler</th><th><span className="q-sr-only">Actions</span></th></tr></thead><tbody className="q-stagger">
         {shownRows.map(row => <tr key={row.id}><td><label className="p-select"><input type="checkbox" aria-label={`Select ${row.name}`} checked={selected.includes(row.id)} onChange={event => setSelected(previous => event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></label></td>
-          <td data-label="Title"><Button variant="ghost" className="p-project-title" onClick={() => navigate(`/projects/${row.id}/edit`)}><Icon name="file" className="p-project-icon" />{row.name}</Button><span className="p-cluster">{row.tagIds.map(id => tags.data?.find(tag => tag.id === id)).filter(tag => tag !== undefined).map(tag => <span className="p-tag" key={tag.id}>{tag.name}</span>)}</span></td>
+          <td data-label="Title"><div className="p-title-cell"><Button variant="ghost" className="p-project-title" onClick={() => navigate(`/projects/${row.id}/edit`)}><Icon name="file" className="p-project-icon" />{row.name}</Button>{row.tagIds.length > 0 && <span className="p-cluster">{row.tagIds.map(id => tags.data?.find(tag => tag.id === id)).filter(tag => tag !== undefined).map(tag => <span className="p-tag" key={tag.id}>{tag.name}</span>)}</span>}</div></td>
           <td data-label="Owner">{row.ownerName}</td><td data-label="Last edited"><RelativeTime value={row.updatedAt} /></td><td data-label="Git"><code className="p-branch"><Icon name="branch" size={13} />{row.defaultBranch}</code></td><td data-label="Compiler">{engines[row.settings.engine] ?? row.settings.engine}</td><td className="p-row-actions"><IconButton variant="ghost" icon="more" label={`Project actions for ${row.name}`} title="Project actions" onClick={() => setActionProject(row)} /></td>
         </tr>)}
       </tbody></table></div>}

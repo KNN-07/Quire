@@ -151,7 +151,7 @@ export function GitPanel(props: GitPanelProps) {
         onRefreshRendered={() => { void git.refreshRendered(); }}
         onDownloadRendered={() => { void git.downloadRendered(); }} />}
     <aside className="git-history" aria-label="History and branches">
-      <section><div className="git-section__heading"><h2>History</h2><Button size="small" variant="ghost" onClick={() => { void git.reload(); }}>Refresh</Button></div>
+      <section><div className="git-section__heading"><h2>History</h2><Button size="small" onClick={() => { void git.reload(); }}><Icon name="refresh" size={14} />Refresh</Button></div>
         <ol>{git.log.map(commit => <li key={commit.oid}><strong>{commit.message}</strong>
           <span>{commit.author} · <RelativeTime value={commit.at} /></span><code>{shortOid(commit.oid)}</code></li>)}</ol></section>
       <section><h2>Branches</h2><ul>{git.branches.map(branch => <li key={branch.name}

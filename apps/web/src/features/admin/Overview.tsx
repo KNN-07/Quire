@@ -1,6 +1,11 @@
 import type { endpoints, ResponseOf } from "@quire/contracts";
 import { Button, formatBytes, StatusBadge } from "../../ui";
 
+const capabilityLabels: Readonly<Record<string, string>> = { ai: "AI" };
+function capabilityLabel(name: string) {
+  return capabilityLabels[name] ?? name.replace(/[-_]+/g, " ").replace(/^\w/, letter => letter.toUpperCase());
+}
+
 export function Overview({ data, refresh, navigate }: {
   readonly data: ResponseOf<typeof endpoints.adminOverview>;
   readonly refresh: () => void;
@@ -26,7 +31,8 @@ export function Overview({ data, refresh, navigate }: {
       {data.topology.length === 0 ? <p className="admin-muted">No service status has been reported.</p> : <ul className="admin-health">
         {data.topology.map((service, index) => <li key={`${service.role}-${index}`}>
           <strong>{service.role}</strong>
-          <span>{service.backend} · <StatusBadge state={service.state} /></span>
+          <span>{service.backend}</span>
+          <StatusBadge state={service.state} />
         </li>)}
       </ul>}
     </section>
@@ -36,7 +42,7 @@ export function Overview({ data, refresh, navigate }: {
         {Object.keys(data.capabilities).length === 0 ? <p>No capabilities have been reported.</p> : <table className="admin-table">
           <thead><tr><th>Capability</th><th>Status</th><th>Details</th></tr></thead>
           <tbody>{Object.entries(data.capabilities).map(([name, capability]) => <tr key={name}>
-            <td data-label="Capability">{name}</td>
+            <td data-label="Capability">{capabilityLabel(name)}</td>
             <td data-label="Status"><StatusBadge state={capability.state} tone={capability.enabled ? undefined : "neutral"}>{capability.enabled || capability.state === "disabled" ? "" : " · disabled"}</StatusBadge></td>
             <td data-label="Details" className={capability.reason ? undefined : "admin-muted"}>{capability.reason || "None reported"}</td>
           </tr>)}</tbody>

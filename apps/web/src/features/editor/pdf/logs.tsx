@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { CompileJob, Diagnostic } from "@quire/contracts";
-import { Button, formatBytes } from "../../../ui";
+import { Button, Icon, formatBytes } from "../../../ui";
 import { editorValue } from "../shared";
 import type { EditorClient, EditorNavigation, EditorWorkspace } from "../shared";
 import { downloadArtifact } from "./artifact";
@@ -41,7 +41,7 @@ export function CompileLogs({ client, workspace, job, navigation, onError, onFix
     });
     return () => abort.abort();
   }, [client, workspace, job?.id, job?.status, onError]);
-  if (!job) return <div className="q-pdf-body q-pdf-empty"><p>Compile this project to read diagnostics and generated files.</p></div>;
+  if (!job) return <div className="q-pdf-body q-pdf-empty"><p><Icon name="terminal" size={28} /><strong>No compile logs yet</strong><span>Compile this project to read diagnostics and generated files.</span></p></div>;
   const raw = new TextDecoder().decode(bytes);
   const diagnostics = job.diagnostics.filter(item => severity === "all" || item.severity === severity);
   const run = (action: Promise<void>) => void action.catch(error => {

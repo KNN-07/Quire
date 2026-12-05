@@ -25,7 +25,7 @@ test("administration renders actual AI configuration states at desktop and narro
     }, 30_000);
     function check() {
       const rows = document.querySelectorAll('section[aria-labelledby="admin-capability-heading"] tbody tr');
-      const row = [...rows].find(value => value.querySelector('[data-label="Capability"]')?.textContent === "ai");
+      const row = [...rows].find(value => value.querySelector('[data-label="Capability"]')?.textContent === "AI");
       if (!row?.querySelector('[data-label="Status"]')?.textContent?.startsWith(expected)) return;
       observer.disconnect(); clearTimeout(timer); resolve();
     }

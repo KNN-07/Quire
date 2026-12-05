@@ -47,6 +47,7 @@ function Suggestions({ title, items, state, composer }: {
   return <div className="qa-assistant__suggestions">
     {title && <span>{title}</span>}
     <div>{items.map(item => <Button key={item.label} size="small" className="qa-assistant__suggestion"
+      title={composer.eligible(item.tool) ? undefined : !state.preferences?.languageEnabled ? "Turn on language tools in AI preferences" : item.range && !selected ? "Select text in the source first" : "Unavailable for this selection"}
       disabled={state.busy || composer.running || !composer.eligible(item.tool)} onClick={() => composer.suggest({ ...item, range: Boolean(item.range) && selected })}>{item.label}</Button>)}</div>
   </div>;
 }

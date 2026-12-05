@@ -11,7 +11,7 @@ export function CompileQueue({ client, navigate }: {
   const queue = useAdminResource(client, endpoints.adminCompileQueue, {
     params: {}, query: { limit: 25, ...(cursor ? { cursor } : {}) }, body: undefined,
   });
-  return <section aria-label="Compile queue">
+  return <section className="admin-section" aria-label="Compile queue">
     <div className="admin-row admin-page-heading"><h2>Compile queue</h2>
       <Button onClick={() => { setCursor(undefined); queue.refresh(); }}>Refresh queue</Button>
       <Button onClick={() => navigate("/admin/workers")}>Add worker</Button></div>
@@ -19,7 +19,7 @@ export function CompileQueue({ client, navigate }: {
       this list does not measure worker health. Refresh to see state changes.</p>
     {queue.loading ? <Spinner label="Loading compile queue" /> : queue.error ? <p role="alert">{queue.error}</p>
       : queue.resource && <><div className="admin-resource">
-        {queue.resource.data.items.length === 0 ? <p>No queued or running jobs.</p> : <table className="admin-table">
+        {queue.resource.data.items.length === 0 ? <p className="admin-muted">No queued or running jobs.</p> : <table className="admin-table">
           <thead><tr><th>Project</th><th>Compiler</th><th>Status</th><th>Worker</th><th>Queued</th></tr></thead>
           <tbody>{queue.resource.data.items.map(job => <tr key={job.id}>
             <td data-label="Project">{job.projectName}<small> · {job.branch}</small></td>

@@ -44,18 +44,23 @@ export function ProjectActions({ project, tags, client, onClose, onChanged, navi
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
+  const canRename = ["owner", "editor"].includes(project.role);
   return <Modal open title="Project actions" onClose={onClose}>
-    <div className="p-stack">
-      <strong>{project.name}</strong>
-      <Field label="Project title" value={name} onChange={event => setName(event.target.value)} />
-      <div className="p-cluster">{["owner", "editor"].includes(project.role) && <Button disabled={busy || !name.trim()} onClick={() => void act("rename")}>Rename</Button>}<Button disabled={busy || !name.trim()} onClick={() => void act("copy")}>Make a copy</Button></div>
-      <fieldset><legend>Project tags</legend>
-        {tags.map(tag => <label className="p-check" key={tag.id}><input type="checkbox" checked={selectedTags.includes(tag)} onChange={event => setSelectedTags(previous => event.target.checked ? [...previous, tag] : previous.filter(item => item.id !== tag.id))} />{tag.name}</label>)}
-        <Button disabled={busy} onClick={() => void act("tags")}>Replace tags</Button>
+    <div className="p-stack p-actions-dialog">
+      <fieldset className="p-section"><legend>{canRename ? "Rename or copy" : "Make a copy"}</legend>
+        <Field label="Project title" value={name} onChange={event => setName(event.target.value)} />
+        <div className="p-dialog-actions">{canRename && <Button disabled={busy || !name.trim()} onClick={() => void act("rename")}>Rename</Button>}<Button disabled={busy || !name.trim()} onClick={() => void act("copy")}>Make a copy</Button></div>
       </fieldset>
-      {project.role !== "owner" && <Button disabled={busy} onClick={() => void act("leave")}>Leave project</Button>}
-      {project.role === "owner" && <><Field label="Type the project title to permanently delete" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
-      <Button variant="danger" disabled={busy || confirmation !== project.name} onClick={() => void act("delete")}>Permanently delete</Button></>}
+      <fieldset className="p-section"><legend>Project tags</legend>
+        {tags.length === 0 ? <p className="p-hint">No tags yet. Create one with the + button next to Tags in the sidebar.</p>
+          : <div className="p-tag-list">{tags.map(tag => <label className="p-check" key={tag.id}><input type="checkbox" checked={selectedTags.includes(tag)} onChange={event => setSelectedTags(previous => event.target.checked ? [...previous, tag] : previous.filter(item => item.id !== tag.id))} /><span className="p-tag-swatch" style={{ backgroundColor: tag.colorHex }} aria-hidden="true" />{tag.name}</label>)}</div>}
+        <div className="p-dialog-actions"><Button disabled={busy || tags.length === 0} onClick={() => void act("tags")}>Replace tags</Button></div>
+      </fieldset>
+      {project.role !== "owner" && <fieldset className="p-section"><legend>Leave</legend><div className="p-dialog-actions"><Button disabled={busy} onClick={() => void act("leave")}>Leave project</Button></div></fieldset>}
+      {project.role === "owner" && <fieldset className="p-section"><legend>Delete project</legend>
+        <Field label="Type the project title to permanently delete" value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+        <div className="p-dialog-actions"><Button variant="danger" disabled={busy || confirmation !== project.name} onClick={() => void act("delete")}>Permanently delete</Button></div>
+      </fieldset>}
       {error && <p role="alert">{error}</p>}
     </div>
   </Modal>;
@@ -88,12 +93,14 @@ export function TagDialog({ client, tag, onClose, onChanged }: {
     finally { setBusy(false); }
   }
   return <Modal open title={tag ? "Edit tag" : "New tag"} onClose={onClose}>
-    <form className="p-stack" onSubmit={event => { event.preventDefault(); void save(); }}>
+    <form className="p-stack p-tag-form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Field label="Tag name" required value={name} onChange={event => setName(event.target.value)} />
       <Field label="Tag color (HEX or RGB)" required value={color} onChange={event => setColor(event.target.value)} />
-      <Button variant="primary" type="submit" busy={busy}>Save tag</Button>
-      {tag && <Button variant="danger" disabled={busy} onClick={() => void save(true)}>Delete tag</Button>}
       {error && <p role="alert">{error}</p>}
+      <div className="p-dialog-actions">
+        {tag && <Button variant="danger" disabled={busy} onClick={() => void save(true)}>Delete tag</Button>}
+        <Button variant="primary" type="submit" busy={busy}>Save tag</Button>
+      </div>
     </form>
   </Modal>;
 }
