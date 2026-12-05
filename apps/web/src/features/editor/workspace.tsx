@@ -163,6 +163,8 @@ export type WorkspaceProps = {
   readonly toolsOpen: boolean;
   readonly onToolsOpenChange: (open: boolean) => void;
   readonly assistantOpen: boolean;
+  /** Names the right side panel after the content it currently hosts. */
+  readonly sideLabel?: string;
   readonly onAssistantOpenChange: (open: boolean) => void;
 };
 type WorkspaceStyle = CSSProperties & {
@@ -296,7 +298,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
     <div className="qe-header">{slots.header}</div>
     <div ref={body} className="qe-body" data-tools={page === "edit" && props.toolsOpen && !compact}
       data-assistant={page === "edit" && props.assistantOpen && !!slots.assistant && !assistantDrawer}>
-      {page === "edit" && <nav className="qe-rail" aria-label="Editor panels">{props.rail}</nav>}
+      <nav className="qe-rail" aria-label="Editor panels">{props.rail}</nav>
       {page === "edit" && !compact && props.toolsOpen && <aside className="qe-tools" aria-label="Project tools">
         {slots.tools}{separator("tree")}
       </aside>}
@@ -320,7 +322,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
         {!paired && <div className="qe-route">{content}</div>}
       </Main>
       {page === "edit" && !assistantDrawer && props.assistantOpen && slots.assistant &&
-        <aside className="qe-assistant" aria-label="Assistant workspace">{separator("assistant")}{slots.assistant}</aside>}
+        <aside className="qe-assistant" aria-label={`${props.sideLabel ?? "Assistant"} workspace`}>{separator("assistant")}{slots.assistant}</aside>}
     </div>
     {narrow && paired && page !== "pdf-diff" && <nav className="qe-mobile-tabs" aria-label="Workspace panes">
       {page === "edit" && <Button variant="ghost" onClick={() => props.onToolsOpenChange(true)}>Files</Button>}
@@ -332,7 +334,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
     <footer className="qe-status">{slots.status}</footer>
     {compact && page === "edit" && <Modal open={props.toolsOpen && !props.assistantOpen} title="Project tools"
       className="qe-drawer" onClose={() => props.onToolsOpenChange(false)}>{slots.tools}</Modal>}
-    {assistantDrawer && page === "edit" && props.assistantOpen && slots.assistant && <Modal open title="Assistant"
+    {assistantDrawer && page === "edit" && props.assistantOpen && slots.assistant && <Modal open title={props.sideLabel ?? "Assistant"}
       className="qe-drawer" onClose={() => props.onAssistantOpenChange(false)}>{slots.assistant}</Modal>}
   </div>;
 }

@@ -3,7 +3,7 @@
 .q-pdf-options{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:3;font-size:var(--q-text-sm)}
 .q-pdf-options>summary{display:flex;align-items:center;min-height:38px;padding-inline:var(--q-space-3);cursor:pointer;background:var(--q-surface);border-inline-start:1px solid var(--q-border)}
 .q-pdf-options>.q-pdf-toolbar{position:absolute;inset-inline-end:0;min-width:280px;max-width:calc(100vw - 32px);max-height:60dvh;overflow:auto;background:var(--q-surface);border:1px solid var(--q-border);box-shadow:var(--q-shadow)}
-.q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]{padding-inline-end:100px;min-height:38px;flex-shrink:0}
+.q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]{padding-inline-end:48px;min-height:38px;flex-shrink:0}
 .q-pdf-panel[data-presentation="embedded"] .q-pdf-viewer>.q-pdf-toolbar{flex-wrap:nowrap;overflow-x:auto;gap:var(--q-space-1);padding:var(--q-space-1);min-height:38px}
 .q-pdf-panel[data-presentation="embedded"] .q-pdf-viewer>.q-pdf-toolbar>*{flex-shrink:0;white-space:nowrap}
 .q-pdf-panel[data-presentation="embedded"] .q-pdf-viewer .q-field{display:flex;align-items:center;gap:var(--q-space-1);max-width:none}
@@ -71,17 +71,26 @@
 @media(pointer:coarse){.q-pdf-options>summary{min-height:var(--q-touch-target)}.q-pdf-panel[data-presentation="embedded"] .q-pdf-viewer>.q-pdf-toolbar :is(button,a,select,input){min-height:var(--q-touch-target)}.q-pdf-panel[data-presentation="embedded"] .q-pdf-viewer>.q-pdf-toolbar .q-pdf-icon-control{width:var(--q-touch-target);min-width:var(--q-touch-target)}}
 /* Embedded: the view tabs form the panel toolbar; status sits beneath them as a slim line. */
 .q-pdf-panel[data-presentation="embedded"]>.q-tabs{display:contents}
-.q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]{order:-1;inline-size:100%;max-inline-size:none;box-sizing:border-box;gap:var(--q-space-1);padding:0 100px 0 var(--q-space-3);background:var(--q-sidebar);border-radius:0;border-block-end:1px solid var(--q-border)}
+.q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]{order:-1;inline-size:100%;max-inline-size:none;box-sizing:border-box;gap:var(--q-space-1);padding:0 48px 0 var(--q-space-3);background:var(--q-sidebar);border-radius:0;border-block-end:1px solid var(--q-border)}
 .q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]>.q-tab{min-height:37px;border-radius:0;padding-inline:var(--q-space-4);font-size:var(--q-text-sm);color:var(--q-tertiary)}
 .q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]>.q-tab:hover:not(:disabled){background:transparent;color:var(--q-ink)}
 .q-pdf-panel[data-presentation="embedded"]>.q-tabs>[role="tablist"]>.q-tab[aria-selected="true"]{background:transparent;color:var(--q-ink);box-shadow:inset 0 -2px 0 var(--q-brand)}
 .q-pdf-panel[data-presentation="embedded"]>.q-tabs>.q-tabs__panel{order:2}
 .q-pdf-panel[data-presentation="embedded"]>.q-pdf-error{order:1}
 .q-pdf-panel[data-presentation="embedded"]>.q-pdf-status:not(.q-sr-only){order:0;padding:var(--q-space-2) var(--q-space-5);font-size:var(--q-text-sm);color:var(--q-secondary);background:var(--q-surface);border-block-end:1px solid var(--q-border)}
-.q-pdf-panel[data-presentation="embedded"] .q-pdf-options>summary{min-height:37px;color:var(--q-tertiary);background:var(--q-sidebar);border-block-end:1px solid var(--q-border);list-style:none}
+/* The options trigger is an icon button inside the tab strip: same height band, no box of its own. */
+.q-pdf-panel[data-presentation="embedded"] .q-pdf-options{display:flex;align-items:center;block-size:37px;padding-inline-end:var(--q-space-2)}
+.q-pdf-panel[data-presentation="embedded"] .q-pdf-options>summary{inline-size:28px;min-height:28px;block-size:28px;justify-content:center;padding:0;color:var(--q-tertiary);background:transparent;border:0;border-radius:var(--q-radius-sm);list-style:none}
+.q-pdf-panel[data-presentation="embedded"] .q-pdf-options>summary:focus-visible{outline:2px solid var(--q-brand);outline-offset:-2px}
+.q-pdf-panel[data-presentation="embedded"] .q-pdf-options[open]>summary{background:var(--q-wash)}
 .q-pdf-panel[data-presentation="embedded"] .q-pdf-options>summary::-webkit-details-marker{display:none}
 .q-pdf-panel[data-presentation="embedded"] .q-pdf-options>summary:hover,.q-pdf-panel[data-presentation="embedded"] .q-pdf-options[open]>summary{color:var(--q-ink)}
-.q-pdf-panel[data-presentation="embedded"] .q-pdf-options>.q-pdf-toolbar{border-radius:var(--q-radius-card);box-shadow:var(--q-dialog-shadow);padding:var(--q-space-5)}
+.q-pdf-panel[data-presentation="embedded"] .q-pdf-options>.q-pdf-toolbar{inset-block-start:calc(100% + 2px);inset-inline-end:var(--q-space-2);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;min-width:240px;border-radius:var(--q-radius-card);box-shadow:var(--q-dialog-shadow);padding:var(--q-space-3) var(--q-space-4)}
+.q-pdf-options__title{padding-block:var(--q-space-1) var(--q-space-2);color:var(--q-tertiary);font-size:var(--q-text-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.q-pdf-options .q-pdf-viewer-choice{justify-content:space-between;padding-inline:0}
+.q-pdf-options .q-pdf-options__cache{align-self:flex-start;margin-block-start:var(--q-space-2);padding-inline:0;color:var(--q-tertiary)}
+.q-pdf-options .q-pdf-options__cache:hover:not(:disabled){color:var(--q-ink)}
+.q-pdf-options .q-pdf-viewer-choice+.q-pdf-options__cache{margin-block-start:var(--q-space-2);padding-block-start:var(--q-space-2)}
 .q-pdf-content>.q-pdf-empty{display:grid;place-items:center;text-align:center;background:var(--q-workspace);color:var(--q-secondary)}
 .q-pdf-content>.q-pdf-empty>p{max-inline-size:28ch;margin:0;padding:var(--q-space-9) var(--q-space-11);background:var(--q-surface);border-radius:var(--q-radius-card);box-shadow:var(--q-shadow);line-height:var(--q-line-body)}
 .q-pdf-paper-region{padding:var(--q-space-8) var(--q-space-7)}
@@ -95,6 +104,6 @@
 .q-pdf-content>.q-pdf-empty>p>strong{color:var(--q-ink);font-size:var(--q-text-form)}
 .q-pdf-content>.q-pdf-empty>p>span{font-size:var(--q-text-sm);color:var(--q-tertiary)}
 .q-pdf-options>summary>svg{transition:transform var(--q-motion) var(--q-ease-out)}
-.q-pdf-options[open]>summary>svg{transform:rotate(90deg)}
+.q-pdf-options[open]>summary>svg{transform:none}
 .q-pdf-options[open]>.q-pdf-toolbar{animation:q-pop var(--q-motion) var(--q-ease-out)}
 .q-pdf-viewer canvas{animation:q-fade var(--q-motion-slow) var(--q-ease)}

@@ -41,18 +41,19 @@ test("shares with live owner updates and persists invitations and link revocatio
   const roleChanged = page.waitForResponse(response =>
     new URL(response.url()).pathname === `/api/projects/${ids.project}/members/${ids.mai}`
     && response.request().method() === "PATCH", { timeout: 30_000 });
-  await page.locator(".quire-share__person").filter({ hasText: "Mai Tran" }).locator("select").selectOption("reviewer");
+  await page.getByRole("button", { name: "Mai Tran's role: Editor" }).click();
+  await page.getByRole("menuitemradio", { name: /^Reviewer/ }).click();
   expect((await roleChanged).status()).toBe(200);
   await observer.reload({ waitUntil: "domcontentloaded" });
   await waitForRenderedText(observer, "Review fixture ready");
   expect(await observer.locator(".quire-share__person").filter({ hasText: "Mai Tran" })
-    .locator("select").inputValue()).toBe("reviewer");
+    .getAttribute("data-current-role")).toBe("reviewer");
   console.info("P2U_REVIEW_SHARE_STAGE", "role-live");
   // When: link access is enabled, exercised anonymously and then revoked.
   const enabled = page.waitForResponse(response =>
     new URL(response.url()).pathname === `/api/projects/${ids.project}/link`
     && response.request().method() === "PUT", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Anyone can view" }).click();
+  await page.getByLabel("General access").selectOption("viewer");
   expect((await enabled).status()).toBe(200);
   const token = new URL(await page.getByLabel("One-time share link").inputValue()).searchParams.get("share");
   if (!token) throw new TypeError("Expected one-time share token");
@@ -66,7 +67,7 @@ test("shares with live owner updates and persists invitations and link revocatio
   const revoked = page.waitForResponse(response =>
     new URL(response.url()).pathname === `/api/projects/${ids.project}/link`
     && response.request().method() === "PUT", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Off" }).click();
+  await page.getByLabel("General access").selectOption("off");
   expect((await revoked).status()).toBe(200);
   const revokedReader = await browser.browser.newContext({ baseURL: app.url.origin });
   try {
@@ -98,8 +99,8 @@ test("shares with live owner updates and persists invitations and link revocatio
     && response.request().method() === "DELETE", { timeout: 30_000 });
   await currentInvitation.getByRole("button", { name: "Revoke" }).click();
   expect((await invitationRevoked).status()).toBe(200);
-  await page.locator(".quire-share__person").filter({ hasText: "Mai Tran" })
-    .getByRole("button", { name: "Transfer ownership" }).click();
+  await page.getByRole("button", { name: /^Mai Tran's role:/ }).click();
+  await page.getByRole("menuitem", { name: "Transfer ownership" }).click();
   const transferred = page.waitForResponse(response =>
     new URL(response.url()).pathname === `/api/projects/${ids.project}/transfer`
     && response.request().method() === "POST", { timeout: 30_000 });

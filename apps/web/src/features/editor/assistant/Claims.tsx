@@ -128,7 +128,7 @@ export function AssistantClaims({ state }: { readonly state: AssistantState }) {
       <option value="">Select a .bib target</option>{targets.map(file => <option key={file.id} value={file.id}>{file.path}</option>)}
     </select></label>
     {!targets.length && <p>Create an editable, unlinked .bib file in Files first.</p>}
-    {state.tracking && <p role="status">Pause Track changes before copying or citing. Your private draft is retained.</p>}
+    {state.tracking && <p role="status">Switch to Editing before copying or citing. Your suggestions draft is kept.</p>}
     <div className="qa-assistant__row">
       <Button disabled={!!disabled || !target || !key} onClick={() => void state.execute(() => copy(false))}>Copy publication</Button>
       <Button disabled={!!disabled || !target || !key || !state.authoring || !state.document}

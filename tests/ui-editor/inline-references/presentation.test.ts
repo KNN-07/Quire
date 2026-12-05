@@ -153,14 +153,14 @@ test("reference controls and result sheets expose real states and bounded scroll
       expect((await projectDocument(actor.context, { projectId: project.id, branch: "main",
         fileId: project.settings.mainFileId })).text).toBe(`${longSource}\\cite{long-results`);
       await take("dismissed");
-      await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+      await page.getByRole("button", { name: "Suggesting", exact: true }).click();
       await page.locator(".q-source-references summary").click();
       expect(await page.getByLabel("Inline reference provider").isDisabled()).toBe(false);
       await page.getByLabel("Inline reference provider").selectOption("");
       expect(await page.getByLabel("Inline reference provider").isDisabled()).toBe(true);
       await take("tracking-off-withdrawn");
       await page.getByRole("button", { name: "Done configuring references" }).click();
-      await page.getByRole("button", { name: "Track changes on", exact: true }).click();
+      await page.getByRole("button", { name: "Editing", exact: true }).click();
     }
   }
   await Bun.write(`${setup.evidence}/presentation.json`, JSON.stringify({ captures, requests: setup.requests,

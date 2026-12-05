@@ -37,6 +37,10 @@ export function SignIn(props: AccountPageProps) {
     if (billingReturnPath(path, location.origin)) clearBillingReturn();
     if (props.path === location.pathname + location.search + location.hash) props.navigate(finishShareSignIn(props.path, path));
   }
+  // An existing session skips the form; a sign-in completed here navigates itself.
+  const [signedInOnEntry] = useState(props.signedIn === true);
+  useEffect(() => { if (signedInOnEntry) navigate(returnTo); }, [signedInOnEntry]);
+  if (signedInOnEntry) return null;
   return <AuthShell><div><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></div>
     <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange}
       navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery /><div className="account-divider">or with email</div>

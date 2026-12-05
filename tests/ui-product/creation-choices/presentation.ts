@@ -3,6 +3,13 @@ import type { Locator, Page } from "@playwright/test";
 
 type Kind = "template" | "zip" | "github" | "git";
 
+/** Compiler fields sit behind the dialog's summary card; open it once environments have loaded. */
+export async function showCompilerSettings(dialog: Locator) {
+  await dialog.locator('.p-compile[aria-busy="false"]').waitFor({ state: "visible" });
+  const toggle = dialog.locator(".p-compile__toggle");
+  if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+}
+
 export async function assertChoicesLocked(dialog: Locator, kind: Kind) {
   expect(await dialog.getByLabel("Project name", { exact: true }).isDisabled()).toBe(true);
   for (const name of ["Workspace", "Compiler", "TeX Live version"]) {

@@ -19,6 +19,7 @@
   --q-warning-border:#F1D7B3;--q-match:#FFE58F;
   --q-avatar-kn:#DCE4FF;--q-avatar-kn-ink:#24399E;
   --q-avatar-mt:#FCE3CF;--q-avatar-mt-ink:#8A4B08;
+  --q-avatar-teal:#CFF1EA;--q-avatar-teal-ink:#0B6656;--q-avatar-rose:#F9DDEA;--q-avatar-rose-ink:#8C1D52;
   --q-syntax-command:#3446B8;--q-syntax-string:#8A4B08;
   --q-syntax-option:#6B4FA0;--q-syntax-math:#0E6E66;--q-syntax-comment:#6B7280;
   --q-white:#FFFFFF;--q-dark:#16181D;--q-scrim:rgb(22 24 29 / 48%);
@@ -55,6 +56,7 @@
     --q-warning:#F4C17B;--q-warning-wash:#3A2C1B;--q-warning-border:#6D5130;
     --q-match:#69551D;--q-avatar-kn:#29345A;--q-avatar-kn-ink:#C5CFFF;
     --q-avatar-mt:#493421;--q-avatar-mt-ink:#F9CB9F;
+    --q-avatar-teal:#1D3F39;--q-avatar-teal-ink:#9BE3D3;--q-avatar-rose:#45243A;--q-avatar-rose-ink:#F5B8D4;
     --q-syntax-command:#AFBCFF;--q-syntax-string:#F9CB9F;--q-syntax-option:#C9ACF5;
     --q-syntax-math:#88D6CB;--q-syntax-comment:#AEB7C6;
   }
@@ -71,6 +73,7 @@
   --q-warning:#F4C17B;--q-warning-wash:#3A2C1B;--q-warning-border:#6D5130;
   --q-match:#69551D;--q-avatar-kn:#29345A;--q-avatar-kn-ink:#C5CFFF;
   --q-avatar-mt:#493421;--q-avatar-mt-ink:#F9CB9F;
+  --q-avatar-teal:#1D3F39;--q-avatar-teal-ink:#9BE3D3;--q-avatar-rose:#45243A;--q-avatar-rose-ink:#F5B8D4;
   --q-syntax-command:#AFBCFF;--q-syntax-string:#F9CB9F;--q-syntax-option:#C9ACF5;
   --q-syntax-math:#88D6CB;--q-syntax-comment:#AEB7C6;
 }

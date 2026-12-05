@@ -44,7 +44,7 @@ composition, deletion, paste, formatting, Find replace and Code Check suppressio
 all operate on that private binding. Its Yjs undo manager also serves the Vim and
 Emacs bindings. Normal collaborative undo remains owned across tracking toggles.
 
-This is an explicit submission workflow, not autosaved proposals. Submit proposal
+This is an explicit submission workflow, not autosaved proposals. Submit suggestions
 computes one conservative net replacement, with code-point-safe UTF-16 bounds,
 then creates its relative anchor against unchanged shared source. It reads current
 effective authority and branch revision and calls the existing suggestionCreate

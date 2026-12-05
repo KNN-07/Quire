@@ -70,7 +70,8 @@ describe("independent native editor acceptance", () => {
     await using operator = await context("operator@quire.local");
     const page = await actor.context.newPage();
     await page.goto("/projects", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "Blank project", exact: true }).click();
+    await page.getByRole("button", { name: "New project", exact: true }).first().click();
+    await page.getByRole("tab", { name: "Blank", exact: true }).click();
     await page.getByRole("textbox", { name: "Project name", exact: true }).fill("Acceptance blank");
     await page.getByRole("checkbox", { name: "Start with an example document and introduction", exact: true }).uncheck();
     await Promise.all([

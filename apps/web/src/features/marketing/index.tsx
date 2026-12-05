@@ -14,7 +14,7 @@ export function MarketingPage(props: MarketingPageProps) {
     path === "/self-hosting" ? <SelfHosting {...props} /> :
     path.startsWith("/institutions") ? <Institution {...props} /> :
     path === "/terms" || path === "/privacy" || path === "/security" ? <PolicyPage path={path} /> :
-    <Landing />;
+    <Landing signedIn={props.signedIn === true} />;
   return <div className="qm">
     <header className="qm-header"><div className="qm-nav">
       <a href="/" aria-label="Quire home"><BrandMark /></a>
@@ -25,8 +25,12 @@ export function MarketingPage(props: MarketingPageProps) {
         <a href="/pricing" aria-current={path === "/pricing" ? "page" : undefined}>Pricing</a>
         <a href="/self-hosting#install">Docs</a>
       </nav>
-      <a href="/sign-in">Sign in</a>
-      <a className="qm-link-button qm-primary" href={path === "/self-hosting" ? "#install" : "/sign-up"}>{path === "/self-hosting" ? "Install" : "Get started"}</a>
+      <div className="qm-session" data-pending={props.signedIn === undefined || undefined}>
+        {props.signedIn ? <a href="/settings/profile">Account</a> : <a href="/sign-in">Sign in</a>}
+        {path === "/self-hosting" ? <a className="qm-link-button qm-primary" href="#install">Install</a> :
+          props.signedIn ? <a className="qm-link-button qm-primary" href="/projects">Open projects</a> :
+            <a className="qm-link-button qm-primary" href="/sign-up">Get started</a>}
+      </div>
     </div></header>
     <main>{content}</main>
     <footer className="qm-footer qm-wrap"><BrandMark />

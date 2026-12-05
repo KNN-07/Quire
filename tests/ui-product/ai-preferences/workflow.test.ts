@@ -130,11 +130,11 @@ test("saved future sharing choice isolates private history and branch default re
   expect((await projectDocument(context, scope)).text).toBe(original.text);
   await matrix(setup, "branch-before-approval", ".qa-assistant__review");
   const tracking = await surfaceSignal(page, ".qa-assistant__review button:disabled");
-  await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+  await page.getByRole("button", { name: "Suggesting", exact: true }).click();
   await tracking.observed;
   expect(await page.getByRole("button", { name: "Accept all", exact: true }).isDisabled()).toBe(true);
   const writable = await surfaceSignal(page, ".qa-assistant__review button:not([disabled])");
-  await page.getByRole("button", { name: "Track changes on", exact: true }).click();
+  await page.getByRole("button", { name: "Editing", exact: true }).click();
   await writable.observed;
   await page.getByRole("checkbox", { name: "Commit accepted changes", exact: true }).check();
   const decision = page.waitForResponse(response => response.url().endsWith(`/ai/runs/${acceptedRun.id}/decide`)
@@ -239,7 +239,7 @@ test("error assistance persists per actor and hides offers without bypassing dia
   await openAssistant(page);
   await savePreferences(page, { error: true });
   await openSurface(page, { path: editorPath, selector: sourceSelector });
-  await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+  await page.getByRole("button", { name: "Suggesting", exact: true }).click();
   await openSurface(page, { path: `/projects/${scope.projectId}/logs`, selector: ".q-pdf-diagnostics" });
   expect(await page.getByRole("button", { name: "Fix with AI", exact: true }).count()).toBe(0);
   expect((await projectDocument(context, scope)).text).toBe(broken);

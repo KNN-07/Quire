@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf, Role } from "@quire/contracts";
-import { Button, EmptyState, Field, Icon, Modal, Spinner } from "../../../ui";
+import { Button, EmptyState, Icon, Modal, Spinner } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
 import { errorMessage, PanelMessage, reviewRoles, roleName } from "./common";
 import { subscribeProjectEvents } from "./events";
 import { ShareAccessLists } from "./share-access";
-import { CurrentBenefits, WritableMembers } from "./WritableMembers";
+import { AccessRoleSummary, WritableMembers } from "./WritableMembers";
 
 type Access = ResponseOf<typeof endpoints.accessGet>;
 type AccessState = {
@@ -93,7 +93,7 @@ export function SharePanel(props: ReviewPanelProps) {
       return <section className="quire-review__section" aria-label="Project access">
         <h2>Project access</h2>
         <p>You already have Editor access. Only the owner can manage project sharing.</p>
-        <CurrentBenefits workspace={workspace} />
+        <AccessRoleSummary workspace={workspace} />
       </section>;
     }
     return <section className="quire-review__section" aria-labelledby="access-request-title">
@@ -101,7 +101,7 @@ export function SharePanel(props: ReviewPanelProps) {
         <div><h2 id="access-request-title">Request more access</h2>
           <p>Your current role is {workspace.access.role}. A request grants nothing until the owner accepts it.</p></div>
       </header>
-      <CurrentBenefits workspace={workspace} />
+      <AccessRoleSummary workspace={workspace} />
       <form className="quire-review__form" onSubmit={event => {
         event.preventDefault();
         void run("request", async () => {
@@ -162,14 +162,16 @@ export function SharePanel(props: ReviewPanelProps) {
         setEmail("");
       }, `Invitation sent to ${email}.`);
     }}>
-      <Field label="Email to invite" type="email" required value={email}
-        onChange={event => setEmail(event.currentTarget.value)}
-        placeholder="coauthor@example.edu" />
-      <label className="quire-share__role">Role<select value={inviteRole}
-        onChange={event => {
-          const role = event.currentTarget.value;
-          if (role === "editor" || role === "reviewer" || role === "viewer") setInviteRole(role);
-        }}>{reviewRoles.map(role => <option value={role} key={role}>{roleName(role)}</option>)}</select></label>
+      <div className="quire-share__invite-box">
+        <Icon name="userPlus" size={18} />
+        <input type="email" required aria-label="Email to invite" value={email}
+          onChange={event => setEmail(event.currentTarget.value)} placeholder="Add people by email" />
+        <select aria-label="Role" value={inviteRole}
+          onChange={event => {
+            const role = event.currentTarget.value;
+            if (role === "editor" || role === "reviewer" || role === "viewer") setInviteRole(role);
+          }}>{reviewRoles.map(role => <option value={role} key={role}>{roleName(role)}</option>)}</select>
+      </div>
       <Button variant="primary" type="submit" busy={busy === "invite"}>Invite</Button>
     </form>
 
@@ -177,16 +179,24 @@ export function SharePanel(props: ReviewPanelProps) {
       mutate={mutate} onTransfer={setTransferUser} />
 
     <div className="quire-share__link">
-      <div className="quire-share__link-text"><h3>Link sharing</h3><p>{access.data.link.role === "off"
-        ? "Only named people can open this project."
-        : `The active link grants ${access.data.link.role} access until it is revoked.`}</p>
-        <p className="quire-review__fine">Named roles remain after link revocation. Reviewer links are never offered.</p></div>
-      <div className="quire-share__link-actions" role="group" aria-label="Link access">
-        {(["off", "viewer", "editor"] as const).map(role => <Button key={role} variant="ghost" size="small"
-          aria-pressed={access.data.link.role === role}
-          busy={busy === `link-${role}`} onClick={() => void setLink(role)}>
-          {role === "off" ? "Off" : role === "viewer" ? "Anyone can view" : "Anyone can edit"}
-        </Button>)}
+      <h3>General access</h3>
+      <div className="quire-share__link-row">
+        <span className="quire-share__link-icon" data-open={access.data.link.role !== "off" || undefined} aria-hidden="true">
+          <Icon name={access.data.link.role === "off" ? "lock" : "globe"} size={16} /></span>
+        <div className="quire-share__link-text">
+          <select aria-label="General access" value={access.data.link.role} disabled={busy?.startsWith("link-")}
+            onChange={event => {
+              const role = event.currentTarget.value;
+              if (role === "off" || role === "viewer" || role === "editor") void setLink(role);
+            }}>
+            <option value="off">Restricted</option>
+            <option value="viewer">Anyone with the link can view</option>
+            <option value="editor">Anyone with the link can edit</option>
+          </select>
+          <p>{access.data.link.role === "off"
+            ? "Only people added above can open this project."
+            : "Changing or turning off the link keeps everyone added above."}</p>
+        </div>
       </div>
       {linkUrl && <div className="quire-share__copy"><label>One-time share link
         <input readOnly value={linkUrl} /></label><Button onClick={() => void run("copy-link", async () => {
@@ -198,7 +208,7 @@ export function SharePanel(props: ReviewPanelProps) {
       reload={async () => { await Promise.all([load(), refreshWorkspace()]); }} />
 
     <footer className="quire-review__footer"><a href={`/projects/${workspace.scope.projectId}/git?branch=${encodeURIComponent(workspace.scope.branch)}`}>
-      <Icon name="branch" size={14} />Share via Git instead</a><span className="quire-review__spacer" />
+      <Icon name="branch" size={16} />Share via Git</a><span className="quire-review__spacer" />
       <a className="q-button q-button--neutral q-button--regular"
         href={`/projects/${workspace.scope.projectId}/edit?branch=${encodeURIComponent(workspace.scope.branch)}`}>Done</a></footer>
     {(error || success) && <div className="quire-share__feedback">

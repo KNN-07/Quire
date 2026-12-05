@@ -121,8 +121,7 @@ test("native Dropbox discovery, explicit import and real editor persist original
     await page.getByRole("button", { name: "Browser Dropbox paper", exact: true }).click();
     await reopened.observed; await source.waitFor();
     expect((await projectDocument(owner.context, scope)).text).toBe(original + marker);
-    const header = page.locator(".qe-project-header");
-    const assistant = header.getByRole("button", { name: "Assistant", exact: true });
+    const assistant = page.locator(".qe-rail").getByRole("button", { name: "Assistant", exact: true });
     if (await assistant.getAttribute("aria-pressed") === "true") await assistant.click();
     await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Code", exact: true }).click();
     const files = page.locator(".qe-rail").getByRole("button", { name: "Files", exact: true });

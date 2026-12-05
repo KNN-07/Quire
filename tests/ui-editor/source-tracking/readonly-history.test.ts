@@ -46,8 +46,8 @@ test.each(["default", "vim", "emacs"] as const)("readonly %s undo and redo prese
     }));
     const scope = { projectId: fixtureIds.project, branch: "main", fileId: fixtureIds.mainFile };
     const original = await projectDocument(owner.context, scope);
-    await page.getByRole("button", { name: "Track changes off", exact: true }).click();
-    await page.getByRole("button", { name: "Track changes on", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Suggesting", exact: true }).click();
+    await page.getByRole("button", { name: "Suggesting", exact: true, pressed: true }).waitFor();
     const content = page.locator(".q-source-editor .cm-content");
     await content.click();
     if (mode === "vim") { await page.keyboard.press("Escape"); await page.keyboard.press("A"); }

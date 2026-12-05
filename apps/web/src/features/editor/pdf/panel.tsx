@@ -122,10 +122,14 @@ export function PdfPanel(props: PdfPanelOptions) {
     onChange={event => setBrowser(event.target.value === "browser")}>
     <option value="builtin">Built-in PDF.js</option><option value="browser">Browser</option>
   </select></label>;
+  const embedded = props.presentation === "embedded";
+  // Embedded panels share the editor header's Recompile control, so the options popover holds settings only.
   const controls = <div className="q-pdf-toolbar">
-      <Button variant={tab === "diff" ? "neutral" : "primary"} disabled={!canCompile || busy || action}
-        onClick={() => void run(recompile)}>Recompile</Button>
-      <Button disabled={!canCompile || !busy || action} onClick={() => void run(async () => controller?.cancel())}>Cancel compile</Button>
+      {embedded ? <strong className="q-pdf-options__title">Compile options</strong> : <>
+        <Button variant={tab === "diff" ? "neutral" : "primary"} disabled={!canCompile || busy || action}
+          onClick={() => void run(recompile)}>Recompile</Button>
+        <Button disabled={!canCompile || !busy || action} onClick={() => void run(async () => controller?.cancel())}>Cancel compile</Button>
+      </>}
       <label><input type="checkbox" checked={automatic} disabled={!canCompile}
         onChange={event => {
           controller?.configureAutomatic(event.target.checked, settings); setAutomatic(event.target.checked);
@@ -140,14 +144,15 @@ export function PdfPanel(props: PdfPanelOptions) {
           const next = { ...settings, stopOnFirstError: event.target.checked };
           controller?.configureAutomatic(automatic, next); setSettings(next);
         }} />Stop on first error</label>
-      <Button disabled={!canCompile || busy || action} onClick={() => void run(async () => {
-        await controller?.clearCache(); setNotice("Generated cache cleared. Uploaded source assets are unchanged.");
-      })}>Clear generated cache</Button>
-      {props.presentation === "embedded" && viewerChoice}
+      {embedded && viewerChoice}
+      <Button className="q-pdf-options__cache" size={embedded ? "small" : "regular"} variant={embedded ? "ghost" : "neutral"}
+        disabled={!canCompile || busy || action} onClick={() => void run(async () => {
+          await controller?.clearCache(); setNotice("Generated cache cleared. Uploaded source assets are unchanged.");
+        })}>Clear generated cache</Button>
     </div>;
   const quietStatus = !loading && !stale && !offline && !notice && (props.presentation === "embedded" && state.job?.status === "succeeded" || !state.job);
   return <section className="q-pdf-panel" aria-label="Compilation and PDF" data-presentation={props.presentation ?? "standalone"}>
-    {props.presentation === "embedded" ? <details className="q-pdf-options" onKeyDown={event => {
+    {embedded ? <details className="q-pdf-options" onKeyDown={event => {
       if (event.key === "Escape") {
         event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
         event.currentTarget.querySelector("summary")?.focus();

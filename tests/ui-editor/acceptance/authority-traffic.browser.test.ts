@@ -114,9 +114,8 @@ describe("authority refresh review subscription traffic", () => {
           path: `/projects/${fixtureIds.project}/edit`,
           selector: ".qe-workspace",
         });
-        await page.getByText("Workspace", { exact: true }).click();
         const live = await surfaceSignal(page, '.quire-review__section[data-review-live="true"]');
-        await page.getByRole("button", { name: "Project chat", exact: true }).click();
+        await page.locator(".qe-rail").getByRole("button", { name: "Project chat", exact: true }).click();
         await live.observed;
       }
       const ready = await surfaceSignal(page, '[data-environment-state="ready"]');

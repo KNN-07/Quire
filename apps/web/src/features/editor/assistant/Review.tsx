@@ -16,7 +16,7 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
   const disabled = state.busy || !state.online || !state.workspace.access.capabilities.edit || state.tracking;
   async function decide(decision: "accept" | "reject" | "undo", editIds: readonly Id[]) {
     if (!state.run) return;
-    if (state.tracking) throw new TypeError("Turn off Track changes before accepting or rejecting proposed edits.");
+    if (state.tracking) throw new TypeError("Switch to Editing before accepting or rejecting proposed edits.");
     await state.document?.flush(state.signal);
     const latest = await state.readRun(state.run.id);
     const headers = { ...state.headers, "idempotency-key": crypto.randomUUID() };
@@ -51,7 +51,7 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
     </header>
     <p className="qa-assistant__fine">Accept into {branch.trim() ? <>new branch <code>{branch.trim()}</code></> : <>current branch <code>{state.run?.scope.branch}</code></>}.
       {" "}Nothing is created or changed until you accept.</p>
-    {state.tracking && <p className="qa-assistant__fine">Turn off Track changes before accepting or rejecting proposed edits.</p>}
+    {state.tracking && <p className="qa-assistant__fine">Switch to Editing before accepting or rejecting proposed edits.</p>}
     {edits.map(edit => {
       const file = state.workspace.files.find(item => item.id === edit.fileId);
       return <article className="qa-assistant__edit" key={edit.id} data-edit-status={edit.status} aria-label={`${file?.path ?? edit.fileId} proposal`}>

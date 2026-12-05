@@ -178,20 +178,27 @@ function SourcePanelContent(props: SourcePanelProps) {
     <div className="q-source-strip">
     <div className="q-source-tracking">
       <div className="q-source-row">
-        <Button size="small" aria-pressed={tracking.draft.enabled}
-          disabled={tracking.busy || imageBusy || !tracking.draft.enabled && (!tracking.canTrack || !tracking.online)}
-          onClick={tracking.toggle}>Track changes {tracking.draft.enabled ? "on" : "off"}</Button>
+        <div className="q-source-mode" role="group" aria-label="Source change mode">
+          <Button size="small" variant="ghost" aria-pressed={!tracking.draft.enabled}
+            title="Edits go straight into the shared source."
+            disabled={tracking.busy || imageBusy}
+            onClick={() => { if (tracking.draft.enabled) tracking.toggle(); }}>Editing</Button>
+          <Button size="small" variant="ghost" aria-pressed={tracking.draft.enabled}
+            title="Edits stay in your private draft until you submit them for review."
+            disabled={tracking.busy || imageBusy || !tracking.draft.enabled && (!tracking.canTrack || !tracking.online)}
+            onClick={() => { if (!tracking.draft.enabled) tracking.toggle(); }}>Suggesting</Button>
+        </div>
         {tracking.draft.enabled && <Button size="small" variant="primary" busy={tracking.busy}
           disabled={!tracking.canTrack || !tracking.online || !tracking.dirty || tracking.conflict && !tracking.draft.submission}
-          onClick={() => void tracking.submit()}>{tracking.draft.submission ? "Retry proposal submission" : "Submit proposal"}</Button>}
-        {tracking.dirty && <Button size="small" disabled={tracking.busy} onClick={() => setDiscard(true)}>Discard local draft…</Button>}
+          onClick={() => void tracking.submit()}>{tracking.draft.submission ? "Retry submitting suggestions" : "Submit suggestions"}</Button>}
+        {tracking.dirty && <Button size="small" disabled={tracking.busy} onClick={() => setDiscard(true)}>Discard draft…</Button>}
       </div>
-      <p role="status">{!tracking.canTrack ? "Proposing requires review permission and the owner's Track Changes benefit."
-        : tracking.draft.submission ? "Submission outcome pending. Retry the same request; your draft is retained."
-          : tracking.conflict && tracking.dirty ? "Source changed. Your draft is retained and cannot overwrite newer source."
-            : tracking.draft.enabled ? "Local proposal draft. Submit it to share for review; the shared source stays unchanged."
-              : tracking.dirty ? "Tracking paused. Your unsubmitted draft is retained; turn tracking on to resume." : ""}</p>
-      {tracking.draft.enabled && <p>Visual editing, file changes and insertions pause while tracking.</p>}
+      <p role="status" title={tracking.draft.enabled ? "While suggesting, only typed or pasted text is recorded. Visual mode, file changes, inserts and online reference lookup return when you switch to Editing." : undefined}>
+        {!tracking.canTrack ? "Suggesting requires review permission and the owner's Track Changes benefit."
+        : tracking.draft.submission ? "Submission outcome pending. Retry the same request; your draft is kept."
+          : tracking.conflict && tracking.dirty ? "Source changed. Your draft is kept and cannot overwrite newer source."
+            : tracking.draft.enabled ? "Only you see these edits until you submit. Visual mode, inserts and file changes are paused."
+              : tracking.dirty ? "You have unsubmitted suggestions. Switch to Suggesting to continue them." : ""}</p>
       {!tracking.online && tracking.draft.enabled && <p>Reconnect and wait for source acknowledgment before editing or submitting. Your draft is retained.</p>}
       {tracking.dirty && <details className="q-source-draft" open>
         <summary>Your unsubmitted source changes</summary>
@@ -210,7 +217,7 @@ function SourcePanelContent(props: SourcePanelProps) {
     <div ref={parent} className="q-source-editor" onPasteCapture={event => {
       if (!Array.from(event.clipboardData.items).some(item => item.kind === "file")) return;
       event.preventDefault(); event.stopPropagation();
-      if (tracking.draft.enabled) { setError("Image insertion is unavailable while Track changes is on. Paste text to propose it."); return; }
+      if (tracking.draft.enabled) { setError("Image insertion is unavailable while Suggesting. Switch to Editing to insert images."); return; }
       if (!editor || snapshot.readOnly || imageUpload.current) return;
       let file: File | null;
       try { file = clipboardImage(event.clipboardData); }

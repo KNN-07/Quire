@@ -4,6 +4,7 @@ import type { Browser, Page } from "@playwright/test";
 import { endpoints, resultSchema } from "@quire/contracts";
 import type { Environment } from "@quire/contracts";
 import { fixtureIds } from "../../fixtures/foundation";
+import { showCompilerSettings } from "../creation-choices/presentation";
 
 async function screenshots(page: Page, directory: string, name: string, prepare?: () => Promise<void>) {
   for (const width of [1440, 390]) {
@@ -48,6 +49,7 @@ export async function admissionBrowser(input: {
     await page.getByRole("tab", { name: "Blank", exact: true }).click();
     const received = await admissionResponse;
     const receivedBody: unknown = await received.json();
+    await showCompilerSettings(page.getByRole("dialog", { name: "New project", exact: true }));
     const selector = page.getByLabel("TeX Live version", { exact: true });
     const custom = selector.locator(`option[value="${input.environment.id}"]`);
     await custom.waitFor({ state: "attached" });
@@ -63,7 +65,7 @@ export async function admissionBrowser(input: {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/projects/${fixtureIds.project}/edit`, { waitUntil: "domcontentloaded" });
     await page.getByLabel("Editor tool", { exact: true }).selectOption("settings");
-    const assistant = page.locator(".qe-header").getByRole("button", { name: "Assistant", exact: true });
+    const assistant = page.locator(".qe-rail").getByRole("button", { name: "Assistant", exact: true });
     if (await assistant.getAttribute("aria-pressed") === "true") await assistant.click();
     const settings = page.getByRole("region", { name: "Project settings", exact: true });
     const settingsOption = settings.getByLabel("TeX environment", { exact: true }).locator(`option[value="${input.environment.id}"]`);

@@ -27,7 +27,7 @@ test("captures benefit controls at all required widths and themes with real nati
       await waitForAttribute(mounted, { selector: "[data-save-state]", name: "data-save-state", value: "saved" });
       await waitForRenderedText(mounted, "Share");
       await mounted.getByRole("button", { name: "Share", exact: true }).click();
-      await waitForRenderedText(mounted, "Selection mode");
+      await waitForRenderedText(mounted, "General access");
       await mounted.screenshot({ path: `${evidence}/mounted-share-${width}-${theme}-after.png` });
       const admin = await operator.context.newPage();
       await admin.goto("/admin", { waitUntil: "domcontentloaded" });
