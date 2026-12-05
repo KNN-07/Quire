@@ -46,7 +46,7 @@ export function Notifications(props: SettingsProps) {
         {[...new Set([...eventNames.map(([name]) => name), ...Object.keys(preferences.events)])].map(name => <Check key={name} name={`event:${name}`} label={eventNames.find(([id]) => id === name)?.[1] ?? name} checked={preferences.events[name] ?? true} />)}
         <h3>Delivery channels</h3><Check name="in-app" label="In app" checked={preferences.channels.includes("in-app")} /><Check name="email" label="Email" checked={preferences.channels.includes("email")} />
         {Object.entries(preferences.projectOverrides).map(([id, events]) => <fieldset key={id}><legend>Project {id} overrides</legend>{Object.entries(events).map(([name, enabled]) => <Check key={name} name={`project:${id}:${name}`} label={name} checked={enabled} />)}</fieldset>)}
-        <Button type="submit" variant="primary" busy={action.busy}>Save changes</Button>
+        <div className="account-actions"><Button type="submit" variant="primary" busy={action.busy}>Save changes</Button></div>
       </fieldset>
     </form>}
     <Notice {...action} />

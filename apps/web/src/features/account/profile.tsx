@@ -12,8 +12,10 @@ export function Profile(props: SettingsProps) {
   const [generation, setGeneration] = useState(0);
   const [avatarError, setAvatarError] = useState("");
   const [photoName, setPhotoName] = useState("");
+  const [photoChosen, setPhotoChosen] = useState(false);
+  const emailAction = useAction();
   const version = props.userVersion;
-  return <Panel title="Profile">
+  return <><Panel title="Profile">
     <p className="account-muted">Shown to collaborators and on author lines you insert.</p>
     {avatarError && <Notice error={avatarError} message="" />}
     <form className="account-photo" onSubmit={event => {
@@ -29,17 +31,17 @@ export function Profile(props: SettingsProps) {
     }}>
       {user.avatarBlob ? <img key={`${user.avatarBlob}:${version}`} className="account-avatar" width={72} height={72} alt="Profile photo" src={props.client.url(endpoints.avatarGet, { params: {}, query: {}, body: undefined }).href} onLoad={() => setAvatarError("")} onError={() => setAvatarError("The stored profile photo could not be loaded.")} /> : <span className="account-avatar" aria-label="No profile photo">{initials(user.name)}</span>}
       <div className="account-photo__controls">
-        <span className="account-muted">{photoName ? `Selected: ${photoName}` : user.avatarBlob ? "Your saved profile photo" : "No profile photo uploaded."}</span>
         <div className="account-row">
           <label className="q-button q-button--neutral q-button--regular account-file">
-            <input className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/*" required onChange={event => setPhotoName(event.currentTarget.files?.[0]?.name ?? "")} />Choose photo…</label>
-          <Button type="submit" variant={photoName ? "primary" : "neutral"} disabled={version === null} busy={action.busy}>Upload photo</Button>
-          <Button variant="ghost" disabled={!user.avatarBlob || version === null} onClick={() => { void action.run(async () => {
+            <input className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/*" required onChange={event => { const file = event.currentTarget.files?.[0]; setPhotoName(file?.name ?? ""); setPhotoChosen(file !== undefined); }} />{user.avatarBlob ? "Change photo…" : "Choose photo…"}</label>
+          {photoChosen && <Button type="submit" variant={photoName ? "primary" : "neutral"} disabled={version === null} busy={action.busy}>Upload photo</Button>}
+          {user.avatarBlob && <Button variant="danger" disabled={version === null} onClick={() => { void action.run(async () => {
             if (version === null) return;
             unwrap(await props.client.call(endpoints.avatarDelete, { params: {}, query: {}, body: { expectedVersion: version } }));
             await props.refresh(); action.setMessage("Profile photo removed.");
-          }); }}>Remove photo</Button>
+          }); }}>Remove photo</Button>}
         </div>
+        <span className="account-muted account-photo__hint">{photoName ? `Selected: ${photoName}. Upload it to save.` : user.avatarBlob ? "Your saved profile photo." : "No profile photo uploaded."}</span>
       </div>
     </form>
     <form key={generation + ":" + version} className="account-form" onSubmit={event => {
@@ -68,18 +70,22 @@ export function Profile(props: SettingsProps) {
     {version === null && <p role="alert">The server did not return an account version. Profile mutations are disabled.</p>}
     <Notice {...action} />
     {action.error && <Button onClick={() => { void action.run(async () => { await props.refresh(); action.setMessage("Latest profile loaded. Review your changes before saving again."); }); }}>Reload current profile</Button>}
-    <h3 className="account-subheading">Verified emails</h3><ul className="account-list">{user.verifiedEmails.map(email => <li key={email}><div className="account-row"><span>{email}</span>{email !== user.primaryEmail && <Button disabled={version === null} busy={action.busy} onClick={() => { void action.run(async () => {
+  </Panel>
+  <Panel title="Email addresses">
+    <p className="account-muted">Addresses verified for this account.</p>
+    <h3 className="q-sr-only">Verified emails</h3><ul className="account-list">{user.verifiedEmails.map(email => <li key={email}><div className="account-row"><span>{email}</span>{email === user.primaryEmail && <span className="account-badge">Primary</span>}{email !== user.primaryEmail && <Button disabled={version === null} busy={emailAction.busy} onClick={() => { void emailAction.run(async () => {
       if (version === null) return;
       unwrap(await props.client.call(endpoints.emailDelete, { params: {}, query: {}, body: { email, expectedVersion: version } }));
-      await props.refresh(); action.setMessage("Email removed.");
+      await props.refresh(); emailAction.setMessage("Email removed.");
     }); }}>Remove {email}</Button>}</div></li>)}</ul>
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
-      void action.run(async () => {
+      void emailAction.run(async () => {
         if (version === null) return;
         unwrap(await props.client.call(endpoints.emailAdd, { params: {}, query: {}, body: { email: value(form, "email"), expectedVersion: version }, headers: mutationHeaders() }));
-        await props.refresh(); action.setMessage("Email verification requested. Check the address you added.");
+        await props.refresh(); emailAction.setMessage("Email verification requested. Check the address you added.");
       });
-    }} data-inline=""><Field label="Additional email" name="email" type="email" required /><Button type="submit" disabled={version === null} busy={action.busy}>Add email</Button></form>
-  </Panel>;
+    }} data-inline=""><Field label="Additional email" name="email" type="email" required /><Button type="submit" disabled={version === null} busy={emailAction.busy}>Add email</Button></form>
+    <Notice {...emailAction} />
+  </Panel></>;
 }

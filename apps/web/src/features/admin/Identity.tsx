@@ -101,8 +101,8 @@ export function Identity({ client }: { readonly client: AdminClient }) {
     finally { setBusy(false); }
   }
   return <>
-    <div className="admin-row"><h1>Authentication</h1><Button onClick={() => setRefresh(previous => previous + 1)} disabled={busy || loading}>Reload identity</Button></div>
-    <p>Operator-only SAML, OIDC and LDAP configuration. Keep a password-enabled break-glass operator before enforcing SSO.</p>
+    <div className="admin-row admin-page-heading"><h1>Authentication</h1><Button onClick={() => setRefresh(previous => previous + 1)} disabled={busy || loading}>Reload identity</Button></div>
+    <p className="admin-muted">Operator-only SAML, OIDC and LDAP configuration. Keep a password-enabled break-glass operator before enforcing SSO.</p>
     {loading && <Spinner label="Loading identity configuration" />}
     {message && <p role="status" className="admin-message">{message}</p>}
     {config && <form className="admin-form" onSubmit={event => {

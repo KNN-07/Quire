@@ -103,6 +103,8 @@
 .q-pdf-content>.q-pdf-empty>p>.q-icon{color:var(--q-tertiary)}
 .q-pdf-content>.q-pdf-empty>p>strong{color:var(--q-ink);font-size:var(--q-text-form)}
 .q-pdf-content>.q-pdf-empty>p>span{font-size:var(--q-text-sm);color:var(--q-tertiary)}
+.q-pdf-content>.q-pdf-empty>p{max-inline-size:min(34ch,calc(100% - var(--q-space-7) * 2));padding:var(--q-space-9) var(--q-space-10)}
+.q-pdf-content>.q-pdf-empty>p>kbd{padding:1px var(--q-space-2);border:1px solid var(--q-border);border-radius:var(--q-radius-sm);background:var(--q-inset);color:var(--q-secondary);font:var(--q-text-xs)/1.6 var(--q-font-mono);white-space:nowrap}
 .q-pdf-options>summary>svg{transition:transform var(--q-motion) var(--q-ease-out)}
 .q-pdf-options[open]>summary>svg{transform:none}
 .q-pdf-options[open]>.q-pdf-toolbar{animation:q-pop var(--q-motion) var(--q-ease-out)}

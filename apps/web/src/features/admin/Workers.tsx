@@ -59,7 +59,7 @@ export function Workers({ client }: { readonly client: AdminClient }) {
               onClick={() => setSelected({ worker, action: "remove" })}>Remove</Button></div></td>
         </tr>)}</tbody>
       </table></div> : <EmptyState icon="cpu" title="No compile workers" description="Add a worker to an available pool to run isolated document builds." />}
-    {workers.resource?.version === null && <p role="alert">The server did not return worker concurrency metadata. Refresh before changing workers.</p>}
+    {workers.resource?.version === null && <p role="alert" className="admin-message">The server did not return worker concurrency metadata. Refresh before changing workers.</p>}
     {policy.error ? <p role="alert">{policy.error}</p> : policy.resource
       ? <WorkerPolicy key={policy.resource.data.version} policy={policy.resource.data} client={client} onSaved={policy.refresh} />
       : <Spinner label="Loading worker policy" />}

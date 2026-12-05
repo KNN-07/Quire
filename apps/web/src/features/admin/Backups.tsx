@@ -132,7 +132,7 @@ function BackupPolicy({ client, policy, etag, onSaved }: {
       <p className="admin-muted">Saving a schedule does not install or start a timer. The deployment operator must
         configure a private timer to run the scheduled backup command once per minute under an enrolled operator's authority.
         It evaluates UTC and catches up only the latest due daily slot; duplicate invocations are deduplicated.</p>
-      <p><code>bun scripts/ops/backup.ts --action scheduled --operator &lt;enrolled-operator-UUID&gt;</code></p>
+      <p className="admin-command"><code>bun scripts/ops/backup.ts --action scheduled --operator &lt;enrolled-operator-UUID&gt;</code></p>
       <Button type="submit" busy={busy} disabled={!etag}>Save policy</Button>
       {error && <p role="alert">{error}</p>}
     </form>

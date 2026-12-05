@@ -18,8 +18,9 @@
 .p-shell{display:grid;grid-template-columns:220px minmax(0,1fr)}
 .p-sidebar{padding:var(--q-space-8) var(--q-space-7)}
 .p-sidebar .p-nav{gap:var(--q-space-1)}
-.p-nav>.q-button,.p-tag-row>.q-button:first-child{min-height:36px;padding-inline:var(--q-space-5);font-weight:400;color:var(--q-ink)}
-.p-nav>.q-button--primary{min-height:40px;font-weight:600;color:var(--q-white)}
+.p-nav>.q-button,.p-tag-row>.q-button:first-child{min-height:36px;padding-inline:var(--q-space-5);font-weight:400}
+.p-nav>.q-button:not(.q-button--primary),.p-tag-row>.q-button:first-child{color:var(--q-ink)}
+.p-nav>.q-button--primary{min-height:40px;font-weight:600}
 .p-nav .p-heading{margin-top:var(--q-space-9);padding-inline-start:var(--q-space-5)}
 .p-nav .p-heading h2{font-size:var(--q-text-xs);font-weight:600;letter-spacing:.06em;color:var(--q-tertiary)}
 .p-nav .p-heading .q-icon-button{width:28px;min-height:28px;border-color:transparent}
@@ -43,6 +44,7 @@
 .p-inline{flex-direction:row;align-items:center;font-size:var(--q-text-sm)}
 .p-toolbar{gap:var(--q-space-5);margin-top:calc(var(--q-space-3) * -1)}
 .p-toolbar .p-inline{color:var(--q-tertiary);font-weight:400}
+.p-toolbar__label{font-size:var(--q-text-sm);white-space:nowrap}
 .p-toolbar select{min-height:30px;font-size:var(--q-text-sm);font-weight:500;padding-inline:var(--q-space-3)}
 .p-toolbar .q-icon-button{width:30px;min-height:30px;border-color:transparent;color:var(--q-tertiary)}
 .p-field select:focus-visible,.p-template:focus-visible,.p-check input:focus-visible,.p-table input:focus-visible{outline:2px solid var(--q-brand);outline-offset:2px}
@@ -63,7 +65,9 @@
 .p-select input{width:16px;height:16px;accent-color:var(--q-brand)}
 .p-project-title{font-weight:600;white-space:normal;text-align:left;justify-content:flex-start;padding-inline:0;min-height:28px;border-color:transparent}
 .p-project-title:hover:not(:disabled){background:transparent;color:var(--q-brand);text-decoration:underline}
-.p-table td[data-label=Title]{display:flex;align-items:center;flex-wrap:wrap;gap:var(--q-space-3)}
+.p-title-cell{display:flex;align-items:center;flex-wrap:wrap;gap:var(--q-space-3);min-width:0}
+.p-table .p-project-title{padding-inline:0}
+.p-table td,.p-table th{vertical-align:middle}
 .p-tag{background:var(--q-selected);color:var(--q-avatar-kn-ink);font-size:var(--q-text-xs);font-weight:500;padding:1px var(--q-space-2);border-radius:var(--q-radius-sm)}
 .p-dot{width:var(--q-space-3);height:var(--q-space-3);border-radius:50%;flex:none}
 .p-tag-row>.q-button:first-child{flex:1;justify-content:flex-start}
@@ -114,15 +118,29 @@
   .p-projects .q-header__actions{margin-inline-start:auto}
   .p-heading{align-items:flex-start}.p-heading>.p-cluster{width:100%}
   .p-main{padding:var(--q-space-7);gap:var(--q-space-7)}
-  .p-table,.p-table tbody,.p-table tr,.p-table td{display:block}
-  .p-table thead{display:none}.p-table tr{padding:var(--q-space-5);border-bottom:1px solid var(--q-border)}
-  .p-table tr:last-child{border-bottom:0}.p-table td,.p-table tr:last-child td{border:0;padding:var(--q-space-1) 0}
-  .p-table td:first-child{width:auto;float:right}.p-table td[data-label]::before{content:attr(data-label) ": ";color:var(--q-secondary);font-size:var(--q-text-sm)}
-  .p-table td[data-label=Title]::before{content:none}.p-table td[data-label=Title]{padding-right:var(--q-space-11)}
+  .p-table,.p-table tbody,.p-table td{display:block}
+  .p-table thead{display:none}
+  .p-table tr{display:grid;grid-template-columns:var(--q-touch-target) minmax(0,1fr) var(--q-touch-target);column-gap:var(--q-space-2);row-gap:var(--q-space-1);align-items:center;padding:var(--q-space-4) var(--q-space-3) var(--q-space-5);border-bottom:1px solid var(--q-border)}
+  .p-table tr:last-child{border-bottom:0}
+  .p-table td,.p-table tr:last-child td{height:auto;border:0;padding:0}
+  .p-table td:first-child{grid-column:1;grid-row:1;width:auto;padding:0}
+  .p-table td[data-label=Title]{grid-column:2;grid-row:1}
+  .p-table td.p-row-actions{grid-column:3;grid-row:1;width:auto;display:flex;justify-content:center}
+  .p-table td[data-label]:not([data-label=Title]){grid-column:2/4;display:grid;grid-template-columns:88px minmax(0,1fr);align-items:baseline;gap:var(--q-space-3);font-size:var(--q-text-base)}
+  .p-table td[data-label]:not([data-label=Title])::before{content:attr(data-label);color:var(--q-secondary);font-size:var(--q-text-sm)}
+  .p-table td[data-label=Title]::before{content:none}
+  .p-table .p-row-actions .q-icon-button{opacity:1}
+  .p-main>.p-heading{flex-wrap:nowrap;align-items:center}
+  .p-main>.p-heading h1{min-width:0;font-size:var(--q-text-dialog);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .p-main>.p-heading>.q-button,.p-main>.p-heading>.q-icon-button{flex:none}
   .p-select{min-width:var(--q-touch-target);min-height:var(--q-touch-target)}
   .p-field select{min-height:var(--q-touch-target)}.p-check{min-height:var(--q-touch-target)}
-  .p-template-grid{grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr))}
-  .p-template__preview{min-height:120px}.p-dialog-footer>span{flex-basis:100%}
+  .p-templates:not(.p-templates--compact) .p-template-grid{grid-template-columns:minmax(0,1fr);gap:var(--q-space-5)}
+  .p-templates:not(.p-templates--compact) .p-template{flex-direction:row;align-items:stretch}
+  .p-templates:not(.p-templates--compact) .p-template__preview{flex:none;inline-size:104px;min-height:0;padding:var(--q-space-5) 0}
+  .p-templates:not(.p-templates--compact) .p-template__paper{width:60px;height:80px;padding:var(--q-space-3)}
+  .p-templates:not(.p-templates--compact) .p-template__text{flex:1;min-width:0;padding:var(--q-space-5) var(--q-space-6)}
+  .p-templates:not(.p-templates--compact) .p-template:hover{transform:none}.p-dialog-footer>span{flex-basis:100%}
 }
 .p-nav>.q-button:not(.q-button--primary) .q-icon{color:var(--q-tertiary)}
 .p-nav>.q-button[aria-current="page"] .q-icon{color:var(--q-brand)}
@@ -261,3 +279,17 @@
   .p-create-dialog .p-compile .p-form-grid{grid-template-columns:minmax(0,1fr)}
   .p-compile__summary{flex-wrap:wrap}
 }
+
+/* Dark headers: the brand tile inverts with the theme so it stays visible on dark surfaces. */
+.p-projects .q-header .q-brand__mark{background:var(--q-ink);color:var(--q-surface)}
+.p-projects .p-account .p-account-avatar{color:var(--q-avatar-kn-ink)}
+/* Project actions and tag dialogs: grouped sections with right-aligned actions. */
+.p-actions-dialog{gap:var(--q-space-8)}
+.p-actions-dialog .p-section{gap:var(--q-space-5);padding-block-start:var(--q-space-7)}
+.p-actions-dialog .p-section:first-child{padding-block-start:0;border-block-start:0}
+.p-actions-dialog .p-dialog-actions,.p-tag-form .p-dialog-actions{display:flex;flex-wrap:wrap;gap:var(--q-space-3);justify-content:flex-end}
+.p-tag-list{display:flex;flex-wrap:wrap;gap:var(--q-space-2) var(--q-space-7)}
+.p-tag-list .p-check{gap:var(--q-space-3)}
+.p-tag-swatch{display:inline-block;inline-size:12px;block-size:12px;border-radius:50%;flex:none}
+.p-tag-form .p-dialog-actions{justify-content:space-between}
+.p-tag-form .p-dialog-actions>.q-button--primary{margin-inline-start:auto}

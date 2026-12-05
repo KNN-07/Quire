@@ -13,3 +13,11 @@
   .project-benefits-confirm{font-size:var(--q-text-dialog)}
   .project-benefits input,.project-benefits select,.project-benefits .q-button{font-size:inherit;min-block-size:var(--q-touch-target)}
 }
+/* Outrank the shared admin heading margins so the grid gap owns this rhythm. */
+.admin-main .project-benefits h1,.admin-main .project-benefits h2{margin:0}
+.admin-main .project-benefits>h1+p{margin-block-start:calc(var(--q-space-2) - var(--q-space-7));color:var(--q-secondary)}
+.project-benefits .admin-resource{padding:var(--q-space-8)}
+.project-benefits .admin-resource>p{margin:calc(-1 * var(--q-space-3)) 0 0;color:var(--q-secondary)}
+.project-benefits__scope .q-button{margin-block-start:0}
+@media(min-width:701px){.project-benefits__scope .q-button{min-block-size:var(--q-field-height)}}
+.project-benefits__actions .q-button{margin-block-start:0}

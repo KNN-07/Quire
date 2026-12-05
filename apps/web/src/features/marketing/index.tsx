@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrandMark } from "../../ui";
 import { Landing } from "./landing";
 import { Pricing } from "./pricing";
@@ -15,6 +16,15 @@ export function MarketingPage(props: MarketingPageProps) {
     path.startsWith("/institutions") ? <Institution {...props} /> :
     path === "/terms" || path === "/privacy" || path === "/security" ? <PolicyPage path={path} /> :
     <Landing signedIn={props.signedIn === true} />;
+  // On phones the section links scroll sideways; keep the current page's link visible.
+  useEffect(() => {
+    const nav = document.querySelector(".qm-nav nav"), link = nav?.querySelector("[aria-current]");
+    if (!nav || !link) return;
+    const overflow = link.getBoundingClientRect().right - nav.getBoundingClientRect().right;
+    if (overflow > 0) nav.scrollLeft += overflow + 20;
+  }, [path]);
+  // Institution pages title themselves once the organization name is known.
+  useEffect(() => { if (!path.startsWith("/institutions")) document.title = `${pageTitles[path] ?? "LaTeX editor for research teams"} · Quire`; }, [path]);
   return <div className="qm">
     <header className="qm-header"><div className="qm-nav">
       <a href="/" aria-label="Quire home"><BrandMark /></a>
@@ -39,6 +49,10 @@ export function MarketingPage(props: MarketingPageProps) {
     </footer>
   </div>;
 }
+
+const pageTitles: Readonly<Record<string, string>> = {
+  "/pricing": "Pricing", "/self-hosting": "Self-hosting", "/terms": "Terms", "/privacy": "Privacy", "/security": "Security",
+};
 
 function PolicyPage({ path }: { readonly path: string }) {
   return <section className="qm-wrap qm-section qm-prose">

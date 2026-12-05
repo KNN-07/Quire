@@ -27,6 +27,7 @@ export function Institution({ client, path, navigate, onSessionChange }: Marketi
     }).catch((reason: unknown) => { if (!abort.signal.aborted && reason instanceof Error) setError(reason.message); });
     return () => abort.abort();
   }, [client, slug]);
+  useEffect(() => { document.title = `${slug ? institution?.name ?? "Institution" : "Institutions"} · Quire`; }, [slug, institution?.name]);
   async function enroll() {
     setBusy(true); setError("");
     try {

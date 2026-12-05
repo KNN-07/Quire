@@ -70,6 +70,14 @@
 .qe-compile-status--failed::before,.qe-compile-status--timeout::before{background:var(--q-error)}
 .qe-workspace .quire-review__body{flex:1}
 .qe-workspace[data-page="review"] .quire-review__review-grid{grid-template-columns:minmax(0,1fr)}
+/* Review side panel: proposals and comments stack as one column with a single divider and aligned filters. */
+.qe-workspace[data-page="review"] .quire-review__review-grid>aside{border-inline-start:0;border-block-start:1px solid var(--q-border);background:transparent}
+.qe-workspace[data-page="review"] .quire-review__review-grid>aside .quire-review__section{border:0}
+.qe-workspace[data-page="review"] .quire-review__section-header{align-items:center}
+.qe-workspace[data-page="review"] .quire-review__section .quire-review__compact-label{display:grid;grid-template-columns:6.5rem minmax(0,1fr);inline-size:100%}
+.qe-workspace[data-page="review"] .quire-review__section .quire-review__compact-label select{inline-size:100%;min-inline-size:0}
+.qe-workspace[data-page="review"] .quire-review__section-header>.quire-review__compact-label{flex:1 1 100%}
+.qe-workspace[data-page="review"] :is(.quire-suggestion__scope,.quire-change__legend):empty{display:none}
 .qe-message{margin:var(--q-space-3);padding:var(--q-space-3);overflow-wrap:anywhere}
 .qe-message textarea{inline-size:100%;min-block-size:120px}
 .qe-share-dialog{margin-block-start:72px}
@@ -227,3 +235,40 @@
 .qe-share-dialog__git{display:inline-flex;align-items:center;gap:var(--q-space-3);min-block-size:var(--q-touch-target);margin-inline-end:auto;font-weight:500;text-decoration:none}
 .qe-share-dialog__git:hover{text-decoration:underline}
 .qe-share-dialog .quire-share>.quire-review__section-header{display:none}
+/* The brand tile inverts with the theme so it stays visible on the dark header. */
+.qe-project-header .q-brand__mark{background:var(--q-ink);color:var(--q-surface)}
+/* Disabled primary actions read as unavailable, not as a faded call to action. */
+.qe-workspace .q-button--primary:disabled,.qe-share-dialog .q-button--primary:disabled{border-color:var(--q-border);background:var(--q-inset);color:var(--q-muted);opacity:1}
+/* Phone widths: one compact header row with icon-only secondary actions, a one-line status row above the pane tabs. */
+@media(max-width:767px){
+  .qe-header .q-header.qe-project-header{flex-wrap:nowrap;gap:var(--q-space-2);padding:var(--q-space-2) var(--q-space-3)}
+  .qe-project-header>.q-brand{flex:none}
+  .qe-project-header>.q-brand>span:not(.q-brand__mark),.qe-project-header .qe-label{position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .qe-breadcrumb{display:grid;flex:1 1 0;gap:0;margin-inline-start:var(--q-space-1);line-height:1.25}
+  .qe-breadcrumb>.q-button,.qe-breadcrumb>span[aria-hidden]{display:none}
+  .qe-breadcrumb>strong{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qe-breadcrumb>.qe-title:not(:last-child){font-size:var(--q-text-xs);font-weight:500;color:var(--q-tertiary)}
+  .qe-project-header>.q-button:has(>.qe-label),.qe-views-menu>summary{flex:none;inline-size:var(--q-touch-target);min-inline-size:var(--q-touch-target);padding:0;justify-content:center;gap:0}
+  .qe-views-menu{flex:none}
+  .qe-views-menu .qe-menu-caret{display:none}
+  .qe-views-menu>nav{min-inline-size:200px}
+  .qe-views-menu>nav>hr{inline-size:100%;margin-block:var(--q-space-1);border:0;border-block-start:1px solid var(--q-border)}
+  .qe-mobile-tabs{order:2;gap:var(--q-space-1);padding-inline:var(--q-space-2);padding-block-start:var(--q-space-1)}
+  .qe-mobile-tabs>.q-button{font-size:var(--q-text-form)}
+  .qe-status{order:1;flex-wrap:nowrap;gap:var(--q-space-5);padding-block:0;overflow:hidden}
+  .qe-status>*{flex:none;white-space:nowrap}
+  .qe-status>.qe-status-location,.qe-status>.qe-status-encoding{display:none}
+  /* The environment stays in the accessibility tree and in layout as a visually hidden item; errors remain visible. */
+  .qe-status>.qe-status-environment:not([data-environment-state="error"]){position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}
+  .qe-status>.qe-status-save{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
+  .qe-status-spacer{flex:1 1 0;min-inline-size:0}
+  .qe-status>[role=alert]{flex:0 1 auto;min-inline-size:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:560px) and (max-width:767px){
+  /* Wider narrow screens have room for the compile action and branch name beside the icon actions. */
+  .qe-project-header>.q-button:is(.qe-compile,.qe-branch){inline-size:auto;padding-inline:var(--q-space-5);gap:var(--q-space-3)}
+  .qe-project-header>.q-button:is(.qe-compile,.qe-branch)>.qe-label{position:static;inline-size:auto;block-size:auto;margin:0;overflow:visible;clip-path:none}
+}
+/* Rail states: a whole-page view gets the accent bar; an open side panel only gets a quiet fill. */
+.qe-rail .qe-rail-button[data-indicator="panel"][aria-pressed="true"]{background:var(--q-wash);color:var(--q-ink)}
+.qe-rail-button[data-indicator="panel"][aria-pressed="true"]::after{content:none}

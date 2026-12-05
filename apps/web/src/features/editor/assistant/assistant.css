@@ -24,7 +24,7 @@
 .qa-assistant__error{color:var(--q-error)}
 
 /* Header: title and icon actions. */
-.qa-assistant__header{display:flex;align-items:center;gap:var(--q-space-3);min-block-size:44px;padding:var(--q-space-1) var(--q-space-3) var(--q-space-1) var(--q-space-6);border-bottom:1px solid var(--q-border);flex:none}
+.qa-assistant__header{display:flex;align-items:center;gap:var(--q-space-3);min-block-size:38px;padding:0 var(--q-space-3) 0 var(--q-space-6);border-bottom:1px solid var(--q-border);flex:none}
 .qa-assistant__header>.q-icon{color:var(--q-ai);flex:none}
 .qa-assistant__spacer{flex:1}
 .qa-assistant .qa-assistant__icon{inline-size:30px;min-block-size:30px;padding:0;color:var(--q-secondary)}
@@ -54,6 +54,8 @@
 .qa-assistant__suggestions>div{display:flex;flex-wrap:wrap;gap:var(--q-space-2)}
 .qa-assistant .qa-assistant__suggestion{min-block-size:28px;padding:0 var(--q-space-4);border:1px solid var(--q-ai-border);border-radius:14px;background:var(--q-ai-wash);color:var(--q-ai)}
 .qa-assistant .qa-assistant__suggestion:hover:not(:disabled){background:var(--q-ai-wash);border-color:var(--q-ai)}
+/* Unavailable starters keep the chip shape but drop the AI tint, so they read as off rather than as another style. */
+.qa-assistant .qa-assistant__suggestion:disabled{border:1px dashed var(--q-control-border);background:transparent;color:var(--q-muted)}
 .qa-assistant__code{padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-inset)}
 
 /* Run card. */
@@ -176,7 +178,7 @@
 .qa-assistant .qa-assistant__submit{flex:none;inline-size:30px;min-block-size:30px;padding:0;border-radius:var(--q-radius-md)}
 
 /* Full-page assistant route: keep conversation and composer at a readable measure. */
-.qe-main>.qa-assistant>.qa-assistant__header,.qe-main>.qa-assistant>.qa-assistant__body,.qe-main>.qa-assistant>.qa-assistant__composer{padding-inline:max(var(--q-space-7),calc((100% - 860px) / 2))}
+.qe-main .qa-assistant>.qa-assistant__header,.qe-main .qa-assistant>.qa-assistant__body,.qe-main .qa-assistant>.qa-assistant__composer{padding-inline:max(var(--q-space-7),calc((100% - 860px) / 2))}
 
 @media(max-width:600px){
   .qa-assistant{font-size:15px}

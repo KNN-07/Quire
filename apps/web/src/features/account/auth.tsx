@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { endpoints } from "@quire/contracts";
+import type { Result } from "@quire/contracts";
 import { BrandMark, Button, Field, Icon } from "../../ui";
 import { mutationHeaders, Notice, unwrap, useAction, value } from "./shared";
 import type { AccountPageProps } from "./shared";
@@ -10,6 +11,14 @@ import { PasswordCreationField } from "./PasswordStrength";
 import { onboardingScreen, rememberOnboardingScreen } from "./onboarding-progress";
 import { authPath, billingReturnPath, clearBillingReturn, useAuthReturn } from "./onboarding-return";
 import { beginShareOAuth, finishShareSignIn } from "./share-return";
+
+/** The server rejects credential requests from an unexpected origin; explain the recovery instead of the bare code text. */
+function authResult<T>(result: Result<T>): T {
+  if ("error" in result && result.error.code === "ORIGIN_DENIED") {
+    throw new Error("This page was opened from an address the server does not accept. Open Quire at its configured address and try again.");
+  }
+  return unwrap(result);
+}
 
 function AuthShell({ signup = false, children }: { readonly signup?: boolean; readonly children: ReactNode }) {
   return <div className={`account-auth${signup ? " account-signup" : ""}`}>
@@ -48,7 +57,7 @@ export function SignIn(props: AccountPageProps) {
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void action.run(async () => {
-        unwrap(await props.client.call(endpoints.authLogin, { params: {}, query: {}, body: { email: value(form, "email"), password: value(form, "password") } }));
+        authResult(await props.client.call(endpoints.authLogin, { params: {}, query: {}, body: { email: value(form, "email"), password: value(form, "password") } }));
         await props.onSessionChange(); navigate(returnTo);
       });
     }}>
@@ -92,7 +101,7 @@ export function SignUp(props: AccountPageProps) {
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         void action.run(async () => {
-          unwrap(await props.client.call(endpoints.authVerifyEmail, { params: {}, query: {}, body: { token: value(form, "token") } }));
+          authResult(await props.client.call(endpoints.authVerifyEmail, { params: {}, query: {}, body: { token: value(form, "token") } }));
           rememberOnboardingScreen("signin");
           props.navigate(signInPath);
         });
@@ -112,7 +121,7 @@ export function SignUp(props: AccountPageProps) {
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         void action.run(async () => {
-          const result = unwrap(await props.client.call(endpoints.authRegister, { params: {}, query: {}, body: { name: value(form, "name"), email: value(form, "email"), password: value(form, "password") }, headers: mutationHeaders() }));
+          const result = authResult(await props.client.call(endpoints.authRegister, { params: {}, query: {}, body: { name: value(form, "name"), email: value(form, "email"), password: value(form, "password") }, headers: mutationHeaders() }));
           if (result.verificationRequired) {
             rememberOnboardingScreen("verify"); props.navigate(authPath("/sign-up?step=verify", returnTo));
           } else { await props.onSessionChange(); props.navigate(authPath("/sign-up?step=start", returnTo)); }
@@ -138,7 +147,7 @@ export function ResetPassword(props: AccountPageProps) {
     {state === "request" ? <><p>Enter your email and we’ll send a link to choose a new password.</p>
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
-        void action.run(async () => { unwrap(await props.client.call(endpoints.passwordReset, { params: {}, query: {}, body: { email: value(form, "email") } })); setState("sent"); });
+        void action.run(async () => { authResult(await props.client.call(endpoints.passwordReset, { params: {}, query: {}, body: { email: value(form, "email") } })); setState("sent"); });
       }}>
         <Field label="Email" name="email" type="email" autoComplete="email" required disabled={!availability.options?.passwordEnabled} />
         <Notice {...action} /><Button type="submit" variant="primary" busy={action.busy} disabled={!availability.options?.passwordEnabled}>Send reset link</Button>
@@ -146,7 +155,7 @@ export function ResetPassword(props: AccountPageProps) {
       : state === "confirm" ? <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         if (value(form, "password") !== value(form, "confirm")) { action.setError("Passwords do not match."); return; }
-        void action.run(async () => { unwrap(await props.client.call(endpoints.passwordResetConfirm, { params: {}, query: {}, body: { token: token ?? "", password: value(form, "password") } })); await props.onSessionChange(); setState("done"); });
+        void action.run(async () => { authResult(await props.client.call(endpoints.passwordResetConfirm, { params: {}, query: {}, body: { token: token ?? "", password: value(form, "password") } })); await props.onSessionChange(); setState("done"); });
       }}>
         <PasswordCreationField label="New password" disabled={!availability.options?.passwordEnabled} />
         <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" minLength={12} required disabled={!availability.options?.passwordEnabled} />

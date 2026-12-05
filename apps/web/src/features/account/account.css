@@ -45,6 +45,24 @@
 .account-divider:before,.account-divider:after{content:"";flex:1;height:1px;background:var(--q-border)}
 .account-reset{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--q-space-9);padding:var(--q-space-11) var(--q-space-7);box-sizing:border-box}
 .account-reset__card{width:100%;max-width:420px;box-sizing:border-box;padding:var(--q-space-11);background:var(--q-surface);border:1px solid var(--q-border);border-radius:var(--q-radius-dialog)}
+.account-intro>a,.account-reset>a{text-decoration:none;align-self:flex-start}
+.account-reset>a{align-self:center;color:var(--q-ink)}
+/* The brand tile is fixed dark; on a dark page it needs the inverted tile to stay visible. */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .account-reset .q-brand__mark{background:var(--q-ink);color:var(--q-bg)}}
+:root[data-theme="dark"] .account-reset .q-brand__mark{background:var(--q-ink);color:var(--q-bg)}
+.account-auth__form h1+p{margin-block-start:var(--q-space-3)}
+/* Sign-up has no organization button, so the divider only makes sense when provider buttons render above it. */
+.account-signup .account-provider-grid:empty+.account-divider{display:none}
+/* On phones the intro is a compact brand band so the form starts above the fold. */
+@media(max-width:650px){
+ .account-auth .account-intro{flex-basis:100%;min-height:0;padding:var(--q-space-9);gap:var(--q-space-7)}
+ .account-auth .account-intro .account-statement{font-size:26px}
+ .account-auth .account-intro__body{gap:var(--q-space-7)}
+ .account-auth .account-equation,.account-auth .account-intro ul,.account-auth .account-intro>p{display:none}
+ .account-auth .account-intro ol{flex-direction:row;flex-wrap:wrap;gap:var(--q-space-3) var(--q-space-7);font-size:var(--q-text-sm)}
+ .account-auth .account-intro ol li::before{inline-size:22px;block-size:22px;font-size:12px}
+ .account-auth .account-auth__body{align-items:flex-start;padding-block-start:var(--q-space-9)}
+}
 .account-shell{display:flex;flex-wrap:wrap;max-width:1160px;box-sizing:border-box;margin:auto;gap:var(--q-space-11);padding:var(--q-space-11) var(--q-space-9) var(--q-space-15)}
 .account-nav{flex:1 0 220px;max-width:260px;display:flex;flex-direction:column;gap:var(--q-space-1)}
 .account-nav h1{padding:0 var(--q-space-4);margin-bottom:var(--q-space-7)}

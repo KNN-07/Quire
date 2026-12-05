@@ -1,0 +1,19 @@
+/* Settings chrome matches the projects dashboard header. */
+.account-page .account-header{padding-inline:var(--q-space-9);min-height:65px}
+.account-page .account-header .q-brand__mark{background:var(--q-ink);color:var(--q-surface)}
+.account-page .account-header .p-account .p-account-avatar{inline-size:34px;block-size:34px;font-weight:600;color:var(--q-avatar-kn-ink);background:var(--q-avatar-kn)}
+.account-page .account-header .p-account-menu a{min-height:0}
+/* A checkbox list that ends at the save bar shows one divider, not two. */
+.account-check:has(+.account-actions){border-block-end:0}
+.account-form fieldset>h3{margin-block-start:var(--q-space-5)}
+/* Profile photo: one primary path, secondary actions only when they apply. */
+.account-photo__controls .account-row{gap:var(--q-space-3)}
+.account-photo__hint{font-size:var(--q-text-sm)}
+@media(max-width:650px){.account-page .account-header{padding-inline:var(--q-space-7)}}
+.account-badge{padding:2px var(--q-space-3);border-radius:999px;background:var(--q-selected);color:var(--q-avatar-kn-ink);font-size:var(--q-text-xs);font-weight:600}
+/* Phones: the section list becomes a compact two-column grid so the panel starts near the fold. */
+@media(max-width:650px){
+ .account-page .account-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--q-space-1) var(--q-space-2)}
+ .account-page .account-nav h1{grid-column:1/-1;margin-bottom:var(--q-space-3)}
+ .account-page .account-nav a{padding-inline:var(--q-space-4);font-size:var(--q-text-base)}
+}

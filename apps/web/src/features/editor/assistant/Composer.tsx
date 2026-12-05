@@ -229,6 +229,6 @@ export function AssistantComposer({ state, composer }: { readonly state: Assista
       <Icon name={state.conversation ? "users" : proposeEdits ? "file" : "lock"} size={12} />
       <span title={state.conversation ? `Conversation ${state.conversation.id}` : composer.projectSearch
         ? "Selected context and authorized project-search excerpts go to the configured provider."
-        : "Selected context goes to the configured provider."}>{proposeEdits ? "Saved for review · " : "Read only · "}{visibility}</span></p>
+        : "Selected context goes to the configured provider."}>{proposeEdits ? "Saved for review · " : "No source edits · "}{visibility}</span></p>
   </form>;
 }

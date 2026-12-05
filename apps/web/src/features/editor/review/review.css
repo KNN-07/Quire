@@ -262,3 +262,15 @@
   .quire-share__controls{grid-column:2/-1;justify-content:flex-start}
   .quire-share__role-menu>.q-button,.quire-share__menu>.q-button,.quire-review .quire-benefits__mode select{min-block-size:var(--q-touch-target)}
 }
+@media(max-width:720px){
+  /* Inside the editor the review panels keep the editor's compact type scale; touch sizing comes from control heights. */
+  .qe-workspace .quire-review{--q-text-xs:12px;--q-text-sm:13px;--q-text-base:14px;--q-text-form:15px;--q-text-dialog:18px}
+  .quire-review .quire-review__compact-label,.quire-history__labels form label,.quire-history__labels form .q-button{white-space:nowrap}
+  .quire-review__section>.quire-review__compact-label,.quire-review__section-header>.quire-review__compact-label{inline-size:100%}
+  .quire-review .quire-review__compact-label select{flex:1;min-inline-size:0;inline-size:auto}
+  .quire-review__segments,.quire-history__filter{inline-size:100%}
+  .quire-review__segments .q-button,.quire-history__filter .q-button{flex:1}
+  .quire-history__labels form{flex:1 1 100%;margin-inline-start:0}
+  .quire-history__labels form label{flex:1;min-inline-size:0}
+  .quire-history__labels form input{flex:1;min-inline-size:0}
+}

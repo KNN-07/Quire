@@ -4,6 +4,7 @@ import { endpoints } from "@quire/contracts";
 import { Button, Icon } from "../../ui";
 import { errorMessage, value } from "./api";
 import type { ProjectsPageProps } from "./api";
+import "./projects.css";
 
 type AccountMenuProps = Pick<ProjectsPageProps, "client" | "navigate" | "onSessionChange"> & {
   readonly name: string | undefined;
@@ -21,8 +22,10 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
   const trigger = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // A mouse click arrives right after the hover that opened the menu; it must not close it again.
+  const hoverOpenedAt = useRef(0);
   const cancelClose = () => { clearTimeout(closeTimer.current); };
-  const show = () => { cancelClose(); setOpen(true); };
+  const show = () => { cancelClose(); if (!open) hoverOpenedAt.current = Date.now(); setOpen(true); };
   const scheduleClose = () => { cancelClose(); closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS); };
   useEffect(() => cancelClose, []);
 
@@ -67,7 +70,7 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
     }}
     onBlur={event => { if (!(event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget))) setOpen(false); }}>
     <Button ref={trigger} variant="ghost" className="p-account" aria-label="Account settings" title={name}
-      aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(current => !current)}>
+      aria-haspopup="menu" aria-expanded={open} onClick={() => { if (Date.now() - hoverOpenedAt.current < 400) return; setOpen(current => !current); }}>
       {children}
     </Button>
     {open && <div className="p-account-pop">

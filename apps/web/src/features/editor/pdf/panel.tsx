@@ -185,7 +185,7 @@ export function PdfPanel(props: PdfPanelOptions) {
         }}>Source to PDF</Button>}
         </div>}
         {data ? <PdfViewer compact={props.presentation === "embedded"} data={data} browser={browser} location={location} onReverse={reverse} onError={onError} /> :
-          <div className="q-pdf-body q-pdf-empty"><p>{artifact ? <><Spinner label="Loading compiled PDF" />Loading compiled PDF…</> : <><Icon name="pdf" size={28} /><strong>No PDF yet</strong><span>Recompile to build it · Ctrl/Cmd+Enter</span></>}</p></div>}
+          <div className="q-pdf-body q-pdf-empty"><p>{artifact ? <><Spinner label="Loading compiled PDF" />Loading compiled PDF…</> : <><Icon name="pdf" size={28} /><strong>No PDF yet</strong><span>Recompile to build it</span><kbd>Ctrl/Cmd+Enter</kbd></>}</p></div>}
       </div> },
       { value: "logs", label: "Logs", content: tab === "logs" ? <div className="q-pdf-content"><CompileLogs client={props.client}
         workspace={props.workspace} job={state.job} navigation={props.navigation} onError={onError} onFixDiagnostic={props.onFixDiagnostic} /></div> : null },
