@@ -180,7 +180,7 @@ export function createSourceEditor(options: SourceEditorOptions) {
     },
     replaceSelection: text => {
       if (!active) throw new Error("The source editor changed. Reopen the insertion tool before making changes.");
-      if (options.draft || options.externalInsertionBlocked?.()) throw new Error("External and structural insertions are unavailable while Track changes is on. Type or paste text in Source to propose it.");
+      if (options.draft || options.externalInsertionBlocked?.()) throw new Error("Inserts are unavailable while Suggesting. Type or paste text in Source, or switch to Editing.");
       if (options.document.getSnapshot().readOnly) return;
       const safe = sourceSelection(view.state.doc.toString(), view.state.selection.main);
       const from = Math.min(safe.anchor, safe.head);

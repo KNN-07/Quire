@@ -24,6 +24,8 @@
 .qm-link-button:hover{background:var(--q-inset)}
 .qm .qm-primary{background:var(--q-brand);color:var(--q-surface)!important;border-color:transparent;font-weight:600}
 .qm .qm-primary:hover{background:var(--q-brand-hover)}
+.qm-session{display:flex;align-items:center;gap:12px 28px}
+.qm-session[data-pending]{visibility:hidden}
 .qm-nav .qm-link-button{min-height:40px;padding-inline:18px}
 .qm-hero{padding-block:88px 64px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px}
 .qm-hero>h1{max-width:860px}

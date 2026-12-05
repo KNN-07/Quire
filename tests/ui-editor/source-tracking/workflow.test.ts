@@ -17,7 +17,7 @@ const hash = (text: string) => new Bun.CryptoHasher("sha256").update(text).diges
 
 async function capture(page: Page, evidence: string, name: string) {
   await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Code", exact: true }).click();
-  const assistant = page.locator(".qe-project-header").getByRole("button", { name: "Assistant", exact: true });
+  const assistant = page.locator(".qe-rail").getByRole("button", { name: "Assistant", exact: true });
   if (await assistant.getAttribute("aria-pressed") === "true") await assistant.click();
   for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
     await page.setViewportSize({ width, height: 900 });
@@ -42,7 +42,7 @@ async function capture(page: Page, evidence: string, name: string) {
   await page.setViewportSize({ width: 1440, height: 900 });
 }
 
-async function submit(page: Page, label = "Submit proposal") {
+async function submit(page: Page, label = "Submit suggestions") {
   const response = page.waitForResponse(item => new URL(item.url()).pathname === `/api/projects/${ids.project}/suggestions`
     && item.request().method() === "POST");
   await page.getByRole("button", { name: label, exact: true }).click();
@@ -86,11 +86,11 @@ test("real reviewer source typing stays private, persists proposals, and owner R
       openSurface(other, { path: `${path}/review`, selector: ".quire-suggestion__scope" }),
       openSurface(denied, { path: `${path}/edit`, selector: ".q-source-tracking" }),
     ]);
-    expect(await denied.getByRole("button", { name: "Track changes off", exact: true }).isDisabled()).toBe(true);
+    expect(await denied.getByRole("button", { name: "Suggesting", exact: true }).isDisabled()).toBe(true);
     expect(await textbox(page).getAttribute("contenteditable")).toBe("false");
     const original = await projectDocument(ownerContext, scope);
     const editable = await surfaceSignal(page, '.cm-content[contenteditable="true"]');
-    await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+    await page.getByRole("button", { name: "Suggesting", exact: true }).click();
     await editable.observed;
     await textbox(page).click();
     await textbox(page).press("ControlOrMeta+End");
@@ -122,15 +122,15 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     expect((await projectDocument(ownerContext, scope)).text).toBe(original.text);
     await page.getByRole("group", { name: "Editor mode", exact: true }).getByRole("button", { name: "Visual", exact: true }).click();
     expect(await page.getByRole("textbox", { name: "Source: main.tex", exact: true }).count()).toBe(1);
-    await waitForRenderedText(page, "Turn off Track changes in Source");
+    await waitForRenderedText(page, "Switch to Editing in Source");
     await capture(page, evidence, "draft");
     // Pause/resume and a genuine reload recover the unsubmitted text, not shared source.
-    await page.getByRole("button", { name: "Track changes on", exact: true }).click();
+    await page.getByRole("button", { name: "Editing", exact: true }).click();
     expect(await textbox(page).innerText()).toContain("article");
     expect(await textbox(page).getAttribute("contenteditable")).toBe("false");
     await openSurface(page, { path: `${path}/edit`, selector: ".q-source-tracking" });
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(proposed);
-    await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+    await page.getByRole("button", { name: "Suggesting", exact: true }).click();
     // Lose only the response after a real native commit; no successful response is fabricated.
     const committed = Promise.withResolvers<Suggestion>();
     const routePattern = `**/api/projects/${ids.project}/suggestions`;
@@ -141,13 +141,13 @@ test("real reviewer source typing stays private, persists proposals, and owner R
       committed.resolve(editorValue(resultSchema(endpoints.suggestionCreate.output).parse(await response.json())));
       await route.abort("failed");
     });
-    await page.getByRole("button", { name: "Submit proposal", exact: true }).click();
+    await page.getByRole("button", { name: "Submit suggestions", exact: true }).click();
     const durableBeforeReply = await committed.promise;
-    await waitForRenderedText(page, "Retry proposal submission");
+    await waitForRenderedText(page, "Retry submitting suggestions");
     await page.unroute(routePattern);
     expect((await projectDocument(ownerContext, scope)).text).toBe(original.text);
     await openSurface(page, { path: `${path}/edit`, selector: '.q-source-panel[data-tracking-state="draft"]' });
-    const suggestion = await submit(page, "Retry proposal submission");
+    const suggestion = await submit(page, "Retry submitting suggestions");
     expect(suggestion.id).toBe(durableBeforeReply.id);
     expect(suggestion.authorId).toBe(reviewer.user.id);
     const observed = await surfaceSignal(other, `[data-proposal-id="${suggestion.edits[0]?.id}"]`);
@@ -180,7 +180,7 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     // Even an Owner cannot start an image upload/structural insertion through
     // project tools while the active authoring surface is a tracked draft.
     await openSurface(other, { path: `${path}/edit`, selector: '.cm-content[contenteditable="true"]' });
-    await other.getByRole("button", { name: "Track changes off", exact: true }).click();
+    await other.getByRole("button", { name: "Suggesting", exact: true }).click();
     await other.getByLabel("Editor tool", { exact: true }).selectOption("figure");
     expect(await other.getByRole("button", { name: "Insert figure", exact: true }).isDisabled()).toBe(true);
     expect((await projectDocument(ownerContext, scope)).text).toBe(proposed);
@@ -230,7 +230,7 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     const trackedMain = await surfaceSignal(other, '.q-source-panel[data-tracking="on"] .cm-content[aria-label="Source: main.tex"]');
     await other.getByRole("treeitem", { name: "main.tex", exact: true }).click();
     await trackedMain.observed;
-    expect(await other.getByRole("button", { name: "Track changes on", exact: true }).count()).toBe(1);
+    expect(await other.getByRole("button", { name: "Suggesting", exact: true, pressed: true }).count()).toBe(1);
     expect((await projectDocument(ownerContext, scope)).text).toBe(proposed);
     expect(errors).toEqual([]);
     await Bun.write(`${evidence}/workflow.json`, JSON.stringify({

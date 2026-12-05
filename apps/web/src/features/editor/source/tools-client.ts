@@ -8,7 +8,7 @@ export function sourceToolsClient(client: EditorClient, blocked: () => boolean):
   const check = (route: Endpoint) => {
     if (blocked() && route.method !== "GET" && route.path.startsWith("/api/projects/")) {
       throw new EditorApiError("SOURCE_MUTATION_BLOCKED",
-        "Project file changes, citation copies and uploads are unavailable while Track changes is on or the source context is changing. Pause tracking first; your local draft is retained.");
+        "Project file changes, citation copies and uploads are unavailable while Suggesting or while the source context is changing. Switch to Editing first; your draft is kept.");
     }
   };
   return {

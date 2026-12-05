@@ -8,6 +8,8 @@ export type AccountPageProps = {
   readonly client: ReturnType<typeof createClient>;
   readonly navigate: (path: string) => void;
   readonly onSessionChange: () => Promise<void>;
+  /** Whether a session existed when the account route was entered. */
+  readonly signedIn?: boolean | undefined;
 };
 export const readInput = { params: {}, query: {}, body: undefined } as const;
 export const listInput = { params: {}, query: { limit: 200 }, body: undefined } as const;

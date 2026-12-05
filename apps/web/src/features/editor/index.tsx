@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Preferences } from "@quire/contracts";
-import { Button, Modal, Spinner } from "../../ui";
+import { Button, Icon, Modal, Spinner } from "../../ui";
 import { SourcePanel } from "./source";
 import type { SourceToolsHandle } from "./source";
 import { draftKey, readDraft } from "./source/tracking";
@@ -53,7 +53,9 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const [tool, setTool] = useState<ToolPanel>("files");
   const [toolsOpen, setToolsOpen] = useState(() => matchMedia("(min-width:1024px)").matches);
   const [assistantOpen, setAssistantOpen] = useState(() => matchMedia("(min-width:1280px)").matches);
-  const [dialog, setDialog] = useState<"share" | "chat" | null>(null);
+  const [dialog, setDialog] = useState<"share" | null>(null);
+  /** The right side panel hosts either the Assistant or the collaborator chat, one at a time. */
+  const [side, setSide] = useState<"assistant" | "chat">("assistant");
   const [selection, setSelection] = useState<SourceSelection>({ anchor: 0, head: 0 });
   const [authoring, setAuthoring] = useState<AuthoringHandle | null>(null);
   const [sourceTools, setSourceTools] = useState<SourceToolsHandle | null>(null);
@@ -192,7 +194,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const diagnostics = compilation.job?.diagnostics ?? [];
   const onPreferencesChange = (value: Preferences) => {
     if (value.defaultView !== preferences.defaultView) {
-      if (value.defaultView === "visual" && trackingEnabled) setError("Turn off Track changes in Source before using Visual. Your proposal draft will be retained.");
+      if (value.defaultView === "visual" && trackingEnabled) setError("Switch to Editing in Source before using Visual. Your suggestions draft is kept.");
       else { setMode(value.defaultView === "visual" ? "visual" : "source"); setPanes(defaultPanes(value.defaultView)); }
     }
     controller.updatePreferences(value);
@@ -204,16 +206,25 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const chooseTool = (next: ToolPanel) => { setAssistantOpen(false); setToolsOpen(value => tool === next ? !value : true); setTool(next); };
   const prefix = document?.source.toJSON().slice(0, selection.head).split("\n") ?? [];
   const location: SourceLocation | null = document ? { fileId: document.file.id, line: prefix.length, column: (prefix.at(-1)?.length ?? 0) + 1 } : null;
+  const openSide = (next: "assistant" | "chat") => {
+    if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false);
+    setSide(next);
+    if (route.page === "edit") { setAssistantOpen(value => side === next ? !value : true); return; }
+    setAssistantOpen(true); void run(() => go("edit"));
+  };
   const actions: EditorChromeActions = {
     navigate: page => { void run(() => go(page)); },
     projects: () => { void run(async () => {
       if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
       await controller.settle(); await controller.dispose(); props.navigate("/projects");
     }); },
-    tool: chooseTool,
-    assistant: () => { if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setAssistantOpen(value => !value); },
+    tool: next => {
+      if (route.page === "edit") { chooseTool(next); return; }
+      setAssistantOpen(false); setTool(next); setToolsOpen(true); void run(() => go("edit"));
+    },
+    assistant: () => { openSide("assistant"); },
     share: () => { setAssistantOpen(false); if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setDialog("share"); },
-    chat: () => { setAssistantOpen(false); if (matchMedia("(max-width:1023px)").matches) setToolsOpen(false); setDialog("chat"); },
+    chat: () => { openSide("chat"); },
     join: () => { void run(controller.join); },
     compile: () => { void run(recompile); },
     cancel: () => { void run(async () => { if (!compile) throw new EditorApiError("COMPILER_LOADING", "Compilation is still connecting"); await compile.cancel(); }); },
@@ -224,18 +235,18 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   };
   const changeMode = (next: EditorAuthoringMode) => {
     if (next === "visual" && trackingEnabled) {
-      setError("Turn off Track changes in Source before using Visual. Your proposal draft will be retained.");
+      setError("Switch to Editing in Source before using Visual. Your suggestions draft is kept.");
       return;
     }
     setMode(next);
   };
-  const model: EditorChromeModel = { session: loaded, page: route.page, tool, toolsOpen, assistantOpen, snapshot, compilation, location, compilerAvailable: compile !== null, working, sourceTracking: trackingEnabled };
+  const model: EditorChromeModel = { session: loaded, page: route.page, tool, toolsOpen, assistantOpen: assistantOpen && side === "assistant", chatOpen: assistantOpen && side === "chat", snapshot, compilation, location, compilerAvailable: compile !== null, working, sourceTracking: trackingEnabled };
   const header = <><EditorHeader model={model} actions={actions} metadata={metadata} />
     {error && <p className="qe-message" role="alert">{error}</p>}
     <EditorRecovery retained={loaded.retained} discard={key => { void run(async () => controller.discardRecovery(key)); }} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
   return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} authoring={visibleMode} panes={panes} onPanesChange={setPanes}
     toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) setAssistantOpen(false); setToolsOpen(value); }}
-    assistantOpen={assistantOpen} onAssistantOpenChange={value => { if (value) setToolsOpen(false); setAssistantOpen(value); }}
+    assistantOpen={assistantOpen} sideLabel={side === "chat" ? "Project chat" : "Assistant"} onAssistantOpenChange={value => { if (value) setToolsOpen(false); setAssistantOpen(value); }}
     rail={<EditorRail model={model} actions={actions} metadata={metadata} />}
     slots={{ header, tools: <ToolsPanel {...common} client={toolsClient} filesPresentation="compact" authoring={trackingEnabled ? null : authoring} panel={tool} onPanelChange={setTool} onPreferencesChange={onPreferencesChange} onSessionChange={props.onSessionChange} />,
       source: source ? <div className="qe-source">
@@ -253,13 +264,16 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       review: <ReviewPanel {...common} selection={committedSelection} view={route.page === "history" ? "history" : "review"}
         onAskThread={request => { setDiagnosticFix(null); setThreadContext(request); void run(() => go("agent")); }} />,
       git: <GitPanel {...common} preferences={preferences} />,
-      assistant: <AssistantPanel {...common} preferences={preferences} onPreferencesChange={onPreferencesChange}
+      assistant: <><div className="qe-side" hidden={side !== "assistant" && route.page !== "agent"}><AssistantPanel {...common} preferences={preferences} onPreferencesChange={onPreferencesChange}
         languageAction={languageAction}
         selection={committedSelection} authoring={trackingEnabled ? null : authoring} citationClient={toolsClient} tracking={trackingEnabled}
         compile={compile} diagnostics={diagnostics} diagnosticFix={diagnosticFix} onClearDiagnosticFix={() => setDiagnosticFix(null)}
-        threadContext={threadContext} onClearThreadContext={() => setThreadContext(null)} />,
+        threadContext={threadContext} onClearThreadContext={() => setThreadContext(null)} /></div>
+        {side === "chat" && route.page !== "agent" && <div className="qe-side qe-side--chat"><ReviewPanel {...common} selection={selection} view="chat" /></div>}</>,
       status: <EditorStatus model={model} actions={actions} metadata={metadata} />,
     }} />
-    {dialog && <Modal open className={dialog === "share" ? "qe-share-dialog" : "qe-chat-dialog"} title={dialog === "share" ? `Share “${workspace.project.name}”` : "Project chat"} onClose={() => setDialog(null)}
-      footer={<Button onClick={() => setDialog(null)}>Done</Button>}><ReviewPanel {...common} selection={selection} view={dialog} /></Modal>}</>;
+    {dialog && <Modal open className="qe-share-dialog" title={`Share “${workspace.project.name}”`} onClose={() => setDialog(null)}
+      footer={<><a className="qe-share-dialog__git"
+        href={`/projects/${workspace.scope.projectId}/git?branch=${encodeURIComponent(workspace.scope.branch)}`}>
+        <Icon name="branch" size={16} />Share via Git</a><Button onClick={() => setDialog(null)}>Done</Button></>}><ReviewPanel {...common} selection={selection} view={dialog} /></Modal>}</>;
 }

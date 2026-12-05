@@ -71,7 +71,7 @@ test("native Assistant sends project search only with explicit consent and retai
     const scope = { projectId: fixtureIds.project, branch: "main", fileId: fixtureIds.mainFile };
     await openSurface(page, { path: `/projects/${fixtureIds.project}/edit`, selector: ".cm-content" });
     const original = await projectDocument(context, scope);
-    const assistant = page.locator(".qe-project-header").getByRole("button", { name: "Assistant", exact: true });
+    const assistant = page.locator(".qe-rail").getByRole("button", { name: "Assistant", exact: true });
     if (await assistant.getAttribute("aria-pressed") !== "true") await assistant.click();
     await consent(page);
     expect(await page.getByRole("checkbox", { name: "Propose edits", exact: true }).isChecked()).toBe(false);

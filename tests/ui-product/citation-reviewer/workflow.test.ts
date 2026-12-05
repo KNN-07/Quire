@@ -65,13 +65,13 @@ test("native consented review highlights exact source then explicitly copies and
   await page.getByLabel("Publication to copy").selectOption(`${publication.provider}:${publication.providerId}`);
   await page.getByLabel("Editable bibliography").selectOption(bib.id);
   const trackingBlocked = await surfaceSignal(page, ".qa-assistant__claims > .qa-assistant__row > button:disabled");
-  await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+  await page.getByRole("button", { name: "Suggesting", exact: true }).click();
   await trackingBlocked.observed;
   expect(await page.getByRole("button", { name: "Copy publication", exact: true }).isDisabled()).toBe(true);
   expect(await page.getByRole("button", { name: "Cite publication", exact: true }).isDisabled()).toBe(true);
   expect((await projectDocument(context, scope)).text).toBe(baseline.text);
   const trackingPaused = await surfaceSignal(page, ".qa-assistant__claims > .qa-assistant__row > button:not([disabled])");
-  await page.getByRole("button", { name: "Track changes on", exact: true }).click();
+  await page.getByRole("button", { name: "Editing", exact: true }).click();
   await trackingPaused.observed;
   const copied = page.waitForResponse(response => response.url().includes(`/projects/${scope.projectId}/citations`) && response.request().method() === "POST");
   await page.getByRole("button", { name: "Copy publication", exact: true }).click();

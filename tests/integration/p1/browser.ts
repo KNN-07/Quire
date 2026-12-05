@@ -58,7 +58,8 @@ try {
       await expect(page.getByRole("button", { name: "Latent Dynamics Note", exact: true })).toBeVisible();
       await page.screenshot({ path: join(evidence, `projects-${width}.png`), fullPage: true });
       if (width === 1440) {
-        await page.getByRole("button", { name: "Blank project", exact: true }).click();
+        await page.getByRole("button", { name: "New project", exact: true }).first().click();
+        await page.getByRole("tab", { name: "Blank", exact: true }).click();
         await page.getByLabel("Project name", { exact: true }).fill("Browser P1 persisted project");
         const created = page.waitForResponse(response => response.url().endsWith("/api/projects") && response.request().method() === "POST");
         await page.getByRole("button", { name: "Create project", exact: true }).click();

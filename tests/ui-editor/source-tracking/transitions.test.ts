@@ -44,7 +44,7 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
       openSurface(other, { path, selector: '.cm-content[contenteditable="true"]' }),
     ]);
     const original = await projectDocument(observer, scope);
-    await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+    await page.getByRole("button", { name: "Suggesting", exact: true }).click();
     const source = page.getByRole("textbox", { name: "Source: main.tex", exact: true });
     await source.click(); await source.press("ControlOrMeta+End"); await page.keyboard.insertText("% retained proposal 😀");
     const draft = await page.getByLabel("Retained proposal draft").inputValue();
@@ -60,7 +60,7 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
     const secondOpened = await surfaceSignal(page, `.cm-content[aria-label="Source: ${secondFile}"]`);
     await page.getByRole("treeitem", { name: secondFile, exact: true }).click(); await secondOpened.observed;
     expect(await page.getByLabel("Retained proposal draft").count()).toBe(0);
-    expect(await page.getByRole("button", { name: "Track changes off", exact: true }).count()).toBe(1);
+    expect(await page.getByRole("button", { name: "Editing", exact: true, pressed: true }).count()).toBe(1);
     const restored = await surfaceSignal(page, '.cm-content[aria-label="Source: main.tex"][contenteditable="true"]');
     await page.getByRole("treeitem", { name: "main.tex", exact: true }).click(); await restored.observed;
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
@@ -77,7 +77,7 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
     // Chromium leaves established WebSockets open; sever the owned native sockets too.
     for (const socket of sockets) socket.close(1001, "P31 offline network cut");
     await offline.observed;
-    expect(await page.getByRole("button", { name: "Submit proposal", exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole("button", { name: "Submit suggestions", exact: true }).isDisabled()).toBe(true);
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
     const reconnected = await surfaceSignal(page, '.q-source-panel[data-tracking-state="draft"]');
     await author.setOffline(false); await reconnected.observed;
@@ -86,7 +86,7 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
       json: { role: "viewer", expectedVersion: 0 },
     })).status).toBe(200);
     await revoked.observed;
-    expect(await page.getByRole("button", { name: "Submit proposal", exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole("button", { name: "Submit suggestions", exact: true }).isDisabled()).toBe(true);
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
     const reauthorized = await surfaceSignal(page, '.q-source-panel[data-tracking-permission="allowed"]');
     expect((await owner.http.patch(`api/projects/${ids.project}/members/${reviewer.user.id}`, {
@@ -100,7 +100,7 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
     await other.keyboard.insertText("% remote owner");
     await remote.promise; await conflict.observed;
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
-    expect(await page.getByRole("button", { name: "Submit proposal", exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole("button", { name: "Submit suggestions", exact: true }).isDisabled()).toBe(true);
     expect((await projectDocument(observer, scope)).text).toBe(original.text + "% remote owner");
     const projects = app.application.runtime.services.get("projects");
     if (!(projects instanceof CoreProjects)) throw new Error("Native projects required");
@@ -121,10 +121,10 @@ test("file branch offline revocation remote and epoch transitions retain drafts 
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
     expect((await projectDocument(observer, scope)).text).toBe(epochText);
     // Explicit discard is the only operation that removes the recovery copy.
-    await page.getByRole("button", { name: "Discard local draft…", exact: true }).click();
+    await page.getByRole("button", { name: "Discard draft…", exact: true }).click();
     await page.getByRole("button", { name: "Keep draft", exact: true }).click();
     expect(await page.getByLabel("Retained proposal draft").inputValue()).toBe(draft);
-    await page.getByRole("button", { name: "Discard local draft…", exact: true }).click();
+    await page.getByRole("button", { name: "Discard draft…", exact: true }).click();
     await page.getByRole("button", { name: "Discard draft", exact: true }).click();
     const restarted = await surfaceSignal(page, '.q-source-panel[data-tracking-state="ready"]');
     await restarted.observed;

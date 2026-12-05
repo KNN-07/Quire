@@ -13,7 +13,7 @@ import { githubFixture } from "../../adapters/remote-git/provider-fixture";
 import { startAssemblyApplication } from "../../ui-editor/assembly/application";
 import { openSurface, surfaceSignal } from "../../ui-editor/assembly/actual-browser";
 import { authenticateApi, nextApplicationEvent, projectDocument, startEditorBrowser } from "../../ui-editor/shared";
-import { assertChoicesLocked, captureCreation } from "./presentation";
+import { assertChoicesLocked, captureCreation, showCompilerSettings } from "./presentation";
 
 test("native template ZIP GitHub and Git creation retain explicit choices and real source", async () => {
   const evidence = `docs/evidence/p69-import-choices/${crypto.randomUUID()}`;
@@ -53,6 +53,7 @@ test("native template ZIP GitHub and Git creation retain explicit choices and re
         const environments = page.waitForResponse(response => new URL(response.url()).pathname === endpoints.environmentsAdmission.path);
         await Promise.all([grants, environments, page.getByRole("button", { name: "New project", exact: true }).first().click()]);
         await dialog.getByRole("tab", { name: tab, exact: true }).click();
+        await showCompilerSettings(dialog);
         await (await surfaceSignal(page, 'select[aria-label="TeX Live version"]:not(:has(option[value=""]))')).observed;
       };
       await open("Import from GitHub");
@@ -162,7 +163,7 @@ test("native template ZIP GitHub and Git creation retain explicit choices and re
           const compileResponse = page.waitForResponse(entry => entry.request().method() === "POST"
             && new URL(entry.url()).pathname === endpoints.compileCreate.path.replace(":p", project.id));
           const [submitted] = await Promise.all([compileResponse,
-            page.locator(".q-pdf-options").getByRole("button", { name: "Recompile", exact: true }).click()]);
+            page.locator(".qe-project-header").getByRole("button", { name: "Recompile", exact: true }).click()]);
           expect(submitted.status()).toBe(202);
           const queued = editorValue(resultSchema(endpoints.compileCreate.output).parse(await submitted.json()));
           const event = await completed.promise;

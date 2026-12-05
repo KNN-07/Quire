@@ -42,7 +42,7 @@ test("standalone source controls and emulated undo stay on a private binding", a
       expect(response.status()).toBe(200);
       await page.goto(`${html}?project=${ids.project}`, { waitUntil: "domcontentloaded" });
       await page.evaluate(async path => { const harness: typeof Harness = await import(path); await harness.ready; }, entry);
-      const toggle = page.getByRole("button", { name: "Track changes off", exact: true });
+      const toggle = page.getByRole("button", { name: "Suggesting", exact: true });
       if (await toggle.count()) {
         const ready = await surfaceSignal(page, '.q-source-tracking button:not([disabled])');
         await ready.observed;

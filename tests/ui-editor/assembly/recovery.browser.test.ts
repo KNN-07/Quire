@@ -87,7 +87,7 @@ test("keeps a memory-only tracked draft mounted on expiry and restores it after 
     } });
     window.addEventListener("restore-tracking-storage", () => { Object.defineProperty(Storage.prototype, "setItem", descriptor); }, { once: true });
   });
-  await page.getByRole("button", { name: "Track changes off", exact: true }).click();
+  await page.getByRole("button", { name: "Suggesting", exact: true }).click();
   const source = page.getByRole("textbox", { name: "Source: main.tex", exact: true });
   await source.press("ControlOrMeta+End");
   await page.keyboard.insertText(marker);

@@ -10,6 +10,7 @@ import type { NewProjectMode } from "./NewProjectDialog";
 import { TemplateBrowser } from "./Templates";
 import { ProjectActions, TagDialog } from "./ProjectActions";
 import { OperationStatus } from "./OperationStatus";
+import { AccountMenu } from "./AccountMenu";
 import { OnboardingImportDialog } from "../account/OnboardingImportDialog";
 import "./projects.css";
 
@@ -25,10 +26,6 @@ const lists = [
   { label: "Shared with you", owner: "shared", state: "active", icon: "users" },
   { label: "Archived", owner: "all", state: "archived", icon: "archive" },
   { label: "Trash", owner: "all", state: "trash", icon: "trash" },
-] as const;
-const imports = [
-  { mode: "blank", label: "Blank project", icon: "filePlus" }, { mode: "github", label: "Import from GitHub", icon: "github" },
-  { mode: "git", label: "Clone git URL", icon: "branch" }, { mode: "upload", label: "Upload .zip", icon: "upload" },
 ] as const;
 export function ProjectsPage({ client, navigate, path, onSessionChange }: ProjectsPageProps) {
   const onboardingImport = new URL(path, window.location.origin).searchParams.get("onboarding") === "1"
@@ -145,15 +142,15 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
     {tagId && <Button onClick={() => { setTagId(undefined); resetSelection(); }}>Clear tag filter</Button>}
   </nav>;
   return <div className="p-projects" data-path={path}>
-    <AppHeader actions={<Button variant="ghost" className="p-account" aria-label="Account settings" title={account.data?.name}
-      onClick={() => navigate("/settings/profile")}>
+    <AppHeader actions={<AccountMenu client={client} navigate={navigate} onSessionChange={onSessionChange}
+      name={account.data?.name} email={account.data?.primaryEmail}>
       {account.data && (account.data.avatarBlob && !avatarError
         ? <img className="p-account-avatar" width={32} height={32} alt="" src={client.url(endpoints.avatarGet, {
           params: {}, query: {}, body: undefined,
         }).href} onError={() => setAvatarError("The saved profile photo could not be loaded.")} />
         : <span className="p-account-avatar" aria-hidden="true">{account.data.name.trim().split(/\s+/u)
           .slice(0, 2).map(part => Array.from(part)[0] ?? "").join("").toLocaleUpperCase()}</span>)}
-      </Button>}>
+      </AccountMenu>}>
       <div className="p-search"><Icon name="search" /><Field label="Search projects and templates" placeholder="Search projects and templates" type="search" value={query} onChange={event => { setQuery(event.target.value); resetSelection(); }} /></div>
       <label className="p-field p-workspace"><span className="q-sr-only">Workspace</span><select aria-label="Workspace" value={workspace} disabled={busy} onChange={event => {
         const destination = new URL(path, window.location.origin);
@@ -172,9 +169,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
     {account.error && <p role="alert">{account.error} <Button onClick={account.reload}>Retry account</Button></p>}
     {avatarError && <p role="status">{avatarError}</p>}
     <div className="p-shell"><aside className="p-sidebar">{navigation}</aside><main className="p-main">
-      <div className="p-heading"><IconButton className="p-drawer-trigger" label="Project filters" icon="menu" onClick={() => setDrawer(true)} /><h1>{title}</h1><Button className="p-mobile-new" variant="primary" onClick={() => setCreation({ mode: "template" })}><Icon name="plus" />New project</Button><div className="p-cluster">
-        {imports.map(item => <Button key={item.mode} onClick={() => setCreation({ mode: item.mode })}><Icon name={item.icon} />{item.label}</Button>)}
-      </div></div>
+      <div className="p-heading"><IconButton className="p-drawer-trigger" label="Project filters" icon="menu" onClick={() => setDrawer(true)} /><h1>{title}</h1><Button className="p-mobile-new" variant="primary" onClick={() => setCreation({ mode: "template" })}><Icon name="plus" />New project</Button></div>
       <div className="p-cluster p-toolbar">
         <label className="p-field p-inline"><Icon name="list" /><select aria-label="Sort by" value={sort} onChange={event => { setSort(SortSchema.parse(event.target.value)); resetSelection(); }}><option value="updated">Last edited</option><option value="title">Title</option><option value="owner">Owner</option></select></label>
         <label className="p-field p-inline"><select aria-label="Direction" value={direction} onChange={event => { setDirection(DirectionSchema.parse(event.target.value)); resetSelection(); }}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>

@@ -57,7 +57,7 @@ export function useInlineReferences(props: SourcePanelProps, editor: SourceEdito
   }
   const blocked = !session ? authorityError || "Checking the current reference session."
     : !props.preferences.autocomplete ? "Autocomplete is off. Enable it in Source preferences before remote completion."
-    : tracking ? "Remote completion is unavailable while Track changes is on."
+    : tracking ? "Online lookup is paused while Suggesting. Switch to Editing to use it."
       : !props.workspace.access.capabilities.edit || props.document.getSnapshot().readOnly ? "You need edit access to insert remote references."
         : !connected ? "Reconnect and recover source before remote completion."
           : files.length > 1 && !selected ? "Choose an editable bibliography before remote completion."
@@ -82,8 +82,8 @@ export function useInlineReferences(props: SourcePanelProps, editor: SourceEdito
     if (event.currentTarget.open && configuration.current) configuration.current.scrollTop = 0;
   }}>
     <summary>References: {providers.find(([value]) => value === provider)?.[1] ?? "Off"}</summary>
-    <div className="q-source-stack" ref={configuration}>
-      <label>Inline reference provider<select aria-label="Inline reference provider" value={provider}
+    <div className="q-source-stack q-references-panel" ref={configuration}>
+      <label>Provider<select aria-label="Inline reference provider" value={provider}
         disabled={!!blocked && !provider}
         onChange={event => { controller.invalidate(); setProvider(event.target.value); }}>
         <option value="">Off (local keys only)</option>
@@ -92,19 +92,21 @@ export function useInlineReferences(props: SourcePanelProps, editor: SourceEdito
         </option>)}
         <option disabled>ReadCube: unavailable</option><option disabled>Dimensions: unavailable</option>
       </select></label>
-      <p>Enabling a provider sends only the typed citation query, not document text. Search fields and syntax depend on the provider.
-        Account Library and linked bibliographies are separate. Enter accepts; arrows select; Escape closes.</p>
-      <label>Inline bibliography destination<select aria-label="Inline bibliography destination"
+      <label>Save new entries to<select aria-label="Inline bibliography destination"
         value={selected?.id ?? ""} disabled={!files.length}
         onChange={event => { controller.invalidate(); setTarget(files.find(file => file.id === event.target.value)?.id ?? null); }}>
         <option value="">{files.length ? "Choose an editable bibliography" : "Create references.bib on acceptance"}</option>
         {files.map(file => <option key={file.id} value={file.id}>{file.path}</option>)}
       </select></label>
-      {blocked && <p role="status">{blocked}</p>}
-      <Button onClick={() => {
-        if (disclosure.current) disclosure.current.open = false;
-        editor?.view.focus();
-      }}>Done configuring references</Button>
+      {blocked && <p className="q-references-blocked" role="status">{blocked}</p>}
+      <p className="q-references-hint" title="Search fields and syntax depend on the provider. Account Library and linked bibliographies are separate.">
+        Only the typed citation query is sent, never document text. Enter accepts, arrows select, Escape closes.</p>
+      <div className="q-references-actions">
+        <Button size="small" variant="primary" aria-label="Done configuring references" onClick={() => {
+          if (disclosure.current) disclosure.current.open = false;
+          editor?.view.focus();
+        }}>Done</Button>
+      </div>
     </div>
   </details>;
   return { completion: controller.source, invalidate: controller.invalidate, controls,

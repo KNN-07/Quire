@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { assertNever, endpoints, IdSchema } from "@quire/contracts";
 import type { Operation, Project, TemplateVersion } from "@quire/contracts";
-import { Button, Field, Icon, Modal, Tabs, formatBytes } from "../../ui";
+import { Button, Field, Icon, Modal, formatBytes } from "../../ui";
 import { errorMessage, mutationHeaders, useResource, value } from "./api";
 import type { ProjectsPageProps } from "./api";
 import { TemplateBrowser } from "./Templates";
@@ -14,10 +14,13 @@ import "./projects.css";
 const ModeSchema = z.enum(["blank", "template", "github", "upload", "git"]);
 export type NewProjectMode = z.infer<typeof ModeSchema>;
 const modes = [
-  { value: "blank", label: "Blank" }, { value: "template", label: "From template" },
-  { value: "github", label: "Import from GitHub" }, { value: "upload", label: "Upload .zip" },
-  { value: "git", label: "Clone git URL" },
+  { value: "blank", label: "Blank", icon: "filePlus", description: "An empty main.tex" },
+  { value: "template", label: "From template", icon: "template", description: "Articles, theses, slides" },
+  { value: "github", label: "Import from GitHub", icon: "github", description: "A connected repository" },
+  { value: "upload", label: "Upload .zip", icon: "upload", description: "From your computer" },
+  { value: "git", label: "Clone git URL", icon: "branch", description: "GitLab or any Git server" },
 ] as const;
+const mainHints = { blank: "main.tex", template: "from the template", github: "detected after import", upload: "detected in the .zip", git: "detected after cloning" } as const;
 const labels = { blank: "Create project", template: "Create from template", github: "Import repository", upload: "Upload and create", git: "Clone and create" } as const;
 export type NewProjectDialogProps = {
   readonly client: ProjectsPageProps["client"];
@@ -53,6 +56,8 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
   const [error, setError] = useState("");
   const [operation, setOperation] = useState<Operation | undefined>(onboardingImport?.operation ?? undefined);
   const [created, setCreated] = useState<Project>();
+  const railId = useId();
+  const tabRefs = useRef(new Map<NewProjectMode, HTMLButtonElement>());
   const saveImportDraft = onboardingImport?.saveDraft;
   const importLocked = Boolean(onboardingImport?.locked);
   const choicesLocked = busy || Boolean(created) || Boolean(operation) || importLocked;
@@ -197,8 +202,9 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
     {grants.loading && <p className="p-env-status" role="status"><span className="q-spinner" aria-hidden="true" />Loading connections…</p>}
     {grants.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{grants.error}</p>
       <Button size="small" onClick={grants.reload}>Retry connections</Button></div></div>}
-    {mode === "github" && grants.data && !grants.loading && !grants.error && readyGrants.length === 0 && <div className="p-callout" data-tone="info" role="status">
-      <Icon name="github" /><div><strong>GitHub is not connected</strong><p>Connect GitHub in Connection settings to import repositories.</p></div></div>}
+    {mode === "github" && grants.data && !grants.loading && !grants.error && readyGrants.length === 0 && <div className="p-callout p-connect" data-tone="info" role="status">
+      <Icon name="github" /><div><strong>Connect GitHub to continue</strong><p>Importing needs a saved GitHub connection with read access to the repository.</p></div>
+      <Button size="small" variant="dark" onClick={() => navigate("/settings/connections")}>Connect GitHub</Button></div>}
     {grantsForMode.filter(item => item.state !== "ready").map(item => <p className="p-hint" key={item.id}>{item.label}: {item.state}</p>)}
     <div className="p-options">
       <OptionCheck label="Import full Git history" disabled={choicesLocked} checked={preserveHistory}
@@ -220,22 +226,52 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
     {importLocked && !onboardingImport?.requiredFile && <p>The original upload is saved. Resume without selecting a file again.</p>}
   </div>;
   const content = { blank, template: <fieldset className="p-template-choice" aria-label="Template selection" disabled={choicesLocked}><TemplateBrowser client={client} compact {...(template ? { selection: template.id } : {})} onChoose={setTemplate} /></fieldset>, github: gitFields, upload, git: gitFields };
+  const choose = (next: NewProjectMode) => { setMode(next); setGrant(""); setFile(undefined); setError(""); };
+  const sourceDisabled = (item: NewProjectMode) => busy || Boolean(created) || Boolean(operation) || importLocked
+    || Boolean(onboardingImport) && (item === "blank" || item === "template");
+  const needsGithub = mode === "github" && Boolean(grants.data) && !grants.loading && !grants.error && readyGrants.length === 0;
+  const footNote = template && mode === "template" ? <><Icon name="template" />Selected: {template.name}</>
+    : needsGithub ? <><Icon name="info" />Connect GitHub above to import this repository.</>
+      : <><Icon name="lock" />Projects are private by default.</>;
   return <Modal open onClose={() => { if (!busy) onClose(); }} title="New project" size="wide" className="p-create-dialog"
-    footer={<div className="p-dialog-footer"><span className="p-dialog-footer__note">{template && mode === "template"
-      ? <><Icon name="template" />Selected: {template.name}</> : <><Icon name="lock" />Projects are private by default.</>}</span><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="primary" busy={busy}
+    footer={<div className="p-dialog-footer"><span className="p-dialog-footer__note">{footNote}</span><Button disabled={busy} onClick={onClose}>Cancel</Button><Button variant="primary" busy={busy}
       disabled={Boolean(operation) || onboardingImport?.pending || !importLocked && (!selectedEnvironment || remote && !readyGrants.some(item => item.id === grant))}
       type="submit" form="new-project-form">{created ? "Retry opening project" : importLocked ? "Resume import" : labels[mode]}</Button></div>}>
-    <form id="new-project-form" className="p-stack p-create-form" onSubmit={event => { event.preventDefault(); void create(); }}>
-      <div className="p-form-grid"><Field label="Project name" value={name} placeholder={projectName} disabled={choicesLocked} onChange={event => setName(event.target.value)} />
+    <div className="p-create__rail"><div className="p-create__rail-inner">
+      <p className="p-create__rail-heading" aria-hidden="true">Start from</p>
+      <div role="tablist" aria-label="How to start" aria-orientation="vertical" className="p-create__sources">
+        {modes.map(item => <button type="button" role="tab" key={item.value} className="p-source"
+          id={`${railId}-tab-${item.value}`} aria-controls="new-project-form" aria-selected={mode === item.value}
+          aria-label={item.label} aria-describedby={`${railId}-desc-${item.value}`}
+          tabIndex={mode === item.value ? 0 : -1} disabled={sourceDisabled(item.value)}
+          ref={node => { if (node) tabRefs.current.set(item.value, node); else tabRefs.current.delete(item.value); }}
+          onClick={() => choose(item.value)}
+          onKeyDown={event => {
+            const enabled = modes.filter(tab => !sourceDisabled(tab.value));
+            const current = enabled.findIndex(tab => tab.value === item.value);
+            const next = event.key === "Home" ? enabled[0] : event.key === "End" ? enabled.at(-1)
+              : event.key === "ArrowDown" || event.key === "ArrowRight" ? enabled[(current + 1) % enabled.length]
+                : event.key === "ArrowUp" || event.key === "ArrowLeft" ? enabled[(current - 1 + enabled.length) % enabled.length] : undefined;
+            if (next) { event.preventDefault(); choose(next.value); tabRefs.current.get(next.value)?.focus(); }
+          }}>
+          <Icon name={item.icon} size={18} />
+          <span className="p-source__text"><span className="p-source__title">{item.label}</span>
+            <span className="p-source__description" id={`${railId}-desc-${item.value}`}>{item.description}</span></span>
+        </button>)}
+      </div>
+    </div></div>
+    <form id="new-project-form" role="tabpanel" className="p-stack p-create-form" aria-labelledby={`${railId}-tab-${mode}`} onSubmit={event => { event.preventDefault(); void create(); }}>
+      {content[mode]}
+      <div className="p-form-grid"><Field label="Project name" value={name} placeholder={projectName} disabled={choicesLocked} hint="You can rename it anytime." onChange={event => setName(event.target.value)} />
         <label className="p-field">Workspace<select aria-label="Workspace" disabled={choicesLocked} value={workspace} onChange={event => setWorkspace(event.target.value)}><option value="">Personal</option>{organizations.data?.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
+          <small>{workspace ? "Created in this organization's workspace." : "Private to you until you share it."}</small>
           {organizations.error && <span role="alert">{organizations.error}</span>}</label></div>
-      <Tabs label="How to start" value={mode} onValueChange={next => { setMode(ModeSchema.parse(next)); setGrant(""); setFile(undefined); setError(""); }} items={modes.map(item => ({ ...item, disabled: busy || Boolean(created) || Boolean(operation) || importLocked || Boolean(onboardingImport) && (item.value === "blank" || item.value === "template"), content: item.value === mode ? content[item.value] : null }))} />
       {importLocked && (!onboardingImport?.draft.engine || !onboardingImport.draft.environmentId)
         ? <p>The saved import did not specify all compiler settings. Its service defaults remain unchanged;
           open the imported project to review the resulting settings.</p>
         : <CreationSettings blank={mode === "blank"} disabled={choicesLocked} loading={environments.loading && !environments.data}
         engine={engine} environmentId={environmentId} compatible={compatible} selected={selectedEnvironment}
-        mainPath={mainPath} onMainPath={setMainPath} onEngine={next => { setEngine(next); setEnvironment(""); }} onEnvironment={setEnvironment} />}
+        mainPath={mainPath} mainHint={mainHints[mode]} onMainPath={setMainPath} onEngine={next => { setEngine(next); setEnvironment(""); }} onEnvironment={setEnvironment} />}
       {environments.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{environments.error}</p>
         <Button size="small" onClick={environments.reload}>Retry environments</Button></div></div>}
       {mode === "blank" && preferences.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{preferences.error}</p>

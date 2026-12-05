@@ -8,18 +8,10 @@ import "./benefits.css";
 
 type Access = ResponseOf<typeof endpoints.accessGet>;
 
-export function CurrentBenefits({ workspace }: { readonly workspace: EditorWorkspace }) {
-  const { benefits, role, effectiveRole, capacityLimited } = workspace.access;
-  return <section className="quire-benefits" aria-label="Current project benefits">
-    <h3>Current project benefits</h3>
-    <dl className="quire-benefits__values">
-      <div><dt>Compile budget</dt><dd>{benefits.compileSeconds} seconds</dd></div>
-      <div><dt>Writable collaborators</dt><dd>{benefits.writableMembers ?? "Unlimited"}</dd></div>
-      <div><dt>History window</dt><dd>{benefits.historyDays === null ? "Unlimited" : `${benefits.historyDays} days`}</dd></div>
-      <div><dt>Tracked proposals</dt><dd>{benefits.trackChanges ? "Allowed" : "Not available"}</dd></div>
-    </dl>
-    <p>Assigned role: {role}. Effective role: {effectiveRole}{capacityLimited ? " (read-only: writable capacity)" : ""}.</p>
-  </section>;
+export function AccessRoleSummary({ workspace }: { readonly workspace: EditorWorkspace }) {
+  const { role, effectiveRole, capacityLimited } = workspace.access;
+  return <p className="quire-review__fine">Assigned role: {role}. Effective role: {effectiveRole}{capacityLimited
+    ? " (read-only until the owner frees a writable place)" : ""}.</p>;
 }
 
 export function WritableMembers({ props, access, version, reload }: {
@@ -39,6 +31,7 @@ export function WritableMembers({ props, access, version, reload }: {
   const [success, setSuccess] = useState("");
   const signature = JSON.stringify([access.writableSelection, access.members.map(member =>
     [member.memberId, member.role, member.effectiveRole, member.capacityLimited])]);
+  const capacity = access.writableSelection.capacity;
   const stale = failedVersion || draftVersion !== version || JSON.stringify([
     draftAccess.writableSelection, draftAccess.members.map(member =>
       [member.memberId, member.role, member.effectiveRole, member.capacityLimited]),
@@ -51,10 +44,13 @@ export function WritableMembers({ props, access, version, reload }: {
   }, [access, version, dirty]);
 
   if (workspace.access.role !== "owner" || !workspace.access.capabilities.manageAccess) return null;
+  // Unlimited capacity with automatic selection: every Editor and Reviewer is writable, so the
+  // people list above already says everything this section would.
+  if (capacity === null && access.writableSelection.memberIds === null && selected === null
+    && !access.writableSelection.selectionRequired) return null;
   const candidates = access.members.filter(member => member.memberId !== null
     && (member.role === "editor" || member.role === "reviewer"));
   const count = selected === null ? candidates.length : selected.length;
-  const capacity = access.writableSelection.capacity;
   const overCapacity = capacity !== null && count > capacity;
 
   async function reloadCurrent() {
@@ -85,7 +81,7 @@ export function WritableMembers({ props, access, version, reload }: {
     data-writable-version={version} data-selection-required={access.writableSelection.selectionRequired}>
     <header className="quire-benefits__header"><h3 id="writable-members-title">Writable collaborators</h3>
       <span className="quire-benefits__count">{access.writableSelection.effectiveCount} effective · {capacity === null ? "Unlimited capacity" : `${capacity} writable ${capacity === 1 ? "place" : "places"}`}</span></header>
-    <p className="quire-benefits__hint">Editors and Reviewers use a writable place. Owners and Viewers do not use a place.</p>
+    <p className="quire-benefits__hint">Editors and Reviewers each use a writable place. Unselected people keep their role and history but can only view until selected again.</p>
     {access.writableSelection.selectionRequired && <PanelMessage tone="error">
       Selection required. Current assignments exceed capacity; no Editor or Reviewer is writable until the owner selects a group that fits.
     </PanelMessage>}
@@ -122,7 +118,6 @@ export function WritableMembers({ props, access, version, reload }: {
         })}
       </ul>
       {candidates.length === 0 && <p className="quire-benefits__empty">No Editors or Reviewers are assigned. Invite a named collaborator above.</p>}
-      <p className="quire-benefits__hint">Unselected people keep their assigned roles and retained history and proposals. Their effective role is Viewer until selected again; current benefits still govern history access.</p>
       {stale && <PanelMessage tone="error">Access changed while this selection was open. Reload access and review current roles and capacity before saving again.</PanelMessage>}
       <div className="quire-benefits__actions">
         <span className="quire-benefits__selected" data-over={overCapacity || undefined}>{count} selected{capacity === null ? "" : ` of ${capacity} places`}.
@@ -133,6 +128,5 @@ export function WritableMembers({ props, access, version, reload }: {
     </form>
     {error && <PanelMessage tone="error">{error}</PanelMessage>}
     {success && <PanelMessage tone="success">{success}</PanelMessage>}
-    <CurrentBenefits workspace={workspace} />
   </section>;
 }

@@ -133,6 +133,7 @@ export function AppRouter() {
   const props = {
     path: pathname === "/settings/connections" ? path.replace("/settings/connections", "/settings/git") : path,
     client: protectedRoute ? session.protectedClient : session.client, navigate, onSessionChange,
+    signedIn: ready ? Boolean(snapshot) : undefined,
   };
   const account = ["/sign-in", "/sign-up", "/verify-email", "/reset-password"].includes(pathname) || settings || pathname.startsWith("/invitations/") || pathname.startsWith("/organization-invitations/");
   const marketing = ["/", "/pricing", "/self-hosting", "/institutions", "/terms", "/privacy", "/security"].includes(pathname) || pathname.startsWith("/institutions/");

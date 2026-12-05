@@ -7,6 +7,7 @@ import { authenticatedContext, projectDocument, startEditorBrowser } from "../..
 import { startEditorApplication } from "../../ui-editor/shared/application";
 import { nextApplicationEvent } from "../../ui-editor/shared/events";
 import { openSurface, surfaceSignal } from "../../ui-editor/assembly/actual-browser";
+import { showCompilerSettings } from "../creation-choices/presentation";
 
 const inputs = [
   "services/core/base/projects.ts", "apps/web/src/features/projects/NewProjectDialog.tsx",
@@ -68,6 +69,7 @@ test("native saved compiler selection survives creation, reopen and real compila
     await preferencesLoaded;
     const dialog = page.getByRole("dialog", { name: "New project", exact: true });
     await dialog.getByRole("tab", { name: "Blank", exact: true }).click();
+    await showCompilerSettings(dialog);
     await (await surfaceSignal(page, 'select[aria-label="Compiler"]:not(:has(option[value=""]))')).observed;
     await dialog.getByLabel("Project name", { exact: true }).fill("Saved XeLaTeX native");
     expect(await dialog.getByLabel("Compiler", { exact: true }).inputValue()).toBe("xelatex");
@@ -76,6 +78,7 @@ test("native saved compiler selection survives creation, reopen and real compila
     await page.getByRole("button", { name: "New project", exact: true }).first().click();
     await reloadedPreferences;
     await dialog.getByRole("tab", { name: "Blank", exact: true }).click();
+    await showCompilerSettings(dialog);
     await (await surfaceSignal(page, 'select[aria-label="Compiler"]:not(:has(option[value=""]))')).observed;
     await dialog.getByLabel("Project name", { exact: true }).fill("Saved XeLaTeX native");
     expect(await dialog.getByLabel("Compiler", { exact: true }).inputValue()).toBe("xelatex");
@@ -165,6 +168,7 @@ test("native saved compiler selection survives creation, reopen and real compila
     await secondLoaded;
     const secondDialog = secondPage.getByRole("dialog", { name: "New project", exact: true });
     await secondDialog.getByRole("tab", { name: "Blank", exact: true }).click();
+    await showCompilerSettings(secondDialog);
     await (await surfaceSignal(secondPage, 'select[aria-label="Compiler"]:not(:has(option[value=""]))')).observed;
     expect(await secondDialog.getByLabel("Compiler", { exact: true }).inputValue()).toBe(otherBefore.defaultEngine);
     record("isolation", { ownerEngine: project.settings.engine, otherEngine: otherAfter.defaultEngine, projectPatches });
@@ -181,6 +185,7 @@ test("native saved compiler selection survives creation, reopen and real compila
     await page.getByRole("button", { name: "New project", exact: true }).first().click();
     await unavailableLoaded;
     await dialog.getByRole("tab", { name: "Blank", exact: true }).click();
+    await showCompilerSettings(dialog);
     await (await surfaceSignal(page, 'select[aria-label="Compiler"]:not(:has(option[value=""]))')).observed;
     expect(await dialog.getByLabel("Compiler", { exact: true }).inputValue()).toBe("plain");
     expect(await dialog.getByRole("button", { name: "Create project", exact: true }).isDisabled()).toBe(true);

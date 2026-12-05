@@ -21,8 +21,12 @@ export function useTool(props: ToolsPanelProps) {
       setError(caught instanceof ZodError ? caught.issues.map(issue => issue.message).join("; ") : caught.message);
     } finally { setBusy(false); }
   }, []);
-  return { busy, message, error, run, setMessage, blocked: toolBlocked(props),
-    canWrite: props.workspace.access.capabilities.edit && !toolBlocked(props) && !busy };
+  const blocked = toolBlocked(props);
+  const connecting = props.document?.getSnapshot().persistence.kind === "connecting";
+  return { busy, message, error, run, setMessage, blocked,
+    /** Transient connection setup disables tools without a visible notice. */
+    notice: connecting ? null : blocked,
+    canWrite: props.workspace.access.capabilities.edit && !blocked && !busy };
 }
 
 export type ToolState = ReturnType<typeof useTool>;

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Comment, Event } from "@quire/contracts";
-import { Button, EmptyState, Spinner } from "../../../ui";
+import { Button, EmptyState, Icon, Spinner } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
 import { errorMessage, initials, localTime, PanelMessage } from "./common";
@@ -13,6 +13,7 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     if (!workspace.access.capabilities.chat) {
@@ -54,6 +55,11 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
   }, [client, workspace.scope.projectId, workspace.scope.branch, workspace.requestHeaders["x-project-token"],
     workspace.access.capabilities.chat]);
 
+  useEffect(() => {
+    const element = scroller.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [messages?.length]);
+
   const persistence = document?.getSnapshot().persistence.kind;
   const online = persistence === undefined || (persistence !== "offline" && persistence !== "recovery"
     && persistence !== "closed" && persistence !== "connecting");
@@ -64,50 +70,72 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
       ? "Chat is disabled by current project or organization policy."
       : !online ? "Chat is unavailable while the editor is offline or recovering." : null;
 
-  return <section className="quire-review__section quire-chat" aria-labelledby="chat-title"
+  const send = () => {
+    if (!enabled || busy || !body.trim()) return;
+    setBusy(true); setError(null);
+    void (async () => {
+      try {
+        const message = editorValue(await client.call(endpoints.chatCreate, {
+          params: { p: workspace.scope.projectId }, query: {},
+          body: { scope: workspace.scope, body, expectedVersion: workspace.access.branchRevision },
+          headers: { ...workspace.requestHeaders, "idempotency-key": crypto.randomUUID() },
+        }));
+        setMessages(current => current ? [...current, message] : [message]);
+        setBody("");
+      } catch (failure) {
+        setError(errorMessage(failure));
+      } finally {
+        setBusy(false);
+      }
+    })();
+  };
+
+  return <section className="quire-chat" aria-labelledby="chat-title"
     data-review-live={live ? "true" : "false"}>
-    <header className="quire-review__section-header">
-      <div><h2 id="chat-title">Project chat</h2>
-        <p>Named collaborators share this branch conversation. Assistant chat remains separate.</p></div>
+    <header className="quire-chat__header">
+      <Icon name="users" size={16} />
+      <h2 id="chat-title">Project chat</h2>
+      <span className="quire-chat__branch" title={`Branch ${workspace.scope.branch}`}>
+        <Icon name="branch" size={12} />{workspace.scope.branch}</span>
+      <span className="quire-chat__status" data-live={live ? "true" : "false"}
+        title={live ? "Receiving new messages live" : "Connecting to live updates"}>
+        <span aria-hidden="true" />{live ? "Live" : "Connecting"}</span>
     </header>
-    {disabledReason && <PanelMessage>{disabledReason}</PanelMessage>}
-    {messages === null ? <div className="quire-review__loading"><Spinner label="Loading chat" /></div>
-      : messages.length === 0 ? <EmptyState icon="comment" title="No chat messages"
-        description={enabled ? "Send the first message to collaborators on this branch." : "There is no visible chat history."} />
-      : <ol className="quire-chat__messages">{messages.map(message =>
-        <li key={message.id} className={message.authorId === workspace.access.actorId ? "quire-chat__message quire-chat__message--own" : "quire-chat__message"}>
-          <span className="quire-review__avatar" aria-hidden="true">{initials(
-            message.authorId === workspace.access.actorId ? "You" : "Collaborator",
-          )}</span>
-          <article><header><strong>{message.authorId === workspace.access.actorId ? "You" : "Collaborator"}</strong>
-            <time dateTime={message.createdAt}>{localTime(message.createdAt)}</time></header>
-            <p>{message.body}</p></article>
-        </li>)}</ol>}
-    <form className="quire-chat__composer" onSubmit={event => {
-      event.preventDefault();
-      if (!enabled) return;
-      setBusy(true); setError(null);
-      void (async () => {
-        try {
-          const message = editorValue(await client.call(endpoints.chatCreate, {
-            params: { p: workspace.scope.projectId }, query: {},
-            body: { scope: workspace.scope, body, expectedVersion: workspace.access.branchRevision },
-            headers: { ...workspace.requestHeaders, "idempotency-key": crypto.randomUUID() },
-          }));
-          setMessages(current => current ? [...current, message] : [message]);
-          setBody("");
-        } catch (failure) {
-          setError(errorMessage(failure));
-        } finally {
-          setBusy(false);
-        }
-      })();
-    }}>
-      <label>Message<textarea rows={3} required disabled={!enabled} value={body}
-        onChange={event => setBody(event.currentTarget.value)}
-        placeholder={enabled ? "Message collaborators" : "Chat unavailable"} /></label>
-      <Button variant="primary" type="submit" disabled={!enabled} busy={busy}>Send message</Button>
+    <div className="quire-chat__body" ref={scroller}>
+      {disabledReason && <PanelMessage>{disabledReason}</PanelMessage>}
+      {messages === null ? <div className="quire-review__loading"><Spinner label="Loading chat" /></div>
+        : messages.length === 0 ? <EmptyState className="quire-chat__empty" icon="comment" title="No messages yet"
+          description={enabled ? "Start a conversation with collaborators on this branch. The Assistant has its own chat." : "There is no visible chat history."} />
+        : <ol className="quire-chat__messages">{messages.map((message, index) => {
+          const own = message.authorId === workspace.access.actorId;
+          const previous = messages[index - 1];
+          const grouped = previous !== undefined && previous.authorId === message.authorId
+            && Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 5 * 60_000;
+          const name = own ? "You" : "Collaborator";
+          return <li key={message.id} className={`quire-chat__message${own ? " quire-chat__message--own" : ""}${grouped ? " quire-chat__message--grouped" : ""}`}>
+            {!own && <span className="quire-review__avatar" aria-hidden="true">{grouped ? "" : initials(name)}</span>}
+            <article>
+              <header className={grouped ? "q-sr-only" : undefined}><strong>{name}</strong>
+                <time dateTime={message.createdAt}>{localTime(message.createdAt)}</time></header>
+              <p>{message.body}</p>
+            </article>
+          </li>;
+        })}</ol>}
+    </div>
+    <form className="quire-chat__composer" onSubmit={event => { event.preventDefault(); send(); }}>
+      {error && <PanelMessage tone="error">{error}</PanelMessage>}
+      <div className="quire-chat__input">
+        <textarea aria-label="Message" rows={1} required disabled={!enabled} value={body}
+          onChange={event => setBody(event.currentTarget.value)}
+          onKeyDown={event => {
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+            event.preventDefault(); send();
+          }}
+          placeholder={enabled ? "Message collaborators" : "Chat unavailable"} />
+        <Button variant="primary" type="submit" className="quire-chat__send" aria-label="Send message"
+          title="Send (Enter)" disabled={!enabled || !body.trim()} busy={busy}><Icon name="arrowUp" size={16} /></Button>
+      </div>
+      <p className="quire-chat__hint">Shared with branch collaborators · Shift+Enter for new line</p>
     </form>
-    {error && <PanelMessage tone="error">{error}</PanelMessage>}
   </section>;
 }
