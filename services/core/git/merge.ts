@@ -169,7 +169,7 @@ async function resolvedTree(repo: GitRepository, input: {
       const resolution = byPath.get(stage.path);
       if (!resolution) fail("MERGE_RESOLUTION_INCOMPLETE", 422, "Missing conflict resolution");
       if (resolution.choice === "delete") {
-        await local(["update-index", "--force-remove", "--", stage.path]);
+        await local(["update-index", "-z", "--index-info"], encode(`0 ${"0".repeat(40)}\t${stage.path}\0`));
         continue;
       }
       const bytes = resolution.choice === "text"
