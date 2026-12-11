@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { rejects } from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -147,14 +147,13 @@ test("cancelling a file edit before source publication leaves the file unchanged
   await using fixture = await reviewFixture({ localOrigin: true });
   const owner = await fixture.login();
   const before = await fixture.service.readDocument(scope, ids.mainFile);
-  const acquired = Promise.withResolvers<void>();
-  const release = Promise.withResolvers<void>();
-  const lease = fixture.service.serialized(scope, async () => {
-    acquired.resolve();
-    await release.promise;
-  });
-  await acquired.promise;
   const controller = new AbortController();
+  const blobs = fixture.runtime.blobs;
+  const put = blobs.put.bind(blobs);
+  const preparing = spyOn(blobs, "put").mockImplementationOnce(async bytes => {
+    controller.abort();
+    return put(bytes);
+  });
   const request = new Request(new URL(`/api/projects/${scope.projectId}/files/${ids.mainFile}/edits`, fixture.url), {
     method: "POST", signal: controller.signal,
     headers: { ...owner.headers, origin: fixture.url.origin, "content-type": "application/json",
@@ -162,10 +161,8 @@ test("cancelling a file edit before source publication leaves the file unchanged
     body: JSON.stringify({ scope, expectedRevision: before.file.version.revision, expectedEpoch: before.file.version.epoch,
       start: 0, end: 0, text: "cancelled edit" }),
   });
-  const edit = fixture.runtime.routes.fetch(request);
-  controller.abort();
-  release.resolve();
-  await lease;
-  expect((await edit).status).toBe(499);
+  try { expect((await fixture.runtime.routes.fetch(request)).status).toBe(499); }
+  finally { preparing.mockRestore(); }
+  expect(controller.signal.aborted).toBe(true);
   expect(await fixture.service.readDocument(scope, ids.mainFile)).toEqual(before);
 }, 30_000);

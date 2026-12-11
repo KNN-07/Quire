@@ -41,7 +41,7 @@ export function registerFileEdit(context: ModuleContext, service: CoreProjects):
           actorId, scope, lease, expectedRevision: branch.revision,
           inputs: files.map(entry => entry.id === fileId ? { file: entry, document } : { file: entry }),
           ...(http ? { http: { ...http, result: { kind: "file", id: fileId } } } : {}),
-        });
+        }, request.request.signal);
         const updated = await service.getFile(scope, fileId);
         etag(request, updated.version.revision);
         return updated;
