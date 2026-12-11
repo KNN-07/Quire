@@ -130,7 +130,9 @@ export function mcpAuthentication(context: ModuleContext, repository: IdentitySt
     requests.set(request, { rule, input });
     try {
       await inAccountTransaction(tx => authenticate(request, tx));
-      return await handle();
+      const result = await handle();
+      if (request.method === "GET") await inAccountTransaction(tx => authenticate(request, tx));
+      return result;
     } finally { requests.delete(request); }
   };
   return {

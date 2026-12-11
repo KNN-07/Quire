@@ -57,6 +57,7 @@ export function authentication(context: ModuleContext, repository: IdentityStore
 
   const port: IdentityPort = {
     withAuthorization: mcp.withAuthorization,
+    isScopedRequest: hasMcpBearer,
     assertScopedMutation: mcp.assertScopedMutation,
     async authenticate(request) {
       if (hasMcpBearer(request)) return mcp.principal(request);

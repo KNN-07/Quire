@@ -82,15 +82,19 @@ test("account settings issue and revoke scoped MCP credentials without retaining
   await name.fill("Temporary notes");
   await issue.click();
   await secret.waitFor();
+  const visible = await secret.locator("code").innerText();
+  await active.getByRole("button", { name: "Revoke Read notes", exact: true }).click();
+  await readGrant.waitFor({ state: "detached" });
+  expect(await secret.locator("code").innerText()).toBe(visible);
   await active.getByRole("button", { name: "Revoke Temporary notes", exact: true }).click();
   await page.getByText("Credential revoked.", { exact: true }).waitFor();
   expect(await secret.count()).toBe(0);
   await compileGrant.waitFor();
-  await readGrant.waitFor();
+  await active.getByRole("button", { name: "Revoke Temporary notes", exact: true }).waitFor({ state: "detached" });
   const response = await context.request.get(endpoints.mcpGrantsList.path, {
     headers: { "x-csrf-token": session.csrfToken },
   });
   const grants = unwrap(resultSchema(endpoints.mcpGrantsList.output).parse(await response.json()));
-  expect(grants.map(grant => grant.name).sort()).toEqual(["Compile notes", "Read notes"]);
+  expect(grants.map(grant => grant.name).sort()).toEqual(["Compile notes"]);
   expect(grants.every(grant => grant.scope.projectId === fixtureIds.project && grant.scope.branch === "main")).toBe(true);
 }, 120_000);

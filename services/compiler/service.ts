@@ -55,7 +55,7 @@ export class CompilerService implements CompilePort {
   async remoteWorkers(): Promise<boolean> {
     return this.context.config.profile === "scale" || await managedWorkerPool(this.context.db);
   }
-  async enqueue(actorId: Id, request: CompileRequest, key: string): Promise<CompileJob> {
+  async enqueue(actorId: Id, request: CompileRequest, key: string, sourceRequest?: Request): Promise<CompileJob> {
     const projects = this.context.services.get("projects");
     await projects.authorize(actorId, request.scope, "compile");
     const digest = new Bun.CryptoHasher("sha256").update(JSON.stringify(request)).digest("hex");
@@ -70,7 +70,7 @@ export class CompilerService implements CompilePort {
     const settings = request.settings ?? CompileSettingsSchema.parse(JSON.parse(stored?.settings_json ?? "null"));
     const environment = await this.resolveEnvironment(settings.environmentId);
     if (!environment.engines.includes(settings.engine)) throw new ServiceError("ENGINE_UNAVAILABLE", 422, "Requested engine is unavailable in this environment");
-    const snapshot = await projects.snapshot(actorId, request.scope, request.expectedRevision);
+    const snapshot = await projects.snapshot(actorId, request.scope, request.expectedRevision, sourceRequest);
     const source = await projects.readSnapshot(snapshot.id);
     const cacheKey = diagnosticsCachePrefix + new Bun.CryptoHasher("sha256").update(JSON.stringify({
       scope: snapshot.scope, files: source.files.map(file => [file.id, file.path, file.blob]),
@@ -82,6 +82,7 @@ export class CompilerService implements CompilePort {
     const admitted = await this.context.uow.run(async tx => {
       await tx.lock("quire:accounts");
       await tx.lock("quire:compiler");
+      if (sourceRequest) await this.context.services.get("identity").assertScopedMutation?.(sourceRequest, actorId, snapshot.scope, tx);
       const limits = await this.admission(tx, { actorId, snapshot });
       const replay = z.object({id:IdSchema,digest:z.string()}).nullable().parse(await tx.get(`SELECT j.id,r.digest
         FROM compile_jobs j JOIN compiler_requests r ON r.job_id=j.id WHERE j.actor_id=? AND j.idempotency_key=?`, [actorId,key]));
@@ -122,12 +123,13 @@ export class CompilerService implements CompilePort {
     return row ? z.object({ wallSeconds: z.number().positive().max(600), memoryBytes: z.number().positive(),
       processes: z.number().int().positive(), workspaceBytes: z.number().positive() }).parse(JSON.parse(row.limits_json)) : defaultLimits;
   }
-  async cancel(actorId: Id, id: Id, expectedVersion?: number): Promise<void> {
+  async cancel(actorId: Id, id: Id, expectedVersion?: number, sourceRequest?: Request): Promise<void> {
     const job = await this.store.get(id);
     await this.context.services.get("projects").authorize(actorId, job.snapshot.scope, "compile");
     await this.context.uow.run(async tx => {
       await tx.lock("quire:accounts");
       await tx.lock("quire:compiler");
+      if (sourceRequest) await this.context.services.get("identity").assertScopedMutation?.(sourceRequest, actorId, job.snapshot.scope, tx);
       await new AccessStore({ ...this.context, db: tx }).authorize(actorId, job.snapshot.scope, "compile");
       const bound = this.store.withTransaction(tx);
       if (expectedVersion !== undefined && (await bound.raw(id)).version !== expectedVersion) {

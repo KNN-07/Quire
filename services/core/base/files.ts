@@ -14,7 +14,7 @@ export async function fileActor(service: CoreProjects, request: RequestContext, 
 }
 export async function mutateFiles(service: CoreProjects, input: {
   readonly actorId: Id; readonly scope: Scope; readonly expectedVersion: number;
-  readonly http?: HttpSourceReceipt;
+  readonly sourceRequest?: Request; readonly http?: HttpSourceReceipt;
 }, build: (files: readonly FileEntry[]) => Promise<readonly SourceInput[]>): Promise<readonly FileEntry[]> {
   return service.serialized(input.scope, async (lease) => {
     await service.authorize(input.actorId, input.scope, "files.write");
@@ -54,7 +54,7 @@ export async function uploadFiles(service: CoreProjects, input: {
   return result.filter((file) => ids.has(file.id));
 }
 export async function moveFile(service: CoreProjects, input: {
-  readonly actorId: Id; readonly scope: Scope; readonly fileId: Id; readonly path: string; readonly expectedVersion: number;
+  readonly sourceRequest?: Request; readonly actorId: Id; readonly scope: Scope; readonly fileId: Id; readonly path: string; readonly expectedVersion: number;
 }) {
   await mutateFiles(service, input, async (files) => {
     const source = (await service.getFile(input.scope, input.fileId));
@@ -67,7 +67,7 @@ export async function moveFile(service: CoreProjects, input: {
   return (await service.getFile(input.scope, input.fileId));
 }
 export async function deleteFile(service: CoreProjects, input: {
-  readonly actorId: Id; readonly scope: Scope; readonly fileId: Id; readonly expectedVersion: number;
+  readonly sourceRequest?: Request; readonly actorId: Id; readonly scope: Scope; readonly fileId: Id; readonly expectedVersion: number;
 }) {
   await mutateFiles(service, input, async (files) => {
     const source = (await service.getFile(input.scope, input.fileId));

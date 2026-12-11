@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { rejects } from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -93,6 +93,50 @@ test("a grant loses access after role changes and expires independently of its o
   expect((await fixture.request("/api/me", { headers: editor.headers })).status).toBe(200);
 }, 30_000);
 
+test("revocation during file preparation prevents journal admission", async () => {
+  await using fixture = await reviewFixture({ localOrigin: true });
+  const owner = await fixture.login();
+  const { token, grant } = await issue(fixture, owner.headers, ["read", "edit"]);
+  const blobs = fixture.runtime.blobs;
+  const put = blobs.put.bind(blobs);
+  const preparing = spyOn(blobs, "put").mockImplementationOnce(async bytes => {
+    const revoked = await fixture.request("/api/me/mcp-grants/" + grant.id, {
+      method: "DELETE", headers: owner.headers, body: "{}",
+    });
+    expect(revoked.ok).toBe(true);
+    return put(bytes);
+  });
+  try {
+    const response = await fixture.request("/api/projects/" + scope.projectId + "/files", {
+      method: "POST", headers: { ...bearer(token), "idempotency-key": crypto.randomUUID() },
+      body: JSON.stringify({ scope, kind: "file", path: "queued.tex", text: "queued", expectedVersion: 0 }),
+    });
+    expect(response.status).toBe(401);
+    expect((await fixture.service.getBranch(scope)).revision).toBe(0);
+    expect((await fixture.service.listFiles(scope)).some(file => file.path === "queued.tex")).toBe(false);
+  } finally { preparing.mockRestore(); }
+}, 30_000);
+
+test("removing a branch releases its grants from the active list and quota", async () => {
+  await using fixture = await reviewFixture({ localOrigin: true, extraModules: [
+    { id: "024-k-git", lane: "K", order: 24, register: git.register, migrations: git.migrations },
+  ] });
+  const owner = await fixture.login();
+  const base = "/api/projects/" + scope.projectId;
+  const topic = { ...scope, branch: "temporary" };
+  const revision = async (branch: string) => parseResourceVersionTag((await fixture.request(
+    base + "/git/status?branch=" + branch, { headers: owner.headers })).headers.get("etag"));
+  expect((await fixture.request(base + "/git/branches", { method: "POST", headers: { ...owner.headers,
+    "idempotency-key": crypto.randomUUID() }, body: JSON.stringify({ name: topic.branch, from: scope.branch,
+      expectedVersion: await revision(scope.branch) }) })).ok).toBe(true);
+  for (let index = 0; index < 20; index++) await issue(fixture, owner.headers, ["read"], topic);
+  expect((await fixture.request(base + "/git/branches/" + topic.branch, { method: "DELETE", headers: owner.headers,
+    body: JSON.stringify({ scope: topic, expectedVersion: await revision(topic.branch) }) })).ok).toBe(true);
+  const grants = await fixture.request(endpoints.mcpGrantsList.path, { headers: owner.headers });
+  expect(await grants.json()).toMatchObject({ data: [] });
+  await issue(fixture, owner.headers, ["read"]);
+}, 30_000);
+
 test("a scoped agent manages a folder, file, review and compile while another branch stays private", async () => {
   await using fixture = await reviewFixture({ localOrigin: true, extraModules: [
     { id: "024-k-git", lane: "K", order: 24, register: git.register, migrations: git.migrations },
@@ -147,8 +191,48 @@ test("a scoped agent manages a folder, file, review and compile while another br
   expect((await fixture.request(otherJob, { headers })).status).toBe(403);
   expect((await fixture.request(otherJob + "/cancel", { method: "POST", headers, body: JSON.stringify({ expectedVersion: 0 }) })).status).toBe(403);
   const own = CompileJobSchema.parse(await agent.call("compile_project", { expectedRevision: await version(), requestId: crypto.randomUUID() }));
+  const service = fixture.runtime.services.get("compiler");
+  if (!(service instanceof compiler.CompilerService)) throw new Error("Expected native compiler service");
+  const diff = await service.store.artifact({ jobId: own.id, name: "diff-overlay.pdf", kind: "diff",
+    mime: "application/pdf", bytes: new TextEncoder().encode("comparison fixture") });
+  const browserJob = await fixture.request("/api/compiles/" + own.id, { headers: owner.headers });
+  expect(z.object({ data: CompileJobSchema }).parse(await browserJob.json()).data.artifacts).toContainEqual(diff);
+  expect(CompileJobSchema.parse(await agent.call("get_compile", { jobId: own.id })).artifacts).toEqual([]);
   const job = z.object({ version: z.number(), status: z.literal("queued") }).parse(
     await agent.call("get_compile", { jobId: own.id, includeVersion: true }));
+  const temporary = await issue(fixture, owner.headers, ["read", "compile"], topic);
+  const temporaryHeaders = bearer(temporary.token);
+  const revoke = async () => {
+    expect((await fixture.request("/api/me/mcp-grants/" + temporary.grant.id, {
+      method: "DELETE", headers: owner.headers, body: "{}",
+    })).ok).toBe(true);
+  };
+  const snapshot = fixture.service.readSnapshot.bind(fixture.service);
+  const read = spyOn(fixture.service, "readSnapshot").mockImplementationOnce(async id => {
+    await revoke();
+    return snapshot(id);
+  });
+  const key = crypto.randomUUID();
+  try {
+    const queue = await fixture.request(base + "/compiles", { method: "POST", headers: {
+      ...temporaryHeaders, "idempotency-key": key }, body: JSON.stringify({ scope: topic, expectedRevision: await version(), clean: false }) });
+    expect(queue.status).toBe(401);
+    expect(await fixture.runtime.db.get("SELECT id FROM compile_jobs WHERE idempotency_key=?", [key])).toBeNull();
+  } finally { read.mockRestore(); }
+
+  const cancelGrant = await issue(fixture, owner.headers, ["read", "compile"], topic);
+  const get = service.store.get.bind(service.store);
+  const lookup = spyOn(service.store, "get").mockImplementationOnce(async id => {
+    expect((await fixture.request("/api/me/mcp-grants/" + cancelGrant.grant.id, {
+      method: "DELETE", headers: owner.headers, body: "{}",
+    })).ok).toBe(true);
+    return get(id);
+  });
+  try {
+    expect((await fixture.request("/api/compiles/" + own.id + "/cancel", { method: "POST", headers: bearer(cancelGrant.token),
+      body: JSON.stringify({ expectedVersion: job.version }) })).status).toBe(401);
+    expect((await service.store.get(own.id)).status).toBe("queued");
+  } finally { lookup.mockRestore(); }
   expect(await agent.call("cancel_compile", { jobId: own.id, expectedVersion: job.version })).toMatchObject({ ok: true });
   expect(await agent.call("get_compile", { jobId: own.id })).toMatchObject({ status: "canceled" });
 }, 30_000);

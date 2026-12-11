@@ -13,7 +13,7 @@ export type SourceCommitInput = {
   readonly actorId: Id; readonly scope: Scope; readonly lease: BranchLease; readonly expectedRevision: number;
   readonly inputs: readonly SourceInput[]; readonly reason?: Snapshot["reason"]; readonly advance?: boolean;
   readonly receipt?: SourceIntent["receipt"]; readonly http?: HttpSourceReceipt;
-  readonly finalization?: SourceFinalization;
+  readonly finalization?: SourceFinalization; readonly sourceRequest?: Request;
   readonly creation?: { readonly project: Project; readonly branchId: Id };
 };
 export type SourcePreparation = SourceCommitInput & { readonly newBranchId?: Id };

@@ -121,12 +121,11 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
               <small>Expires <time dateTime={grant.expiresAt}>{new Date(grant.expiresAt).toLocaleString()}</time></small>
             </span>
             <Button variant="danger" disabled={busy} aria-label={`Revoke ${grant.name}`} onClick={() => {
-              setSecret(null);
-              issue.setMessage("");
               void revoke.run(async () => {
                 unwrap(await client.call(endpoints.mcpGrantRevoke, {
                   ...readInput, params: { id: grant.id }, body: {}, headers: mutationHeaders(),
                 }));
+                setSecret(current => current?.grantId === grant.id ? null : current);
                 grants.reload();
                 revoke.setMessage("Credential revoked.");
               });

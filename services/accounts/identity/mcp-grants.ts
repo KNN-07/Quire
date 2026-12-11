@@ -27,8 +27,9 @@ export function registerMcpGrants(context: ModuleContext, auth: Authentication):
     if (!branch) throw new ServiceError("NOT_FOUND", 404, "Branch not found");
 
     const now = clock.now();
-    await tx.run(`DELETE FROM sessions WHERE user_id=? AND expires_at<=?
-      AND id IN (SELECT session_id FROM identity_mcp_grants)`, [ownerId, now]);
+    await tx.run(`DELETE FROM sessions WHERE user_id=? AND id IN (
+      SELECT g.session_id FROM identity_mcp_grants g LEFT JOIN branch_workspaces b ON b.id=g.branch_id
+      WHERE sessions.expires_at<=? OR b.id IS NULL)`, [ownerId, now]);
     const grants = await tx.all(`SELECT s.id FROM sessions s JOIN identity_mcp_grants g ON g.session_id=s.id
       WHERE s.user_id=? AND s.expires_at>? LIMIT ?`, [ownerId, now, maxActiveGrants]);
     if (grants.length >= maxActiveGrants) {
@@ -47,6 +48,7 @@ export function registerMcpGrants(context: ModuleContext, auth: Authentication):
 
   routes.register(endpoints.mcpGrantsList, async (_input, { request }) => manage(request, async (tx, ownerId) => {
     const rows = await tx.all(`SELECT ${grantColumns} FROM identity_mcp_grants g JOIN sessions s ON s.id=g.session_id
+      JOIN branch_workspaces b ON b.id=g.branch_id
       WHERE s.user_id=? AND s.expires_at>? ORDER BY s.created_at DESC,s.id`, [ownerId, clock.now()]);
     return rows.map(row => readMcpGrant(row).grant);
   }));
