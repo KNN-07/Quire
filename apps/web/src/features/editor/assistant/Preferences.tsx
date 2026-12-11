@@ -8,7 +8,6 @@ export function AssistantPreferences({ state }: { readonly state: AssistantState
   const prefs = state.preferences;
   const metadata = state.consentMetadata;
   return <details className="qa-assistant__settings"><summary>AI preferences and consent</summary>
-    <p>{state.availability}</p>
     <p>Selected content is sent to the configured provider, which sets its own retention terms. Private read-only chat stays in your session. Edit requests and proposals are saved for review.</p>
     {metadata ? <form key={`consent-${metadata.userVersion}-${metadata.requiredTermsVersion}-${metadata.current}`}
       onSubmit={event => {
@@ -64,7 +63,7 @@ export function AssistantPreferences({ state }: { readonly state: AssistantState
       <label className="qa-assistant__check"><input name="error" type="checkbox" defaultChecked={prefs.errorAssist} />Enable error assistance</label>
       <label className="qa-assistant__check"><input name="branch" type="checkbox" defaultChecked={prefs.aiBranch} />Default future edit approvals to a new branch</label>
       <label className="qa-assistant__check"><input name="shared" type="checkbox" defaultChecked={prefs.shareAiChat} />Default future conversation choice to shared</label>
-      <p>Saving does not create a branch or share any messages. Accept still authorizes edits; Create or Open selects a shared conversation, and Send shares only future messages.</p>
+      <p>These defaults apply to future choices. You still approve edits and choose which messages to send.</p>
       <label className="qa-assistant__check"><input name="retrieval" type="checkbox" defaultChecked={prefs.citationWebSearch} />Consent to citation web retrieval</label>
       <label>Citation providers (comma-separated)<input name="providers" defaultValue={prefs.citationProviders.join(", ")} placeholder="crossref, arxiv" /></label>
       <Button type="submit" disabled={state.busy || !state.online}>Save AI preferences</Button>

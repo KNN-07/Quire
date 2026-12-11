@@ -92,7 +92,7 @@
 .git-conflicts__file-header select{height:30px;border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-ink)}
 .git-conflicts__editor{display:grid;gap:var(--q-space-2);color:var(--q-secondary)}
 .git-conflicts textarea{min-height:240px;font:var(--q-text-base)/var(--q-line-code) var(--q-font-mono)}
-.git-notice{position:absolute;inset-inline:50%;inset-block-end:var(--q-space-7);transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-surface);box-shadow:var(--q-shadow);z-index:5}
+.git-notice{position:absolute;inset-inline:0;inset-block-end:var(--q-space-7);margin-inline:auto;width:max-content;overflow-wrap:anywhere;max-width:min(560px,calc(100% - 32px));padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-surface);box-shadow:var(--q-shadow);z-index:5}
 .git-notice.is-error{background:var(--q-deletion);color:var(--q-deletion-ink)}
 .git-dialog-form,.git-dialog-form label,.git-token{display:grid;gap:var(--q-space-4)}
 .git-dialog-form label{color:var(--q-secondary)}
@@ -117,7 +117,6 @@
   .git-conflicts>header{align-items:flex-start}.git-conflicts__file-header{align-items:flex-start;flex-direction:column}
   .git-conflicts__file-header label,.git-conflicts__file-header select{width:100%;min-height:var(--q-touch-target)}
 }
-@media(prefers-reduced-motion:reduce){.git-notice{transform:translateX(-50%)}}
 .git-clean{display:inline-flex;align-items:center;gap:var(--q-space-2)}
 .git-clean>.q-icon{color:var(--q-success)}
 .git-empty>.q-icon{color:var(--q-success);animation:q-pop var(--q-motion-slow) var(--q-ease-out)}

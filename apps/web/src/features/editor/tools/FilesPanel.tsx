@@ -68,7 +68,7 @@ export function FilesPanel(props: FilesPanelProps) {
     state.setMessage("Project files updated.");
   });
   const title = mode === "file" ? "New file" : mode === "folder" ? "New folder" :
-    mode === "rename" ? "Rename or move" : mode === "delete" ? "Delete file" : "Link file";
+    mode === "rename" ? "Rename or move" : mode === "delete" ? `Delete ${selected?.kind ?? "file"}` : "Link file";
   const selectedActions = selected && <div className="editor-tools__stack">
     <p className="editor-tools__path">{selected.path}</p>
     {selected.link && <p>Linked {selected.link.kind} file. Source is read only; rename or remove the link without changing its source.</p>}
@@ -113,7 +113,7 @@ export function FilesPanel(props: FilesPanelProps) {
     {mode === "none" && <Feedback state={state} />}
     <Modal open={mode !== "none"} title={title} onClose={() => { if (!state.busy) setMode("none"); }}>
       <form onSubmit={event => { event.preventDefault(); void submit(); }} className="editor-tools__stack">
-        {mode === "delete" ? <p>Delete {selected?.path}? Folder contents will also be removed. This cannot be undone here.</p> :
+        {mode === "delete" ? <p>Delete {selected?.path}? {selected?.kind === "folder" && "This also removes the folder’s contents. "}This cannot be undone here.</p> :
           <Field label="Project path" value={path} required placeholder="sections/method.tex" onChange={event => setPath(event.target.value)} />}
         {mode === "file" && <label>Initial source<textarea value={text} onChange={event => setText(event.target.value)} /></label>}
         {mode === "link" && <>

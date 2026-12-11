@@ -69,7 +69,7 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
   const idle = !state.busy && !composer.running;
   return <>
     <section aria-label="Assistant messages" className="qa-assistant__messages">
-      {!messages.length && !state.run && <div className="qa-assistant__empty"><Icon name="sparkle" size={20} />
+      {!messages.length && !state.run && <div className="qa-assistant__empty">
         <p>Ask about your document, or select Propose edits to review a diff before applying it.</p>
         <Suggestions items={starters} state={state} composer={composer} />
       </div>}

@@ -28,7 +28,8 @@ export async function mount(page: Page, projectId: string, filesPresentation: No
       const harness: typeof Harness = await import(path);
       await harness.mountTools(id, presentation);
     }, { id: projectId, presentation: filesPresentation });
-    await waitForRenderedText(page, filesPresentation === "compact" ? "File actions" : "New folder");
+    if (filesPresentation === "compact") await page.getByLabel("File actions", { exact: true }).waitFor();
+    else await waitForRenderedText(page, "New folder");
   } finally {
     page.off("requestfailed", failed); page.off("response", response);
   }

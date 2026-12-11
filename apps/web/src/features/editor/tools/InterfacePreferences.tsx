@@ -27,7 +27,7 @@ export function InterfacePreferences(props: ToolsPanelProps & PreferencesCallbac
         setAccount(value); setAccountVersion(response.metadata.expectedVersion); setLocale(value.user.interfaceLanguage);
         setPreferences(value.preferences); setWords(value.preferences.customWords.join("\n"));
       }
-    });
+    }, abort.signal);
     return () => abort.abort();
   }, [props.client, state.run]);
   return <section aria-label="Interface preferences">

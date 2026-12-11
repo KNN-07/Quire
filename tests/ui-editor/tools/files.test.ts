@@ -132,7 +132,7 @@ describe("real editor file tools", () => {
     await mount(page, project.id, "compact");
     expect(await page.getByRole("button", { name: "New file", exact: true }).isVisible()).toBe(false);
     expect(await page.getByRole("treeitem", { name: /main\.tex/ }).isVisible()).toBe(true);
-    const disclosure = page.locator("summary").filter({ hasText: "File actions" });
+    const disclosure = page.getByLabel("File actions", { exact: true });
     await disclosure.focus(); await disclosure.press("Enter");
     await page.getByRole("button", { name: "New file", exact: true }).click();
     await page.getByLabel("Project path").fill("compact.tex");
