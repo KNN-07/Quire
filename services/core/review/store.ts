@@ -28,10 +28,12 @@ export class ReviewStore {
   }
   get transactionContext() { return { ...this.context, db: this.transaction }; }
   async assertSession(request: Request, actorId: Id, scope: Scope): Promise<void> {
+    const identity = this.context.services.get("identity");
+    if (await identity.assertScopedMutation?.(request, actorId, scope, this.transaction)) return;
     const tokens = (request.headers.get("cookie") ?? "").split(";").map(part => part.trim())
       .filter(part => part.startsWith("quire_session="));
     const token = tokens.length === 1 ? tokens[0]?.slice("quire_session=".length) : null;
-    if (!token || !await this.context.db.get(
+    if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token) || !await this.context.db.get(
       "SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.user_id=? AND s.expires_at>? AND u.suspended=0 AND u.deleted_at IS NULL",
       [new Bun.CryptoHasher("sha256").update(token).digest("hex"), actorId, this.context.clock.now()])) {
       fail("UNAUTHENTICATED", 401, "Session revoked");

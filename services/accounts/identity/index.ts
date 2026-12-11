@@ -12,6 +12,8 @@ import { onboardingMigration } from "./onboarding-migration";
 import { projectSharingMigration } from "./project-sharing-migration";
 import { registerOnboarding } from "./onboarding";
 import { registerOnboardingImports } from "./onboarding-imports";
+import { mcpGrantsMigration } from "./mcp-grants-migration";
+import { registerMcpGrants } from "./mcp-grants";
 
 export const migrations: readonly Migration[] = [{
   id: "010-a-identity-local",
@@ -43,7 +45,7 @@ CREATE TABLE identity_requests (
   response_json TEXT NOT NULL, PRIMARY KEY(actor,route,key)
 ) STRICT;
 `,
-}, projectBenefitsMigration, identityProvenanceMigration, onboardingMigration, projectSharingMigration];
+}, projectBenefitsMigration, identityProvenanceMigration, onboardingMigration, projectSharingMigration, mcpGrantsMigration];
 export function register(context: ModuleContext): void {
   const repository = store(context);
   const auth = authentication(context, repository);
@@ -55,6 +57,7 @@ export function register(context: ModuleContext): void {
   registerReads(context, { repository, auth });
   registerOnboarding(context, { repository, auth });
   registerOnboardingImports(context, { repository, auth });
+  registerMcpGrants(context, auth);
 }
 export { intersectPolicy } from "./policy";
 export { sessionCookie } from "./authentication";

@@ -7,38 +7,64 @@ import type { IdentityPort, ModuleContext, Principal, RequestContext, Transactio
 import { hash, newId, secret } from "./store";
 import type { IdentityStore } from "./store";
 import { requireEnrolledBreakGlass } from "./reads";
+import { hasMcpBearer, mcpAuthentication } from "./mcp-authentication";
+import { requireOrigin } from "./origin";
 
+export { requireOrigin } from "./origin";
 export const sessionCookie = "quire_session";
-export function requireOrigin(context: ModuleContext, request: Request): void {
-  if (request.headers.get("origin") !== new URL(context.config.publicUrl).origin ||
-      request.headers.get("sec-fetch-site") === "cross-site") {
-    throw new ServiceError("ORIGIN_DENIED", 403, "Same-origin request required");
-  }
-}
 function cookie(request: Request): string | null {
   const values = (request.headers.get("cookie") ?? "").split(";")
     .map((part) => part.trim()).filter((part) => part.startsWith(`${sessionCookie}=`));
-  return values.length === 1 ? values[0]?.slice(sessionCookie.length + 1) ?? null : null;
+  const token = values.length === 1 ? values[0]?.slice(sessionCookie.length + 1) : undefined;
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 }
 export function authentication(context: ModuleContext, repository: IdentityStore) {
   const { db, clock } = context;
+  const mcp = mcpAuthentication(context, repository);
   const csrf = (token: string) => createHmac("sha256", context.secretKey).update(`csrf:${token}`).digest("base64url");
   const cookieValue = (token: string, age: number) =>
     `${sessionCookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${new URL(context.config.publicUrl).protocol === "https:" ? "; Secure" : ""}`;
+
+  async function browserSession(token: string, tx: Transaction): Promise<Principal | null> {
+    const value = await tx.get(`SELECT s.id,s.user_id,s.csrf_hash FROM sessions s JOIN users u ON u.id=s.user_id
+      WHERE s.token_hash=? AND s.expires_at>? AND u.deleted_at IS NULL AND u.suspended=0
+      AND NOT EXISTS (SELECT 1 FROM identity_mcp_grants g WHERE g.session_id=s.id)`, [hash(token), clock.now()]);
+    if (!value) return null;
+    const row = z.object({ id: IdSchema, user_id: IdSchema, csrf_hash: z.string() }).parse(value);
+    const csrfToken = csrf(token);
+    if (hash(csrfToken) !== row.csrf_hash) return null;
+    await tx.run("UPDATE sessions SET last_seen_at=? WHERE id=?", [clock.now(), row.id]);
+    return { user: await repository.user(row.user_id, tx), sessionId: row.id, csrfToken,
+      operator: (await repository.find(row.user_id, tx)).operator === 1 };
+  }
+
+  function verifyCsrf(request: Request, principal: Principal): void {
+    const supplied = Buffer.from(request.headers.get("x-csrf-token") ?? "");
+    const expected = Buffer.from(principal.csrfToken);
+    if (!expected.length || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+      throw new ServiceError("CSRF_DENIED", 403, "Valid CSRF token required");
+    }
+  }
+
+  async function requireGrantManager(request: Request, tx: Transaction): Promise<Principal> {
+    if (request.method !== "GET") requireOrigin(context, request);
+    const token = hasMcpBearer(request) ? null : cookie(request);
+    const principal = token && await browserSession(token, tx);
+    if (!principal) throw new ServiceError("UNAUTHENTICATED", 401, "Browser session required");
+    if (request.method !== "GET") verifyCsrf(request, principal);
+    return principal;
+  }
+
   const port: IdentityPort = {
+    verifyRequest: mcp.verifyRequest,
+    assertScopedMutation: mcp.assertScopedMutation,
     async authenticate(request) {
+      if (hasMcpBearer(request)) return mcp.principal(request);
       const token = cookie(request);
-      if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+      if (!token) return null;
       return context.uow.run(async (tx) => {
         await tx.lock("quire:accounts");
-        const value = (await tx.get("SELECT s.id,s.user_id,s.csrf_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.deleted_at IS NULL AND u.suspended=0", [hash(token), clock.now()]));
-        if (!value) return null;
-        const row = z.object({ id: IdSchema, user_id: IdSchema, csrf_hash: z.string() }).parse(value);
-        const csrfToken = csrf(token);
-        if (hash(csrfToken) !== row.csrf_hash) return null;
-        await tx.run("UPDATE sessions SET last_seen_at=? WHERE id=?", [clock.now(), row.id]);
-        return { user: (await repository.user(row.user_id, tx)), sessionId: row.id, csrfToken,
-          operator: (await repository.find(row.user_id, tx)).operator === 1 };
+        return browserSession(token, tx);
       });
     },
     async require(request) {
@@ -47,12 +73,15 @@ export function authentication(context: ModuleContext, repository: IdentityStore
       return principal;
     },
     async verifyMutation(request, principal) {
-      requireOrigin(context, request);
-      const supplied = Buffer.from(request.headers.get("x-csrf-token") ?? "");
-      const expected = Buffer.from(principal.csrfToken);
-      if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
-        throw new ServiceError("CSRF_DENIED", 403, "Valid CSRF token required");
+      if (hasMcpBearer(request)) {
+        const current = await mcp.principal(request);
+        if (request.method === "GET" || current.sessionId !== principal.sessionId || current.user.id !== principal.user.id) {
+          throw new ServiceError("UNAUTHENTICATED", 401, "Session changed");
+        }
+        return;
       }
+      requireOrigin(context, request);
+      verifyCsrf(request, principal);
       const current = await port.require(request);
       if (current.sessionId !== principal.sessionId) throw new ServiceError("UNAUTHENTICATED", 401, "Session changed");
     },
@@ -105,7 +134,7 @@ export function authentication(context: ModuleContext, repository: IdentityStore
       throw new ServiceError("FRESH_AUTH_REQUIRED", 403, "Sign in again before this action");
     }
   }
-  return { port, mutation, issue, prepareIssue, clear, fresh };
+  return { port, mutation, issue, prepareIssue, clear, fresh, requireGrantManager, mcpGrantInfo: mcp.info };
 }
 export type Authentication = ReturnType<typeof authentication>;
 
