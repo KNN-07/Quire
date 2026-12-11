@@ -8,6 +8,7 @@ import { Profile } from "./profile";
 import { PreferenceForm } from "./preferences";
 import { Security } from "./security";
 import { GitSettings } from "./git";
+import { McpCredentials } from "./mcp-credentials";
 import { Notifications } from "./notifications";
 import { Billing } from "./billing";
 import { Organizations } from "./organizations";
@@ -19,7 +20,7 @@ export type SettingsProps = AccountPageProps & {
   readonly userVersion: number | null;
   readonly refresh: () => Promise<void>;
 };
-const tabs = [["profile", "Profile", "user"], ["security", "Sign-in & SSO", "lock"], ["editor", "Editor", "code"], ["ai", "AI assistant", "sparkle"], ["git", "Git & integrations", "branch"], ["notifications", "Notifications", "bell"], ["billing", "Billing", "card"], ["organizations", "Organizations", "building"]] as const;
+const tabs = [["profile", "Profile", "user"], ["security", "Sign-in & SSO", "lock"], ["editor", "Editor", "code"], ["ai", "AI assistant", "sparkle"], ["git", "Git & integrations", "branch"], ["mcp", "MCP credentials", "key"], ["notifications", "Notifications", "bell"], ["billing", "Billing", "card"], ["organizations", "Organizations", "building"]] as const;
 export function Settings(props: AccountPageProps) {
   const [account, setAccount] = useState<ResponseOf<typeof endpoints.me> | null>(null);
   const [version, setVersion] = useState<number | null>(null);
@@ -59,7 +60,7 @@ export function Settings(props: AccountPageProps) {
           setError(""); setLoading(true);
           void refresh().catch((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; }).finally(() => setLoading(false));
         }}>Retry loading account</Button></>}
-        {settingsProps && (tab === "profile" ? <Profile {...settingsProps} /> : tab === "editor" || tab === "ai" ? <PreferenceForm {...settingsProps} tab={tab} /> : tab === "security" ? <Security {...settingsProps} /> : tab === "git" ? <GitSettings {...settingsProps} /> : tab === "notifications" ? <Notifications {...settingsProps} /> : tab === "billing" ? <Billing {...settingsProps} /> : tab === "organizations" ? <Organizations {...settingsProps} /> : <><h2>Settings section not found</h2><a href="/settings/profile">Open profile settings</a></>)}
+        {settingsProps && (tab === "profile" ? <Profile {...settingsProps} /> : tab === "editor" || tab === "ai" ? <PreferenceForm {...settingsProps} tab={tab} /> : tab === "security" ? <Security {...settingsProps} /> : tab === "git" ? <GitSettings {...settingsProps} /> : tab === "mcp" ? <McpCredentials key={settingsProps.account.user.id} client={props.client} /> : tab === "notifications" ? <Notifications {...settingsProps} /> : tab === "billing" ? <Billing {...settingsProps} /> : tab === "organizations" ? <Organizations {...settingsProps} /> : <><h2>Settings section not found</h2><a href="/settings/profile">Open profile settings</a></>)}
       </main>
     </div>
   </>;
