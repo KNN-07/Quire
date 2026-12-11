@@ -16,6 +16,7 @@ export function Invitation(props: AccountPageProps & { readonly kind?: "project"
   const [error, setError] = useState("");
   const [accepted, setAccepted] = useState(false);
   const action = useAction();
+  const switchAccount = useAction();
   const signInPath = `/sign-in?returnTo=${encodeURIComponent(url.pathname + url.search)}`;
   useEffect(() => {
     const id = IdSchema.safeParse(rawId);
@@ -68,8 +69,15 @@ export function Invitation(props: AccountPageProps & { readonly kind?: "project"
               setAccepted(true);
             })}>Accept invitation</Button>
           </>}
-      </> : error && <><Notice error={error} message="" /><Button onClick={() => props.navigate(signInPath)}>Sign in with another account</Button></>}
-      <Notice {...action} />
+      </> : error && <><Notice error={error} message="" /><Button busy={switchAccount.busy} onClick={() => void switchAccount.run(async () => {
+        // Sign-in skips its form while a session exists, so end this one before choosing another account.
+        if (props.signedIn !== false) {
+          unwrap(await props.client.call(endpoints.authLogout, { params: {}, query: {}, body: {} }));
+          await props.onSessionChange();
+        }
+        props.navigate(signInPath);
+      })}>Sign in with another account</Button></>}
+      <Notice {...action} /><Notice {...switchAccount} />
       <a href="/projects">Back to projects</a>
     </section>
   </main>;

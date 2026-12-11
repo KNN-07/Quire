@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { assertNever, endpoints, IdSchema } from "@quire/contracts";
-import type { Operation, Project, TemplateVersion } from "@quire/contracts";
+import type { OnboardingImportDraft, Operation, Project, TemplateVersion } from "@quire/contracts";
 import { Button, Field, Icon, Modal, formatBytes } from "../../ui";
 import { errorMessage, mutationHeaders, useResource, value } from "./api";
 import type { ProjectsPageProps } from "./api";
@@ -32,6 +32,11 @@ export type NewProjectDialogProps = {
   readonly initialTemplate?: TemplateVersion;
   readonly onboardingImport?: OnboardingImportContinuation;
 };
+
+function sameDraft(left: OnboardingImportDraft, right: OnboardingImportDraft) {
+  const canonical = (draft: OnboardingImportDraft) => JSON.stringify(Object.entries(draft).sort(([a], [b]) => a.localeCompare(b)));
+  return canonical(left) === canonical(right);
+}
 
 export function NewProjectDialog(props: NewProjectDialogProps) {
   // Normal dialogs discard unsubmitted fields; onboarding supplies its saved draft.
@@ -89,14 +94,20 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
   const grantsForMode = (grants.data ?? []).filter(item => item.provider === (mode === "github" ? "github" : "git"));
   const readyGrants = grantsForMode.filter(item => item.state === "ready");
   const remote = mode === "github" || mode === "git";
+  // Drafts may defer the toolchain choice; creation below still requires a selectable environment.
+  const importDraft = useMemo((): OnboardingImportDraft | null => !saveImportDraft || mode === "blank" || mode === "template" ? null : {
+    mode, name, workspaceId: workspace ? IdSchema.parse(workspace) : null,
+    url, branch, grantId: grant ? IdSchema.parse(grant) : null,
+    ...(mainPath.trim() ? { mainPath: mainPath.trim() } : {}), ...(engine ? { engine } : {}),
+    ...(environmentId ? { environmentId: IdSchema.parse(environmentId) } : {}),
+    ...(remote ? { preserveHistory, keepConnected } : {}),
+  }, [saveImportDraft, mode, name, workspace, url, branch, grant, mainPath, engine, environmentId, remote, preserveHistory, keepConnected]);
+  const environmentsSettling = environments.loading && !environments.data && !environments.error;
   useEffect(() => {
-    if (!saveImportDraft || importLocked || mode === "blank" || mode === "template" || !engine || !environmentId) return;
-    void saveImportDraft({ mode, name, workspaceId: workspace ? IdSchema.parse(workspace) : null,
-      url, branch, grantId: grant ? IdSchema.parse(grant) : null,
-      ...(mainPath.trim() ? { mainPath: mainPath.trim() } : {}), engine, environmentId: IdSchema.parse(environmentId),
-      ...(remote ? { preserveHistory, keepConnected } : {}),
-    }).catch(cause => setError(errorMessage(cause)));
-  }, [saveImportDraft, importLocked, mode, name, workspace, url, branch, grant, mainPath, engine, environmentId, remote, preserveHistory, keepConnected]);
+    if (!saveImportDraft || importLocked || !importDraft || environmentsSettling) return;
+    void saveImportDraft(importDraft).catch(cause => setError(errorMessage(cause)));
+  }, [saveImportDraft, importLocked, importDraft, environmentsSettling]);
+  const importDraftSaved = Boolean(importDraft && onboardingImport && sameDraft(importDraft, onboardingImport.draft));
   const projectName = name.trim() || (template && mode === "template" ? `Untitled ${template.name}` : "Untitled project");
   async function create() {
     setBusy(true);
@@ -272,7 +283,7 @@ function CreationForm({ client, navigate, onClose, onCreated, initialMode = "tem
         <Button size="small" onClick={environments.reload}>Retry environments</Button></div></div>}
       {mode === "blank" && preferences.error && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{preferences.error}</p>
         <Button size="small" onClick={preferences.reload}>Retry saved compiler</Button></div></div>}
-      {onboardingImport && <p role="status">{onboardingImport.pending ? "Saving import choices..." : importLocked ? "Import attempt saved." : "Import choices saved."}</p>}
+      {onboardingImport && <p role="status">{onboardingImport.pending ? "Saving import choices..." : importLocked ? "Import attempt saved." : importDraftSaved ? "Import choices saved." : "Import choices not saved."}</p>}
       {(error || onboardingImport?.error) && <div className="p-callout" data-tone="error" role="alert"><Icon name="warning" /><div><p>{error || onboardingImport?.error}</p></div></div>}
       {created && error && <Button onClick={() => { onCreated(created); }}>Open created project to review settings</Button>}
       {operation && <OperationStatus key={operation.id} operation={operation} client={client} navigate={navigate} />}
