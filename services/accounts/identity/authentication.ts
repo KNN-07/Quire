@@ -57,6 +57,9 @@ export function authentication(context: ModuleContext, repository: IdentityStore
 
   const port: IdentityPort = {
     withAuthorization: mcp.withAuthorization,
+    async revokeProjectGrants(projectId, tx) {
+      await tx.run("DELETE FROM sessions WHERE id IN (SELECT session_id FROM identity_mcp_grants WHERE project_id=?)", [projectId]);
+    },
     isScopedRequest: hasMcpBearer,
     assertScopedMutation: mcp.assertScopedMutation,
     async authenticate(request) {

@@ -50,7 +50,7 @@ For example, grant Read and Review to an agent that should locate unfinished sec
 
 ## Revoke or replace a grant
 
-Open **Settings → MCP credentials** and revoke the named grant. Future calls from running clients lose access. To change a grant's scope, create a replacement, run `mcp:connect` with its token, restart the MCP process, and revoke the old grant.
+Open **Settings → MCP credentials** and revoke the named grant. Future calls from running clients lose access. Deleting a project also revokes its credentials, including when an administrator later restores the project. To change a grant's scope, create a replacement, run `mcp:connect` with its token, restart the MCP process, and revoke the old grant.
 
 ## Account-wide connections
 

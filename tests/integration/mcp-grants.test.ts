@@ -137,6 +137,21 @@ test("removing a branch releases its grants from the active list and quota", asy
   await issue(fixture, owner.headers, ["read"]);
 }, 30_000);
 
+test("deleting a project revokes its grants and releases their quota", async () => {
+  await using fixture = await reviewFixture({ localOrigin: true });
+  const owner = await fixture.login();
+  const project = await fixture.create(owner.headers);
+  const projectScope = { projectId: project.id, branch: project.defaultBranch };
+  for (let index = 0; index < 20; index++) await issue(fixture, owner.headers, ["read"], projectScope);
+  const removed = await fixture.request("/api/projects/" + project.id, { method: "DELETE", headers: owner.headers,
+    body: JSON.stringify({ confirmation: project.name, expectedVersion: project.version }) });
+  expect(removed.ok).toBe(true);
+  const grants = await fixture.request(endpoints.mcpGrantsList.path, { headers: owner.headers });
+  expect(await grants.json()).toMatchObject({ data: [] });
+  expect(await fixture.runtime.db.get("SELECT session_id FROM identity_mcp_grants WHERE project_id=?", [project.id])).toBeNull();
+  await issue(fixture, owner.headers, ["read"]);
+}, 30_000);
+
 test("a scoped agent manages a folder, file, review and compile while another branch stays private", async () => {
   await using fixture = await reviewFixture({ localOrigin: true, extraModules: [
     { id: "024-k-git", lane: "K", order: 24, register: git.register, migrations: git.migrations },

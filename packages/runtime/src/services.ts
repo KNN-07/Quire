@@ -11,6 +11,7 @@ export interface IdentityPort {
   authenticate(request: Request): Promise<Principal | null>;
   require(request: Request): Promise<Principal>;
   verifyMutation(request: Request, principal: Principal): Promise<void>;
+  revokeProjectGrants?(projectId: Id, tx: Transaction): Promise<void>;
   isScopedRequest?(request: Request): boolean;
   assertScopedMutation?(request: Request, actorId: Id, scope: Scope, tx: Transaction): Promise<boolean>;
 }
