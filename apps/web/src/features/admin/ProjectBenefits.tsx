@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ProjectBenefits as Benefits, RequestOf, ResponseOf } from "@quire/contracts";
 import { Button, Field, Modal, Spinner } from "../../ui";
+import { freshSignInPath } from "../account/onboarding-return";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
 import "./project-benefits.css";
@@ -90,7 +91,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
       <Button type="submit" busy={busy}>Load grant</Button>
     </form>
     {error && <p className="admin-message" role="alert">{error}</p>}
-    {fresh && <p><a href="/sign-in?returnTo=%2Fadmin%2Fbenefits">Sign in again</a>, then load the grant before retrying.</p>}
+    {fresh && <p><a href={freshSignInPath("/admin/benefits")}>Sign in again</a>, then load the grant before retrying.</p>}
     {stale && <p role="status">This grant changed elsewhere. Reload current grant, review the new version, and enter your change again.
       <Button disabled={busy} onClick={() => void load({ kind, key })}>Reload current grant</Button></p>}
     {message && <p role="status">{message}</p>}

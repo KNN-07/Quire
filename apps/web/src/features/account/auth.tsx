@@ -39,11 +39,13 @@ export function SignIn(props: AccountPageProps) {
     if (billingReturnPath(path, location.origin)) clearBillingReturn();
     if (props.path === location.pathname + location.search + location.hash) props.navigate(finishShareSignIn(props.path, path));
   }
-  // An existing session skips the form; a sign-in completed here navigates itself.
-  const [signedInOnEntry] = useState(props.signedIn === true);
+  // An existing session skips the form unless the server asked for a fresh sign-in; a sign-in completed here navigates itself.
+  const reauth = params.get("reauth") === "1";
+  const [signedInOnEntry] = useState(props.signedIn === true && !reauth);
   useEffect(() => { if (signedInOnEntry) navigate(returnTo); }, [signedInOnEntry]);
   if (signedInOnEntry) return null;
-  return <AuthShell><div><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></div>
+  return <AuthShell><div>{reauth ? <><h1>Sign in again</h1><p className="account-muted">This action needs a recent sign-in. Confirm your account to continue.</p></>
+    : <><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></>}</div>
     <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange}
       navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery /><div className="account-divider">or with email</div>
     {availability.options && !availability.options.passwordEnabled && <p className="account-muted">Password sign-in is disabled by this server. Use an enabled identity provider.</p>}
