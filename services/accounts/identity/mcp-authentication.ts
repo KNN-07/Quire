@@ -123,7 +123,7 @@ export function mcpAuthentication(context: ModuleContext, repository: IdentitySt
   }
 
   return {
-    async verifyRequest(request: Request): Promise<void> {
+    verifyRequest: async (request: Request): Promise<void> => {
       if (hasMcpBearer(request)) await inAccountTransaction(tx => authenticate(request, tx));
     },
     async principal(request: Request): Promise<Principal> {
@@ -133,14 +133,14 @@ export function mcpAuthentication(context: ModuleContext, repository: IdentitySt
         return { user: await repository.user(userId, tx), sessionId: grant.id, csrfToken: "", operator: false };
       });
     },
-    async assertScopedMutation(request: Request, actorId: Id, scope: Scope, tx: Transaction): Promise<boolean> {
+    assertScopedMutation: async (request: Request, actorId: Id, scope: Scope, tx: Transaction): Promise<boolean> => {
       if (!hasMcpBearer(request)) return false;
       if (request.method === "GET") denied();
       const { grant, userId } = await authenticate(request, tx);
       if (userId !== actorId || !sameScope(grant.scope, scope)) denied();
       return true;
     },
-    async info(request: Request) {
+    info: async (request: Request) => {
       if (!hasMcpBearer(request)) throw new ServiceError("UNAUTHENTICATED", 401, "MCP credential required");
       return inAccountTransaction(async tx => {
         const { grant } = await authenticate(request, tx);
