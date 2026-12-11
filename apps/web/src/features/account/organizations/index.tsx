@@ -26,7 +26,7 @@ export function Organizations(props: SettingsProps) {
   }, [load, action.setError]);
   return <div className="account-stack organizations">
     <Panel title="Organizations">
-      <p>Manage the teams and institutions available to your account. Organization roles are separate from installation operator access.</p>
+      <p>Organization roles are separate from installation operator access.</p>
       <Notice {...action} />
       {!loaded && !action.error && <p role="status">Loading organizations...</p>}
       {action.error && <Button onClick={() => { void action.run(() => load()); }}>Reload organizations</Button>}

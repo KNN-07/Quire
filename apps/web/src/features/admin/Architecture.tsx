@@ -35,14 +35,15 @@ export function Architecture({ overview }: { readonly overview: Overview }) {
               className={node.role === "API" ? "admin-svg-inverse admin-svg-detail" : "admin-svg-detail"}>Reported: {node.state}</text>
           </g>)}
         </svg>
-        <figcaption>Reported adapters only. Unreported coordination, ingress, identity,
-          model endpoints and worker placement are not inferred.</figcaption>
+        {api && adapters.length > 0 && <figcaption>Lines connect the API to its configured adapters.</figcaption>}
       </figure>
       <ol className="admin-architecture-mobile">{overview.topology.map((component, index) =>
         <li key={`${component.role}-${index}`}><strong>{component.role}</strong>: {component.backend}
           <p>Reported: {component.state}</p></li>)}</ol>
     </>}
-    <h2>Reported topology</h2><div className="admin-resource"><DataView value={overview.topology} /></div>
+    {nodes.length > 0 && <details className="admin-topology-table"><summary>Topology table</summary>
+      <div className="admin-resource"><DataView value={overview.topology} /></div>
+    </details>}
     <h2>Reported capabilities</h2><div className="admin-resource"><DataView value={overview.capabilities} /></div>
   </>;
 }

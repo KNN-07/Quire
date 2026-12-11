@@ -89,6 +89,13 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
   const [dailyUses, setDailyUses] = useState(String(configuration.policy.aiDailyUses ?? 50));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const capabilitiesByStatus = new Map<string, string[]>();
+  for (const [name, capability] of Object.entries(configuration.capabilities)) {
+    const status = capability.reason ? `${capability.state}: ${capability.reason}` : capability.state;
+    const names = capabilitiesByStatus.get(status);
+    if (names) names.push(name);
+    else capabilitiesByStatus.set(status, [name]);
+  }
   async function save() {
     if (!etag) { setMessage("Refresh the configuration before saving."); return; }
     setBusy(true); setMessage("");
@@ -145,9 +152,9 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
       {message && <p role="status">{message}</p>}
     </form>
     <section className="admin-policy"><h2>Available capabilities</h2>
-      {Object.keys(configuration.capabilities).length
-        ? <dl className="admin-values">{Object.entries(configuration.capabilities).map(([name, capability]) => <div key={name}>
-          <dt>{name}</dt><dd>{capability.state}{capability.reason ? `: ${capability.reason}` : ""}</dd>
+      {capabilitiesByStatus.size
+        ? <dl className="admin-values">{Array.from(capabilitiesByStatus, ([status, names]) => <div key={status}>
+          <dt>{names.join(", ")}</dt><dd>{status}</dd>
         </div>)}</dl> : <p className="admin-muted">No provider capabilities are configured.</p>}
     </section>
   </>;

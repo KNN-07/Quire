@@ -56,7 +56,6 @@ export function Connections({ client }: Pick<AccountPageProps, "client">) {
     return () => controller.abort();
   }, [load]);
   return <div className="connection-settings"><Panel title="Git & integrations">
-    <p className="account-muted">Connect remotes, reference managers and publisher destinations, and manage credentials for the Git CLI.</p>
     {error && <Notice error={error} message="" />}
     <Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload connections</Button>
     {!availability && !error && <p role="status">Loading provider availability...</p>}
@@ -79,7 +78,7 @@ export function Connections({ client }: Pick<AccountPageProps, "client">) {
               }
             }}>Connect {label}</Button>
           </div>
-          {capability?.reason && <Requirement reason={capability.reason} summary="What does this need?" />}
+          {capability?.reason && <Requirement reason={capability.reason} summary="Setup requirements" />}
           {!capability && <p className="connection-requirements">This provider is not installed in this application.</p>}
           {form === provider && <ConnectionForm client={client} provider={form} saved={() => load()} cancel={() => setForm(null)} />}
         </li>;

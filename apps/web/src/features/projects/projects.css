@@ -100,7 +100,7 @@
 .p-check input{width:18px;height:18px;accent-color:var(--q-brand)}
 .p-upload{border:1px dashed var(--q-control-border);border-radius:var(--q-radius-panel);background:var(--q-inset);min-height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:var(--q-space-9);text-align:center}
 .p-upload input{max-width:100%;height:auto}
-.p-dialog-footer{width:100%}
+.p-dialog-footer{width:100%;justify-content:flex-end}
 .p-create-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
 .p-create-dialog>.q-modal__body{min-block-size:0;min-inline-size:0;overflow:auto}
 .p-create-dialog fieldset{min-inline-size:0}

@@ -116,7 +116,7 @@ test("real dashboard changes workspace, resets hidden selections and pages, relo
     const viewerWorkspaces = await viewerWorkspaceResponse;
     expect(editorValue(resultSchema(endpoints.projectWorkspaces.output).parse(await viewerWorkspaces.json()))).toEqual({ items: [], nextCursor: null });
     expect(await viewerPage.getByRole("combobox", { name: "Workspace", exact: true }).locator("option").allTextContents())
-      .toEqual(["All workspaces", "Personal projects (no workspace)"]);
+      .toEqual(["All workspaces", "Personal projects"]);
     const forbidden = await viewer.context.request.get(`/api/projects?workspace=${ids.team}&limit=1&cursor=${ids.project}`);
     expect(forbidden.status()).toBe(404);
     expect(resultSchema(endpoints.projectList.output).parse(await forbidden.json())).toMatchObject({ error: { code: "NOT_FOUND", message: "Workspace not found" } });

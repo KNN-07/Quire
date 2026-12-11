@@ -45,7 +45,7 @@ export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
     {error ? <Notice error={error} message="" /> : !usage ? <p role="status">Loading usage…</p> : <>
       <p>AI uses today ({usage.day} UTC): <strong>{usage.used + usage.reserved}{project?.aiDailyLimit !== null && project?.aiDailyLimit !== undefined ? ` of ${project.aiDailyLimit}` : ""}</strong></p>
       <p>{usage.used} dispatched · {usage.reserved} reserved · {usage.refunded} refunded (not counted). Resets at {usage.resetsAt} (00:00 UTC).</p>
-      {!project ? <p>Applicable AI allowance and project limits are unknown until you choose an authorized project.</p> : <>
+      {!project ? <p>Choose a project to see its limits.</p> : <>
         <p>Limits for {project.name}. Project owner: {project.ownerId}.</p>
         {project.aiUnavailable && <p>AI unavailable in this project: {project.aiUnavailable} Daily allowance unavailable.</p>}
         <p>Writable collaborators: {project.effectiveMembers} effective, {project.assignedMembers} assigned; owner benefit limit: {project.writableMembers === null ? "Unlimited" : project.writableMembers}. The owner is excluded; viewers do not consume writable capacity.</p>

@@ -72,7 +72,7 @@ try {
       await page.getByRole("dialog").waitFor({ state: "visible" });
       await Bun.write(join(evidence, `drawer-${width}-${theme}.png`), await page.screenshot());
       await page.locator("dialog .p-nav button").filter({ hasText: "Archived" }).click();
-      await waitDom(page, { text: "No projects found" });
+      await waitDom(page, { text: "No archived projects" });
       await page.getByRole("button", { name: "Project filters", exact: true }).click();
       await page.locator("dialog .p-nav button").filter({ hasText: "All projects" }).click();
       await page.getByRole("button", { name: "Latent Dynamics Note", exact: true }).waitFor({ state: "visible" });
