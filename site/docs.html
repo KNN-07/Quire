@@ -27,7 +27,6 @@
     </header>
     <main id="main">
       <section class="page-hero container">
-        <p class="eyebrow">Documentation</p>
         <h1>Run and operate Quire</h1>
         <p class="hero-description left">Start a local workspace in a few commands, then follow the runbooks for deployment, integrations, and recovery.</p>
       </section>
@@ -37,7 +36,7 @@
           <section id="quick-start">
             <h2>Quick start</h2>
             <p>You need <strong>Bun 1.4.4</strong>, <strong>Node.js</strong> <code>^20.19.0</code> or <code>&gt;=22.12.0</code>, and <strong>Git</strong>. Compiling PDFs natively also needs Linux with a TeX distribution; see <a href="#compilation">Compilation</a>.</p>
-            <div class="terminal"><div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><b>Terminal</b></div><pre tabindex="0"><code>git clone https://github.com/KNN-07/Quire.git
+            <div class="terminal"><div class="terminal-bar" aria-hidden="true"><b>Terminal</b></div><pre tabindex="0"><code>git clone https://github.com/KNN-07/Quire.git
 cd Quire
 bun install
 bun run db:migrate
@@ -76,7 +75,7 @@ bun run dev</code></pre></div>
           <section id="development">
             <h2>Development</h2>
             <p>Run the checks before you send a change. Browser and compiler suites need Chromium and the TeX toolchain, so run the ones relevant to your change.</p>
-            <div class="terminal"><div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><b>Terminal</b></div><pre tabindex="0"><code>bun run typecheck
+            <div class="terminal"><div class="terminal-bar" aria-hidden="true"><b>Terminal</b></div><pre tabindex="0"><code>bun run typecheck
 bun run lint
 bun run build
 bun run verify:matrix

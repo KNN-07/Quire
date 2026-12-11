@@ -4,7 +4,7 @@ export async function checkMarketing(page, origin) {
   // Given: a real rendered landing route.
   await page.goto(origin);
   // When: the landing surface is inspected and its navigation followed.
-  assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), "Write LaTeX together.Version it like code.");
+  assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), "Write LaTeX together");
   const deadLinks = await page.evaluate(() => [...document.querySelectorAll("a")].filter(a => a.getAttribute("href") === "#").length);
   // Then: entry actions have concrete route targets.
   assert.equal(deadLinks, 0);
@@ -20,12 +20,10 @@ export async function checkMarketing(page, origin) {
 
   // Given: the self-hosting page with deployment tabs.
   await page.goto(`${origin}/self-hosting`);
-  // When: unavailable artifact tabs are selected.
   await page.getByRole("tab", { name: "Docker Compose", exact: true }).click();
-  // Then: future artifacts are explained rather than fake commands.
-  assert.equal(await page.getByRole("tabpanel").filter({ hasText: "verified Compose" }).getAttribute("hidden"), null);
+  assert.match(await page.getByRole("tabpanel").innerText(), /docker compose --env-file/);
   await page.getByRole("tab", { name: "Kubernetes (Helm)", exact: true }).click();
-  assert.equal(await page.getByRole("tabpanel").filter({ hasText: "No published Helm" }).getAttribute("hidden"), null);
+  assert.match(await page.getByRole("tabpanel").innerText(), /helm install quire-owned/);
   await page.getByRole("tab", { name: "Native", exact: true }).click();
 
   // Given: a filled inquiry and an unavailable support service.
