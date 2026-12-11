@@ -17,3 +17,5 @@ export { WorkerLeaseSchema } from "./routes-compiler";
 export type { WorkerLease } from "./routes-compiler";
 export { AdapterActions, AiToolSchema } from "./routes-adapters";
 export type { AdapterProvider, AdapterAction, AiTool } from "./routes-adapters";
+export { McpGrantSchema, McpPermissionSchema, McpTokenSchema } from "./mcp";
+export type { McpGrant, McpPermission } from "./mcp";
