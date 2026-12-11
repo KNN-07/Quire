@@ -11,5 +11,5 @@ if (root) createRoot(root).render(<MarketingPage
   client={client}
   navigate={path => location.assign(path)}
   onSessionChange={() => Promise.resolve()}
-  signedIn={false}
+  signedIn={new URLSearchParams(location.search).get("session") === "signed-in"}
 />);
