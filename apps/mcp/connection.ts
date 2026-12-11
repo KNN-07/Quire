@@ -2,10 +2,16 @@ import { constants } from "node:fs";
 import { mkdir, open, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
+import { McpTokenSchema } from "@quire/contracts";
 import { z } from "zod";
 
-const connection = z.strictObject({ origin: z.string(), token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) });
-type Connection = z.infer<typeof connection>;
+const sessionToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/u);
+const connection = z.strictObject({ origin: z.string(), token: z.union([McpTokenSchema, sessionToken]) });
+export type Connection = z.infer<typeof connection>;
+
+export function isGrantToken(token: string): boolean {
+  return McpTokenSchema.safeParse(token).success;
+}
 
 export function connectionOrigin(value: string): string {
   const url = URL.parse(value);
@@ -36,7 +42,7 @@ export async function readConnection(): Promise<Connection> {
     try {
       const { origin, token } = connection.parse(JSON.parse(contents));
       return { origin: connectionOrigin(origin), token };
-    } catch { throw new Error("Move the invalid Quire MCP connection file aside, then run mcp:login."); }
+    } catch { throw new Error("Move the invalid Quire MCP connection file aside, then run mcp:connect or mcp:login."); }
   } finally { await file.close(); }
 }
 
