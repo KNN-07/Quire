@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { z } from "zod";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf, Worker } from "@quire/contracts";
 import { Button, EmptyState, Field, Modal, Spinner, StatusBadge } from "../../ui";
@@ -7,37 +8,54 @@ import { errorMessage } from "./api";
 import { useAdminResource } from "./useAdminResource";
 
 type Policy = ResponseOf<typeof endpoints.workerPolicyGet>;
+const WorkerVersionsSchema = z.record(z.string(), z.number().int().nonnegative());
+
+/** The list returns one concurrency version per managed worker; workers without one cannot be changed here. */
+function workerVersions(headers: Readonly<Record<string, string>> | undefined): Readonly<Record<string, number>> | null {
+  const raw = headers?.["x-worker-versions"];
+  if (raw === undefined) return null;
+  try {
+    const parsed = WorkerVersionsSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch { return null; }
+}
+
 export function Workers({ client }: { readonly client: AdminClient }) {
   const workers = useAdminResource(client, endpoints.workersList, { params: {}, query: { limit: 200 }, body: undefined });
   const policy = useAdminResource(client, endpoints.workerPolicyGet, { params: {}, query: {}, body: undefined });
   const [adding, setAdding] = useState(false);
-  const [selected, setSelected] = useState<{ readonly worker: Worker; readonly action: "drain" | "remove" } | null>(null);
+  const [selected, setSelected] = useState<{
+    readonly worker: Worker; readonly action: "drain" | "remove"; readonly version: number;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+  function choose(next: NonNullable<typeof selected>) { setActionError(""); setSelected(next); }
   async function confirmAction() {
-    const version = workers.resource?.version;
-    if (!selected || version === undefined || version === null) return;
-    setBusy(true); setMessage("");
+    if (!selected) return;
+    const { version } = selected;
+    setBusy(true); setActionError(""); setMessage("");
     try {
       if (selected.action === "drain") {
         const result = await client.call(endpoints.workerDrain, {
           params: { id: selected.worker.id }, query: {}, body: { expectedVersion: version },
           headers: { "idempotency-key": crypto.randomUUID() },
         });
-        if ("error" in result) { setMessage(result.error.message); return; }
+        if ("error" in result) { setActionError(result.error.message); return; }
         setMessage(`Drain request: ${result.data.status}.`);
       } else {
         const result = await client.call(endpoints.workerDelete, {
           params: { id: selected.worker.id }, query: {}, body: { expectedVersion: version },
         });
-        if ("error" in result) { setMessage(result.error.message); return; }
+        if ("error" in result) { setActionError(result.error.message); return; }
         setMessage("Worker removed.");
       }
       setSelected(null); workers.refresh();
-    } catch (failure) { setMessage(errorMessage(failure)); }
+    } catch (failure) { setActionError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
   const pools = policy.resource?.data.pools ?? [];
+  const versions = workerVersions(workers.resource?.headers);
   return <section aria-labelledby="admin-workers-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-workers-title">Compile workers</h1>
       <Button onClick={workers.refresh}>Refresh</Button>
@@ -47,19 +65,21 @@ export function Workers({ client }: { readonly client: AdminClient }) {
     {workers.error ? <p role="alert">{workers.error}</p> : workers.loading ? <Spinner label="Loading workers" />
       : workers.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
         <thead><tr><th>Worker</th><th>Pool</th><th>Status</th><th>Builds today</th><th>Last heartbeat</th><th>Actions</th></tr></thead>
-        <tbody>{workers.resource.data.items.map(worker => <tr key={worker.id}>
+        <tbody>{workers.resource.data.items.map(worker => { const version = versions?.[worker.id]; return <tr key={worker.id}>
           <td data-label="Worker"><code title={worker.id}>{worker.id.slice(0, 8)}</code></td>
           <td data-label="Pool">{pools.find(pool => pool.id === worker.poolId)?.name ?? "Unknown pool"}</td>
           <td data-label="Status"><StatusBadge state={worker.state} /></td><td data-label="Builds today">{worker.buildsToday}</td>
           <td data-label="Last heartbeat"><time dateTime={worker.lastHeartbeat}>{new Date(worker.lastHeartbeat).toLocaleTimeString()}</time></td>
-          <td data-label="Actions"><div className="admin-row">
-            <Button size="small" disabled={worker.state === "offline" || worker.state === "draining" || workers.resource?.version === null}
-              onClick={() => setSelected({ worker, action: "drain" })}>Drain</Button>
-            <Button size="small" variant="danger" disabled={worker.state === "busy" || workers.resource?.version === null}
-              onClick={() => setSelected({ worker, action: "remove" })}>Remove</Button></div></td>
-        </tr>)}</tbody>
+          <td data-label="Actions">{version === undefined
+            ? <span className="admin-muted">{versions ? "Not managed by Quire" : "Unavailable"}</span>
+            : <div className="admin-row">
+              <Button size="small" disabled={worker.state === "offline" || worker.state === "draining"}
+                onClick={() => choose({ worker, action: "drain", version })}>Drain</Button>
+              <Button size="small" variant="danger" disabled={worker.state === "busy"}
+                onClick={() => choose({ worker, action: "remove", version })}>Remove</Button></div>}</td>
+        </tr>; })}</tbody>
       </table></div> : <EmptyState icon="cpu" title="No compile workers" description="Add a worker to an available pool to run isolated document builds." />}
-    {workers.resource?.version === null && <p role="alert" className="admin-message">The server did not return worker concurrency metadata. Refresh before changing workers.</p>}
+    {workers.resource && workers.resource.data.items.length > 0 && versions === null && <p role="alert" className="admin-message">The server did not return worker versions. Refresh before changing workers.</p>}
     {policy.error ? <p role="alert">{policy.error}</p> : policy.resource
       ? <WorkerPolicy key={policy.resource.data.version} policy={policy.resource.data} client={client} onSaved={policy.refresh} />
       : <Spinner label="Loading worker policy" />}
@@ -71,7 +91,7 @@ export function Workers({ client }: { readonly client: AdminClient }) {
         <Button variant={selected?.action === "remove" ? "danger" : "primary"} busy={busy} onClick={() => void confirmAction()}>Confirm</Button></>}>
       <p>{selected?.action === "remove" ? "Remove this worker from the pool?" : "Finish the current job and stop assigning new builds to this worker?"}</p>
       {selected && <p><code>{selected.worker.id}</code></p>}
-      {message && <p role="alert">{message}</p>}
+      {actionError && <p role="alert">{actionError}</p>}
     </Modal>
   </section>;
 }
