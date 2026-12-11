@@ -2,7 +2,7 @@ import { endpoints } from "@quire/contracts";
 import type { Operation } from "@quire/contracts";
 import { editorValue } from "../shared";
 import type { EditorClient, EditorWorkspace } from "../shared";
-import type { CompareTarget, GitConflict, GitResolution, GitStatus } from "./types";
+import type { CompareTarget, GitConflict, GitRemote, GitRemoteAction, GitResolution, GitStatus } from "./types";
 
 type Context = {
   readonly client: EditorClient;
@@ -178,16 +178,18 @@ export async function createGitToken(input: {
 
 export async function runRemoteAction(input: {
   readonly context: Context;
-  readonly id: string;
-  readonly action: "pull" | "fetch" | "push";
-  readonly version: number;
+  readonly remote: GitRemote;
+  readonly action: GitRemoteAction;
 }): Promise<Operation> {
+  const { remote } = input;
+  if (remote.kind !== "ready") throw new TypeError("Remote is not ready for actions");
   return editorValue(await input.context.client.call(endpoints.connectionAction, {
-    params: { id: input.id }, query: {},
+    params: { id: remote.connection.id }, query: {},
     body: {
       action: input.action, projectId: input.context.workspace.scope.projectId,
-      parameters: { branch: input.context.workspace.scope.branch },
-      expectedVersion: input.version,
+      parameters: { branch: remote.binding.branch, expectedBindingVersion: remote.binding.version },
+      expectedCursor: remote.cursors[input.action] ?? null,
+      expectedVersion: remote.grantVersion,
     }, headers: key(),
   }));
 }

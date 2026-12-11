@@ -2,12 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, Icon, IconButton, Modal, RelativeTime, Spinner } from "../../../ui";
 import { ConflictPanel } from "./ConflictPanel";
 import { DiffView } from "./DiffView";
-import { cloneUrl, shortOid } from "./types";
+import { cloneUrl, remoteActions, shortOid } from "./types";
 import type { CompareTarget, DiffLayout, GitPanelProps } from "./types";
 import { useGitWorkspace } from "./useGitWorkspace";
 import "./git.css";
 
 type MobilePanel = "changes" | "diff" | "history";
+
+function providerName(provider: "github" | "gitlab" | "git"): string {
+  return provider === "github" ? "GitHub" : provider === "gitlab" ? "GitLab" : "Git";
+}
 
 function expiresAt(): string {
   const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
@@ -34,9 +38,11 @@ export function GitPanel(props: GitPanelProps) {
   const hunks = useMemo(() => status?.hunks.filter(hunk => hunk.path === changedPath) ?? [],
     [changedPath, status?.hunks]);
   const mergeBranches = git.branches.filter(branch => !branch.current);
-  const gitConnections = git.connections.filter(connection =>
-    ["git", "github", "gitlab"].includes(connection.provider));
-  const remoteAvailability = git.availability["github"] ?? git.availability["gitlab"] ?? git.availability["git"];
+  const remote = git.remote;
+  const remoteAvailability = remote.kind === "ready" || remote.kind === "disconnected" || remote.kind === "foreign"
+    ? git.availability[remote.binding.provider]
+    : git.availability["github"] ?? git.availability["gitlab"] ?? git.availability["git"];
+  const remoteBranchMatches = remote.kind === "ready" && remote.binding.branch === props.workspace.scope.branch;
   useEffect(() => {
     if (git.conflict) setMobilePanel("diff");
   }, [git.conflict]);
@@ -50,7 +56,7 @@ export function GitPanel(props: GitPanelProps) {
     };
   }, []);
 
-  if (git.loading) return <div className="git-loading"><Spinner label="Loading Git workspace" /> Loading Git workspace…</div>;
+  if (git.loading && !status) return <div className="git-loading"><Spinner label="Loading Git workspace" /> Loading Git workspace…</div>;
   if (!status) return <div className="git-empty"><h2>Git workspace unavailable</h2>
     <p role="alert">{git.error || "The named branch could not be loaded."}</p>
     <Button onClick={() => { void git.reload(); }}>Retry</Button></div>;
@@ -114,22 +120,31 @@ export function GitPanel(props: GitPanelProps) {
       </form>
       <section className="git-section">
         <h2>Remote</h2>
-        {gitConnections.length === 0 ? <>
-          <p className="git-muted" title={remoteAvailability?.reason ?? undefined}>No remote. <a href="/settings/git">Connect one</a></p>
-        </>
-          : gitConnections.map(connection => <div className="git-remote" key={connection.id}>
-            <span><strong>{connection.label}</strong><small>{connection.provider} · {connection.state}</small></span>
-            {connection.state === "ready" && <span>
-              <Button size="small" disabled={!writable || git.busy}
-                onClick={() => { void git.remoteAction({ id: connection.id,
-                  action: connection.provider === "git" ? "fetch" : "pull", version: connection.version }); }}>
-                {connection.provider === "git" ? "Fetch" : "Pull"}</Button>
-              <Button size="small" disabled={!writable || git.busy}
-                onClick={() => { void git.remoteAction({
-                  id: connection.id, action: "push", version: connection.version,
-                }); }}>Push</Button>
-            </span>}
-          </div>)}
+        {remote.kind === "unavailable" && <p className="git-muted" role="status">Remote link could not be loaded: {remote.reason}</p>}
+        {remote.kind === "unlinked" && <p className="git-muted" title={remoteAvailability?.reason ?? undefined}>
+          This project is not linked to a remote repository. Projects imported or cloned from Git keep their remote here. <a href="/settings/git">Manage Git connections</a>
+        </p>}
+        {remote.kind === "foreign" && <p className="git-muted">
+          Linked to a {providerName(remote.binding.provider)} repository through another member's connection. Only that member can pull or push.
+        </p>}
+        {remote.kind === "disconnected" && <p className="git-muted">
+          Linked to a {providerName(remote.binding.provider)} repository, but its connection {remote.connection
+            ? <>is {remote.connection.state}</> : <>was removed</>}. <a href="/settings/git">Reconnect in Git settings</a>
+        </p>}
+        {remote.kind === "ready" && <div className="git-remote">
+          <span><strong>{remote.connection.label}</strong>
+            <small>{providerName(remote.binding.provider)} · tracks {remote.binding.branch}</small></span>
+          <span>
+            {remoteActions(remote.binding.provider).map(action => <Button key={action} size="small"
+              disabled={!writable || git.busy || !remoteBranchMatches || remoteAvailability?.enabled === false}
+              title={remoteBranchMatches ? remoteAvailability?.reason ?? undefined : `Switch to ${remote.binding.branch} to ${action}`}
+              onClick={() => { void git.remoteAction(action); }}>
+              {action === "push" ? "Push" : action === "fetch" ? "Fetch" : "Pull"}</Button>)}
+          </span>
+        </div>}
+        {remote.kind === "ready" && !remoteBranchMatches && <p className="git-muted">
+          The remote tracks {remote.binding.branch}. Switch to that branch to {remote.binding.provider === "git" ? "fetch" : "pull"} or push.
+        </p>}
       </section>
       <section className="git-clone">
         <h2>Clone with Git</h2>
@@ -165,8 +180,10 @@ export function GitPanel(props: GitPanelProps) {
         <Button disabled={!writable || !mergeFrom || git.busy} onClick={() => { void git.merge(mergeFrom); }}>Merge into {status.branch}</Button>
       </section>
     </aside>
-    {(git.error || git.message) && <div className={`git-notice ${git.error ? "is-error" : ""}`}
-      role={git.error ? "alert" : "status"}>{git.error || git.message}</div>}
+    {(git.error || git.message) && <div className="git-notices">
+      {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
+      {git.message && <div className="git-notice" role="status">{git.message}</div>}
+    </div>}
     <Modal open={branchDialog} onClose={() => setBranchDialog(false)} title="Create branch"
       footer={<Button onClick={() => setBranchDialog(false)}>Cancel</Button>}>
       <form id="git-branch-form" className="git-dialog-form" onSubmit={event => {
