@@ -7,6 +7,7 @@ import { fail } from "./store";
 import { deleteFile, emptyFile, moveFile, mutateFiles, uploadFiles, fileActor } from "./files";
 import { searchProject } from "./search";
 import { registerLinkRoutes } from "./links";
+import { registerFileEdit } from "./file-edit";
 
 export function registerFileRoutes(context: ModuleContext, service: CoreProjects): void {
   const { register } = context.routes;
@@ -80,4 +81,5 @@ export function registerFileRoutes(context: ModuleContext, service: CoreProjects
     return searchProject(service, scope, input.query);
   });
   registerLinkRoutes(context, service);
+  registerFileEdit(context, service);
 }

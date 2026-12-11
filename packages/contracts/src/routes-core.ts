@@ -57,6 +57,9 @@ export const coreEndpoints = {
   fileCreate: r("POST", "/api/projects/:p/files", { params: p, query: none, body: z.strictObject({ scope, path, kind: z.enum(["file", "folder"]), text: z.string().optional(), ...version }), output: FileEntrySchema, ...key }),
   fileContent: r("GET", "/api/projects/:p/files/:f/content", { params: pf, query: branch, body: noBody, output: BytesSchema, transport: "bytes" }),
   fileDocument: r("GET", "/api/projects/:p/files/:f/document", { params: pf, query: branch, body: noBody, output: TextDocumentSchema }),
+  fileEdit: r("POST", "/api/projects/:p/files/:f/edits", { params: pf, query: none, body: z.strictObject({
+    scope, expectedRevision: CountSchema, expectedEpoch: CountSchema, start: CountSchema, end: CountSchema, text: z.string(),
+  }), output: FileEntrySchema, ...key }),
   filePatch: r("PATCH", "/api/projects/:p/files/:f", { params: pf, query: none, body: z.strictObject({ scope, path, ...version }), output: FileEntrySchema }),
   fileDelete: r("DELETE", "/api/projects/:p/files/:f", { params: pf, query: none, body: scoped, output: ok }),
   filesUpload: r("POST", "/api/projects/:p/uploads", { params: p, query: none, body: FilesUploadSchema, output: z.array(FileEntrySchema), transport: "multipart", ...key }),
