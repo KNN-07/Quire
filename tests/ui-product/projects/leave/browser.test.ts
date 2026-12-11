@@ -47,11 +47,11 @@ test("a freshly invited reviewer leaves from Project actions and loses access af
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "No projects yet", exact: true }).waitFor();
-    const listAfter = await reviewer.context.request.get(endpoints.projectList.path);
+    const listAfter = await reviewer.context.request.get(new URL(endpoints.projectList.path, app.apiUrl).href);
     const reloaded = editorValue(resultSchema(endpoints.projectList.output).parse(await listAfter.json()));
     expect(reloaded.items.map(item => item.id)).not.toContain(ids.project);
     expect(await page.getByRole("button", { name: `Project actions for ${project.name}`, exact: true }).count()).toBe(0);
-    expect((await reviewer.context.request.get(`/api/projects/${ids.project}?branch=main`)).status()).toBe(404);
+    expect((await reviewer.context.request.get(new URL(`/api/projects/${ids.project}?branch=main`, app.apiUrl).href)).status()).toBe(404);
     expect(await app.application.runtime.db.get("SELECT id FROM project_members WHERE project_id=? AND user_id=?",
       [ids.project, ids.outsider])).toBeNull();
   }
