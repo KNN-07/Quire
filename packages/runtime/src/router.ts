@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
 import { endpointRegistry, endpoints, IdSchema, resultSchema } from "@quire/contracts";
 import type { Endpoint, Id, Lane, MutationAdmission } from "@quire/contracts";
@@ -13,12 +12,9 @@ type Handler<I extends z.ZodType, O extends z.ZodType> = (
 type Registered = {
   readonly endpoint: Endpoint; readonly invoke: (context: RequestContext, params: Readonly<Record<string, string>>) => Promise<Response>;
 };
-type ValidatedRoute = { readonly endpoint: Endpoint; readonly input: unknown };
-const routeScope = new AsyncLocalStorage<(ValidatedRoute & { readonly request: Request; active: boolean }) | null>();
-export function validatedRoute(request: Request): ValidatedRoute | undefined {
-  const scope = routeScope.getStore();
-  return scope?.active && scope.request === request ? scope : undefined;
-}
+export type AuthorizeRequest = <T>(request: Request, endpoint: Endpoint, input: unknown,
+  handle: () => T | Promise<T>) => T | Promise<T>;
+
 function matchPath(pattern: string, pathname: string): Readonly<Record<string, string>> | null {
   const names: string[] = [];
   const expression = pattern.split("/").map((part) => {
@@ -63,7 +59,7 @@ export class RouteRegistry {
   private readonly handlers = new Map<Endpoint, Registered>();
   private readonly routes: readonly Endpoint[];
   constructor(routes: readonly Endpoint[] = endpointRegistry, private readonly admission?: MutationAdmission,
-    private readonly verifyRequest?: (request: Request) => Promise<void>) {
+    private readonly withAuthorization?: AuthorizeRequest) {
     this.routes = [...routes].sort((a, b) => routePriority(b) - routePriority(a));
   }
   forLane(lane: Lane) {
@@ -82,18 +78,7 @@ export class RouteRegistry {
             params, query: Object.fromEntries(new URL(request.url).searchParams),
             body: await readBody(request), headers: Object.fromEntries(request.headers),
           });
-          const invoke = async () => {
-            await this.verifyRequest?.(request);
-            return handler(input, context);
-          };
-          let result: z.input<O>;
-          if (route.transport === "json") {
-            const scope = { endpoint: route, input, request, active: true };
-            try { result = await routeScope.run(scope, invoke); }
-            finally { scope.active = false; }
-          } else {
-            result = await routeScope.run(null, invoke);
-          }
+          const result = await this.invoke(request, route, input, () => handler(input, context));
           const output = route.output.safeParse(result);
           if (!output.success) throw new ServiceError("INVALID_RESPONSE", 500, "Service returned an invalid response");
           if (output.data instanceof Uint8Array) {
@@ -110,12 +95,14 @@ export class RouteRegistry {
       },
       registerTransport: (route: Endpoint, handler: (context: RequestContext) => Promise<Response> | Response): void => {
         this.assertRegistration(route, lane);
-        this.handlers.set(route, { endpoint: route, invoke: (context) => routeScope.run(null, async () => {
-          await this.verifyRequest?.(context.request);
-          return handler(context);
-        }) });
+        this.handlers.set(route, { endpoint: route, invoke: async context =>
+          this.invoke(context.request, route, undefined, () => handler(context)) });
       },
     };
+  }
+  private invoke<T>(request: Request, endpoint: Endpoint, input: unknown, handle: () => T | Promise<T>) {
+    return this.withAuthorization && request.headers.has("authorization")
+      ? this.withAuthorization(request, endpoint, input, handle) : handle();
   }
   private assertRegistration(route: Endpoint, lane: Lane): void {
     if (route.lane !== lane || !this.routes.includes(route)) {

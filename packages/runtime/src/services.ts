@@ -1,12 +1,13 @@
 import type { ProjectPort, CompilePort, AiProvider, ExternalAdapter, Id, User, Policy, Scope, Transaction } from "@quire/contracts";
 import type { Server, WebSocketHandler } from "bun";
+import type { AuthorizeRequest } from "./router";
 import { ServiceError } from "./errors";
 
 export type Principal = {
   readonly user: User; readonly sessionId: Id; readonly csrfToken: string; readonly operator: boolean;
 };
 export interface IdentityPort {
-  verifyRequest?(request: Request): Promise<void>;
+  readonly withAuthorization?: AuthorizeRequest;
   authenticate(request: Request): Promise<Principal | null>;
   require(request: Request): Promise<Principal>;
   verifyMutation(request: Request, principal: Principal): Promise<void>;

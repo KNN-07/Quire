@@ -136,8 +136,9 @@ async function registerRuntime(config: RuntimeConfig, options: RuntimeOptions, a
         new StorageError("BACKUP_QUIESCENCE_REQUIRED", "The adapter factory did not supply all-writer admission")),
     };
     const services = new ServiceRegistry();
-    const routes = new RouteRegistry(undefined, admission, async request => {
-      if (services.has("identity")) await services.get("identity").verifyRequest?.(request);
+    const routes = new RouteRegistry(undefined, admission, (request, endpoint, input, handle) => {
+      const authorize = services.has("identity") && services.get("identity").withAuthorization;
+      return authorize ? authorize(request, endpoint, input, handle) : handle();
     });
     const runtime: Runtime = { ...adapters, close, admission, config, secretKey, clock, services, routes };
     for (const module of modules) {

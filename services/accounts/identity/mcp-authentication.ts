@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { BranchSchema, endpoints, IdParamsSchema, IdSchema, McpGrantSchema, McpTokenSchema, ScopeSchema } from "@quire/contracts";
 import type { Endpoint, Id, McpPermission, Scope } from "@quire/contracts";
-import { ServiceError, validatedRoute } from "@quire/runtime";
-import type { ModuleContext, Principal, Transaction } from "@quire/runtime";
+import { ServiceError } from "@quire/runtime";
+import type { AuthorizeRequest, ModuleContext, Principal, Transaction } from "@quire/runtime";
 import { AccessStore } from "../../core/base/access";
 import { requireOrigin } from "./origin";
 import { hash } from "./store";
@@ -87,10 +87,11 @@ async function assertRouteScope(rule: RoutePermission, input: unknown, scope: Sc
 }
 
 export function mcpAuthentication(context: ModuleContext, repository: IdentityStore) {
+  const requests = new WeakMap<Request, { rule: RoutePermission; input: unknown }>();
   async function authenticate(request: Request, tx: Transaction) {
-    const route = validatedRoute(request);
-    const rule = route && routes.get(route.endpoint);
-    if (!route || !rule) denied();
+    const route = requests.get(request);
+    if (!route) denied();
+    const { rule, input } = route;
 
     if (request.headers.has("cookie") || request.headers.has("x-project-token") ||
         new URL(request.url).searchParams.has("share")) {
@@ -108,7 +109,7 @@ export function mcpAuthentication(context: ModuleContext, repository: IdentitySt
     const result = readMcpGrant(value);
     const { grant, userId } = result;
     if (!grant.permissions.includes(rule.permission)) denied();
-    await assertRouteScope(rule, route.input, grant.scope, tx);
+    await assertRouteScope(rule, input, grant.scope, tx);
     if (!await tx.get(`SELECT 1 FROM identity_mcp_grants g JOIN branch_workspaces b
       ON b.id=g.branch_id AND b.project_id=g.project_id AND b.branch=g.branch WHERE g.session_id=?`, [grant.id])) denied();
     await new AccessStore({ ...context, db: tx }).authorize(userId, grant.scope, permissionActions[rule.permission]);
@@ -122,10 +123,18 @@ export function mcpAuthentication(context: ModuleContext, repository: IdentitySt
     });
   }
 
+  const withAuthorization: AuthorizeRequest = async (request, endpoint, input, handle) => {
+    if (!hasMcpBearer(request)) return handle();
+    const rule = routes.get(endpoint);
+    if (!rule || endpoint.transport !== "json" || input === undefined || requests.has(request)) denied();
+    requests.set(request, { rule, input });
+    try {
+      await inAccountTransaction(tx => authenticate(request, tx));
+      return await handle();
+    } finally { requests.delete(request); }
+  };
   return {
-    verifyRequest: async (request: Request): Promise<void> => {
-      if (hasMcpBearer(request)) await inAccountTransaction(tx => authenticate(request, tx));
-    },
+    withAuthorization,
     async principal(request: Request): Promise<Principal> {
       return inAccountTransaction(async tx => {
         const { grant, userId } = await authenticate(request, tx);
