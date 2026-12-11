@@ -79,7 +79,9 @@ test("operator drains and removes managed workers with each row's own version", 
     await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
     expect((await remove).status()).toBe(200);
     await page.getByRole("status").filter({ hasText: "Worker removed." }).waitFor();
+    await row(unmanaged).getByText("Not managed by Quire", { exact: true }).waitFor();
     await row(exited).waitFor({ state: "detached" });
+    await row(running).waitFor();
     expect(await db.get("SELECT desired,version FROM o_worker_processes WHERE id=?", [exited])).toEqual({ desired: "deleted", version: 8 });
     expect(await page.locator("tbody tr").count()).toBe(2);
     await page.close();
