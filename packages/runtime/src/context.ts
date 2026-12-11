@@ -135,9 +135,12 @@ async function registerRuntime(config: RuntimeConfig, options: RuntimeOptions, a
       exclusive: <T>(_work: () => Promise<T>): Promise<T> => Promise.reject(
         new StorageError("BACKUP_QUIESCENCE_REQUIRED", "The adapter factory did not supply all-writer admission")),
     };
-    const runtime: Runtime = {
-      ...adapters, close, admission, config, secretKey, clock, services: new ServiceRegistry(), routes: new RouteRegistry(undefined, admission),
-    };
+    const services = new ServiceRegistry();
+    const routes = new RouteRegistry(undefined, admission, (request, endpoint, input, handle) => {
+      const authorize = services.has("identity") && services.get("identity").withAuthorization;
+      return authorize ? authorize(request, endpoint, input, handle) : handle();
+    });
+    const runtime: Runtime = { ...adapters, close, admission, config, secretKey, clock, services, routes };
     for (const module of modules) {
       const context = { ...runtime, routes: runtime.routes.forLane(module.lane) };
       registered.push({ module, context });

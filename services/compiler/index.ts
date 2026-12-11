@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { endpoints, EnvironmentSchema, resourceVersionTag, IdSchema, assertNever } from "@quire/contracts";
-import type { Id, Artifact } from "@quire/contracts";
+import type { Id, Artifact, CompileJob } from "@quire/contracts";
 import { ServiceError } from "@quire/runtime";
 import type { ModuleContext } from "@quire/runtime";
 import { CompilerService } from "./service";
@@ -110,9 +110,13 @@ export async function register(context: ModuleContext): Promise<void> {
     request.responseHeaders.set("cache-control", "private, no-store");
     return listEnvironmentAdmissions(context);
   });
+  const jobResponse = (request: Request, job: CompileJob): CompileJob =>
+    context.services.get("identity").isScopedRequest?.(request)
+      ? { ...job, artifacts: job.artifacts.filter(artifact => artifact.kind !== "diff") } : job;
   context.routes.register(endpoints.compileCreate, async (input, request) => {
     if (input.params.p !== input.body.scope.projectId) throw new ServiceError("SCOPE_MISMATCH", 400, "Project scope mismatch");
-    return service.enqueue(await actor(request.request), input.body, z.string().min(1).parse(input.headers["idempotency-key"]));
+    return jobResponse(request.request, await service.enqueue(await actor(request.request), input.body,
+      z.string().min(1).parse(input.headers["idempotency-key"]), request.request));
   });
   context.routes.register(endpoints.compilePreview, async (input, request) => {
     request.responseHeaders.set("cache-control", "private, no-store");
@@ -141,11 +145,11 @@ export async function register(context: ModuleContext): Promise<void> {
       request.responseHeaders.set("x-preview-stale", String(job.status !== "succeeded" ||
         latest.jobId !== job.id || (current !== null && current.revision > job.snapshot.revision)));
     }
-    return job;
+    return jobResponse(request.request, job);
   });
   context.routes.register(endpoints.compileCancel, async (input, request) => {
     const user = await actor(request.request);
-    await service.cancel(user, input.params.id, input.body.expectedVersion);
+    await service.cancel(user, input.params.id, input.body.expectedVersion, request.request);
     return { ok: true as const, version: (await service.store.raw(input.params.id)).version };
   });
   context.routes.register(endpoints.compileLog, async (input, request) => {

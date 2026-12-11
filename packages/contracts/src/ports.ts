@@ -5,7 +5,7 @@ import type { CompileRequest, CompileJob, Publication, Operation } from "./work"
 export interface ProjectPort {
   authorize(actorId: Id, scope: Scope, action: string): Promise<void>;
   authorizeRequest(request: Request, scope: Scope, action: string): Promise<Id | null>;
-  snapshot(actorId: Id, scope: Scope, expectedRevision: number): Promise<Snapshot>;
+  snapshot(actorId: Id, scope: Scope, expectedRevision: number, sourceRequest?: Request): Promise<Snapshot>;
   readSnapshot(snapshotId: Id): Promise<{ readonly files: readonly FileEntry[]; readonly tree: GitOid }>;
   applyEdits(actorId: Id, scope: Scope, edits: readonly ProposedEdit[],
     key: string): Promise<{ readonly revision: number; readonly conflicts: readonly Id[] }>;

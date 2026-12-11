@@ -61,12 +61,12 @@ export class SourceService extends AccessStore implements ProjectPort {
     const files = (await this.context.db.all("SELECT file_id AS id,* FROM snapshot_files WHERE snapshot_id=? ORDER BY path", [snapshotId])).map(fileFromRow);
     return { files, tree: snapshot.tree };
   }
-  async snapshot(actorId: Id, scope: Scope, expectedRevision: number): Promise<Snapshot> {
+  async snapshot(actorId: Id, scope: Scope, expectedRevision: number, sourceRequest?: Request): Promise<Snapshot> {
     return this.serialized(scope, async (lease) => {
       await this.authorize(actorId, scope, "snapshot");
       return this.commitSource({
         actorId, scope, lease, expectedRevision, inputs: (await this.listFiles(scope)).map((file) => ({ file })),
-        reason: "checkpoint", advance: false
+        reason: "checkpoint", advance: false, ...(sourceRequest ? { sourceRequest } : {})
       });
     });
   }
@@ -171,6 +171,9 @@ export class SourceService extends AccessStore implements ProjectPort {
           [branch.id, project.id, input.scope.branch, project.createdAt, project.updatedAt]);
         await tx.run("INSERT INTO repositories(project_id,relative_path,created_at) VALUES(?,?,?)",
           [project.id, `git/${project.id}.git`, project.createdAt]);
+      }
+      if (input.sourceRequest) {
+        await this.context.services.get("identity").assertScopedMutation?.(input.sourceRequest, input.actorId, input.scope, tx);
       }
       await validateSource({ ...this.context, db: tx }, intent, input.lease);
       if (await tx.get(`SELECT s.id FROM base_source_intents s JOIN git_intents g ON g.id=s.id

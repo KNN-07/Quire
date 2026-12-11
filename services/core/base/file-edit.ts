@@ -38,7 +38,7 @@ export function registerFileEdit(context: ModuleContext, service: CoreProjects):
         const files = await service.listFiles(scope);
         if (request.request.signal.aborted) fail("REQUEST_CANCELLED", 499, "Edit cancelled before publication");
         await service.commitSource({
-          actorId, scope, lease, expectedRevision: branch.revision,
+          actorId, scope, lease, sourceRequest: request.request, expectedRevision: branch.revision,
           inputs: files.map(entry => entry.id === fileId ? { file: entry, document } : { file: entry }),
           ...(http ? { http: { ...http, result: { kind: "file", id: fileId } } } : {}),
         }, request.request.signal);

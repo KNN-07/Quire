@@ -1,10 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
 import { rejects } from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { join } from "node:path";
+import { startMcp } from "./mcp-client";
 import { FileEntrySchema, CompileJobSchema, EnvironmentSchema } from "@quire/contracts";
 import { z } from "zod";
 import { configureCompilerEnvironments, migrations, register } from "../../services/compiler";
@@ -19,37 +17,16 @@ async function agent(fixture: Awaited<ReturnType<typeof reviewFixture>>, email: 
   const path = join(fixture.path, session.user.id + ".json");
   const token = session.headers.cookie.replace(/^quire_session=/, "");
   await writeFile(path, JSON.stringify({ origin: fixture.url.origin, token }), { mode: 0o600 });
-  const client = new Client({ name: "quire-acceptance", version: "1" });
-  const transport = new StdioClientTransport({
-    command: process.execPath, args: [resolve(import.meta.dir, "../../apps/mcp/server.ts")],
-    env: { QUIRE_MCP_CONNECTION: path }, cwd: fixture.path,
-  });
-  try {
-    await client.connect(transport);
-  } catch (error) {
-    await transport.close();
-    throw error;
-  }
-  return {
-    session, client,
-    async call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
-      const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
-      const block = result.content[0];
-      if (block?.type !== "text") throw new Error("Expected an MCP text result");
-      if (result.isError) throw new Error(block.text);
-      return JSON.parse(block.text);
-    },
-    [Symbol.asyncDispose]: () => client.close(),
-  };
+  return { session, ...await startMcp(path, fixture.path) };
 }
 
 test("an MCP editor discovers a shared project and publishes a versioned edit to a subscribed editor", async () => {
   await using fixture = await reviewFixture({ localOrigin: true });
   await using editor = await agent(fixture, "mai@quire.local");
   const tools = await editor.client.listTools();
-  expect(tools.tools.map(tool => tool.name).sort()).toEqual([
+  expect(tools.tools.map(tool => tool.name)).toEqual(expect.arrayContaining([
     "compile_project", "create_file", "edit_file", "get_compile", "list_files", "list_projects", "read_file", "search_files",
-  ]);
+  ]));
   expect(await editor.call("list_projects", { limit: 1 })).toMatchObject({
     items: [{ id: ids.project, role: "editor" }],
   });

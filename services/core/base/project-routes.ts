@@ -189,6 +189,7 @@ export function registerProjectRoutes(context: ModuleContext, service: CoreProje
       compare((await boundService.getProject(project.id)).version, input.body.expectedVersion);
       if ((await boundService.role(actorId, project.id)) !== "owner") fail("FORBIDDEN", 403, "Ownership changed");
       (await tx.run("UPDATE projects SET deleted_at=?,version=version+1 WHERE id=?", [boundContext.clock.now(), project.id]));
+      await context.services.get("identity").revokeProjectGrants?.(project.id, tx);
       (await tx.run("UPDATE share_tokens SET revoked_at=? WHERE project_id=?", [boundContext.clock.now(), project.id]));
       await boundContext.events.record(tx, { topic: "access.changed", aggregateId: project.id, payload: { resourceId: project.id, version: project.version + 1 } });
 

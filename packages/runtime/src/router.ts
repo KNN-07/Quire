@@ -12,6 +12,9 @@ type Handler<I extends z.ZodType, O extends z.ZodType> = (
 type Registered = {
   readonly endpoint: Endpoint; readonly invoke: (context: RequestContext, params: Readonly<Record<string, string>>) => Promise<Response>;
 };
+export type AuthorizeRequest = <T>(request: Request, endpoint: Endpoint, input: unknown,
+  handle: () => T | Promise<T>) => T | Promise<T>;
+
 function matchPath(pattern: string, pathname: string): Readonly<Record<string, string>> | null {
   const names: string[] = [];
   const expression = pattern.split("/").map((part) => {
@@ -55,7 +58,8 @@ async function readBody(request: Request): Promise<unknown> {
 export class RouteRegistry {
   private readonly handlers = new Map<Endpoint, Registered>();
   private readonly routes: readonly Endpoint[];
-  constructor(routes: readonly Endpoint[] = endpointRegistry, private readonly admission?: MutationAdmission) {
+  constructor(routes: readonly Endpoint[] = endpointRegistry, private readonly admission?: MutationAdmission,
+    private readonly withAuthorization?: AuthorizeRequest) {
     this.routes = [...routes].sort((a, b) => routePriority(b) - routePriority(a));
   }
   forLane(lane: Lane) {
@@ -74,7 +78,8 @@ export class RouteRegistry {
             params, query: Object.fromEntries(new URL(request.url).searchParams),
             body: await readBody(request), headers: Object.fromEntries(request.headers),
           });
-          const output = route.output.safeParse(await handler(input, context));
+          const result = await this.invoke(request, route, input, () => handler(input, context));
+          const output = route.output.safeParse(result);
           if (!output.success) throw new ServiceError("INVALID_RESPONSE", 500, "Service returned an invalid response");
           if (output.data instanceof Uint8Array) {
             const headers = context.responseHeaders;
@@ -90,9 +95,14 @@ export class RouteRegistry {
       },
       registerTransport: (route: Endpoint, handler: (context: RequestContext) => Promise<Response> | Response): void => {
         this.assertRegistration(route, lane);
-        this.handlers.set(route, { endpoint: route, invoke: async (context) => handler(context) });
+        this.handlers.set(route, { endpoint: route, invoke: async context =>
+          this.invoke(context.request, route, undefined, () => handler(context)) });
       },
     };
+  }
+  private invoke<T>(request: Request, endpoint: Endpoint, input: unknown, handle: () => T | Promise<T>) {
+    return this.withAuthorization && request.headers.has("authorization")
+      ? this.withAuthorization(request, endpoint, input, handle) : handle();
   }
   private assertRegistration(route: Endpoint, lane: Lane): void {
     if (route.lane !== lane || !this.routes.includes(route)) {

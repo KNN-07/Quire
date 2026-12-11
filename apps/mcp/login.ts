@@ -1,25 +1,6 @@
-import { createInterface } from "node:readline";
-import { Writable } from "node:stream";
 import { endpoints } from "@quire/contracts";
-import { connectionOrigin, readConnection, saveConnection } from "./connection";
-
-async function readPassword(): Promise<string> {
-  const terminal = process.stdin.isTTY;
-  if (terminal) process.stderr.write("Quire password: ");
-  const lines = createInterface({ input: process.stdin, terminal, historySize: 0,
-    output: new Writable({ write(_chunk, _encoding, done) { done(); } }) });
-  lines.once("SIGINT", () => lines.close());
-  try {
-    for await (const line of lines) {
-      if (line.length) return line;
-      break;
-    }
-    throw new Error("A password is required.");
-  } finally {
-    lines.close();
-    if (terminal) process.stderr.write("\n");
-  }
-}
+import { connectionOrigin, isGrantToken, readConnection, saveConnection } from "./connection";
+import { readSecret } from "./secret";
 
 async function login(): Promise<void> {
   const [url, email, ...extra] = process.argv.slice(2);
@@ -29,11 +10,12 @@ async function login(): Promise<void> {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
     throw error;
   });
-  const password = await readPassword();
+  const password = await readSecret("Quire password: ", "A password is required.");
   const response = await fetch(origin + endpoints.authLogin.path, {
     method: "POST", redirect: "error", signal: AbortSignal.timeout(30_000),
     headers: { origin, "content-type": "application/json", "user-agent": "Quire local MCP",
-      ...(previous?.origin === origin ? { cookie: "quire_session=" + previous.token } : {}) },
+      ...(previous?.origin === origin && !isGrantToken(previous.token)
+        ? { cookie: "quire_session=" + previous.token } : {}) },
     body: JSON.stringify({ email, password }),
   }).catch(() => { throw new Error("Could not reach the Quire sign-in endpoint."); });
   if (!response.ok) throw new Error(`Quire sign-in failed (HTTP ${response.status}). Check the account and its password sign-in policy.`);

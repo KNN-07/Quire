@@ -93,7 +93,7 @@ AI is optional: writing and compilation work without it.
   </tr>
 </table>
 
-Local AI agents can also search and edit your project files and queue compiles through MCP. [Connect a local agent](docs/runbooks/local-mcp.md).
+Give a local AI agent access to one Quire project and branch through MCP. You choose whether it can edit or delete files, open review threads, and control compiles. [Connect a local agent](docs/runbooks/local-mcp.md).
 
 ## Quick start
 

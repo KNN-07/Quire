@@ -10,6 +10,7 @@ import { operationEndpoints } from "./routes-operations";
 import { transportEndpoints } from "./routes-transports";
 import { samlAdministrationEndpoints } from "./routes-saml-administration";
 import { billingUsageEndpoints } from "./routes-billing-usage";
+import { mcpEndpoints } from "./mcp";
 
 export const HealthSchema = z.strictObject({
   status: z.literal("ok"), runtime: z.string(), database: z.enum(["sqlite", "postgres"]), at: InstantSchema,
@@ -19,7 +20,7 @@ export const endpoints = {
   ...accountEndpoints, ...coreEndpoints, ...compilerEndpoints,
   ...adapterEndpoints, ...operationEndpoints, ...transportEndpoints,
   ...samlAdministrationEndpoints,
-  ...billingUsageEndpoints,
+  ...billingUsageEndpoints, ...mcpEndpoints,
 } as const;
 export type EndpointName = keyof typeof endpoints;
 export const endpointRegistry: readonly Endpoint[] = Object.freeze(Object.values(endpoints));

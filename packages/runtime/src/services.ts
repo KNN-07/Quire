@@ -1,14 +1,19 @@
-import type { ProjectPort, CompilePort, AiProvider, ExternalAdapter, Id, User, Policy, Scope } from "@quire/contracts";
+import type { ProjectPort, CompilePort, AiProvider, ExternalAdapter, Id, User, Policy, Scope, Transaction } from "@quire/contracts";
 import type { Server, WebSocketHandler } from "bun";
+import type { AuthorizeRequest } from "./router";
 import { ServiceError } from "./errors";
 
 export type Principal = {
   readonly user: User; readonly sessionId: Id; readonly csrfToken: string; readonly operator: boolean;
 };
 export interface IdentityPort {
+  readonly withAuthorization?: AuthorizeRequest;
   authenticate(request: Request): Promise<Principal | null>;
   require(request: Request): Promise<Principal>;
   verifyMutation(request: Request, principal: Principal): Promise<void>;
+  revokeProjectGrants?(projectId: Id, tx: Transaction): Promise<void>;
+  isScopedRequest?(request: Request): boolean;
+  assertScopedMutation?(request: Request, actorId: Id, scope: Scope, tx: Transaction): Promise<boolean>;
 }
 export interface PolicyPort {
   forProject(actorId: Id, projectId: Id): Promise<Policy>;

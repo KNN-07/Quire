@@ -36,7 +36,7 @@ export function registerFileRoutes(context: ModuleContext, service: CoreProjects
     return replay(context, { actorId, request, route: `fileCreate:${input.params.p}`, body: input.body, schema: FileEntrySchema }, async (http) => {
       const file = emptyFile(input.body.path, input.body.kind);
       await mutateFiles(service, {
-        actorId, ...input.body,
+        actorId, ...input.body, sourceRequest: request.request,
         ...(http ? { http: { ...http, result: { kind: "file", id: file.id } } } : {})
       }, async (files) => [
         ...files.map((entry) => ({ file: entry })),
@@ -47,12 +47,12 @@ export function registerFileRoutes(context: ModuleContext, service: CoreProjects
   });
   register(endpoints.filePatch, async (input, request) => {
     if (input.body.scope.projectId !== input.params.p) fail("SCOPE_MISMATCH", 400, "Path and body project differ");
-    const result = await moveFile(service, { actorId: await fileActor(service, request, input.body.scope), ...input.body, fileId: input.params.f });
+    const result = await moveFile(service, { actorId: await fileActor(service, request, input.body.scope), ...input.body, sourceRequest: request.request, fileId: input.params.f });
     etag(request, (await service.getBranch(input.body.scope)).revision); return result;
   });
   register(endpoints.fileDelete, async (input, request) => {
     if (input.body.scope.projectId !== input.params.p) fail("SCOPE_MISMATCH", 400, "Path and body project differ");
-    const result = await deleteFile(service, { actorId: await fileActor(service, request, input.body.scope), ...input.body, fileId: input.params.f });
+    const result = await deleteFile(service, { actorId: await fileActor(service, request, input.body.scope), ...input.body, sourceRequest: request.request, fileId: input.params.f });
     etag(request, result.version); return result;
   });
   register(endpoints.filesUpload, async (input, request) => {
