@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { ServiceError } from "@quire/runtime";
 import type { Id, RequestOf } from "@quire/contracts";
 import { assertNever, IdSchema } from "@quire/contracts";
@@ -54,11 +54,24 @@ export async function syncTex(service: CompilerService, actor: Id,
         widthPt: number(record, "W"), heightPt: number(record, "H"),
       }));
       case "reverse": return records.flatMap((record) => {
-        const path = /^Input:(.+)$/m.exec(record)?.[1]?.replace(/^\/src\//, "");
-        const file = source.files.find((item) => item.path === path);
+        const path = snapshotPath(/^Input:(.+)$/m.exec(record)?.[1]);
+        const file = path === undefined ? undefined : source.files.find((item) => item.path === path);
         return file ? [{ fileId: file.id, line: number(record, "Line"), column: Math.max(0, number(record, "Column")) }] : [];
       });
       default: return assertNever(query);
     }
   } finally { await rm(root, { recursive: true, force: true }); }
+}
+
+const sourceRoots = ["/src/", "/work/"] as const;
+
+/** Maps a SyncTeX input path from either compile root to a project-relative path; other paths are external. */
+export function snapshotPath(recorded: string | undefined): string | undefined {
+  const raw = recorded;
+  if (!raw) return undefined;
+  const root = sourceRoots.find((prefix) => raw.startsWith(prefix));
+  if (!root && raw.startsWith("/")) return undefined;
+  const relative = posix.normalize(root ? raw.slice(root.length) : raw);
+  if (relative === "." || relative === ".." || relative.startsWith("../") || relative.startsWith("/")) return undefined;
+  return relative;
 }
