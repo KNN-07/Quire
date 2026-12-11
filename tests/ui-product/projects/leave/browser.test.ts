@@ -45,12 +45,11 @@ test("a freshly invited reviewer leaves from Project actions and loses access af
     // Then: the server accepts the membership version, the dialog closes, and reload no longer lists or opens the project.
     expect(response.status()).toBe(200);
     await page.getByRole("dialog").waitFor({ state: "hidden" });
-    const listAfter = page.waitForResponse(entry => new URL(entry.url()).pathname === endpoints.projectList.path
-      && entry.request().method() === "GET");
     await page.reload({ waitUntil: "domcontentloaded" });
-    const reloaded = editorValue(resultSchema(endpoints.projectList.output).parse(await (await listAfter).json()));
+    await page.getByRole("heading", { name: "No projects yet", exact: true }).waitFor();
+    const listAfter = await reviewer.context.request.get(endpoints.projectList.path);
+    const reloaded = editorValue(resultSchema(endpoints.projectList.output).parse(await listAfter.json()));
     expect(reloaded.items.map(item => item.id)).not.toContain(ids.project);
-    await page.waitForLoadState("networkidle");
     expect(await page.getByRole("button", { name: `Project actions for ${project.name}`, exact: true }).count()).toBe(0);
     expect((await reviewer.context.request.get(`/api/projects/${ids.project}?branch=main`)).status()).toBe(404);
     expect(await app.application.runtime.db.get("SELECT id FROM project_members WHERE project_id=? AND user_id=?",
