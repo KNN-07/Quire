@@ -22,7 +22,6 @@ const ownedInputs = [
   "tests/ui-product/ai-steps/interactions.ts",
   "apps/web/src/features/editor/assistant/AssistantPanel.tsx",
   "apps/web/src/features/editor/assistant/assistant.css",
-  "apps/web/src/features/editor/assistant/DESIGN.md",
   "apps/web/src/features/editor/assistant/use-assistant.ts",
   "apps/web/src/features/editor/assistant/events.ts",
   "packages/contracts/src/work.ts",

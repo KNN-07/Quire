@@ -14,11 +14,40 @@
     "no-unused-vars": "error",
     "no-empty": "error",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    "programming/require-suppression-reason": "error"
+    "programming/require-suppression-reason": "error",
+    "programming/no-control-ledger-escape": "error",
+    "programming/no-layer-violation": "error"
   },
   "overrides": [{
     "files": ["apps/*/src/**/*", "packages/*/src/**/*"],
     "rules": { "programming/no-em-dash-copy": "error" }
+  }, {
+    "files": ["apps/web/src/features/editor/**/*"],
+    "rules": { "programming/no-setinterval-in-editor": "error" }
+  }, {
+    "files": ["services/**/*", "apps/server/src/**/*", "packages/runtime/src/**/*", "workers/**/*"],
+    "rules": {
+      "programming/no-root-db-in-transaction": "error",
+      "programming/no-shell-escape": "error",
+      "programming/no-untyped-sql-coalesce-param": "error"
+    }
+  }, {
+    "files": ["services/**/*", "apps/web/src/**/*", "workers/**/*"],
+    "rules": { "programming/no-native-db-in-services": "error" }
+  }, {
+    "files": [
+      "services/operations/installation/control-store.ts",
+      "services/accounts/identity/mail.ts"
+    ],
+    "rules": { "programming/no-native-db-in-services": "off" }
+  }, {
+    "files": [
+      "services/adapters/**/*",
+      "services/core/**/*",
+      "services/accounts/**/*",
+      "services/compiler/**/*"
+    ],
+    "rules": { "programming/no-raw-fetch-in-services": "error" }
   }],
   "ignorePatterns": [
     "node_modules/**", "dist/**", "docs/**",
