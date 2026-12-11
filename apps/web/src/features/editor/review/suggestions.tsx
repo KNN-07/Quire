@@ -40,6 +40,8 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
   const pending = visible.flatMap(suggestion => suggestion.edits
     .filter(edit => edit.status === "pending").map(edit => ({ suggestion, edit })));
   const selectedIds = pending.filter(item => selected.has(item.edit.id)).map(item => item.edit.id);
+  // Pending edits are stale until a decision's reload lands, so hold every decision control until then.
+  const deciding = busy !== null && /^(accept|reject)-/.test(busy);
 
   const load = useCallback(async () => {
     const page = editorValue(await client.call(endpoints.suggestionsList, {
@@ -168,8 +170,8 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
         description={status === "all" ? "Select source text to propose a replacement." : `No ${status} proposals match this scope.`} />
       : <>{pending.length > 0 && <div className="quire-suggestion__bulk">
         <span>{pending.length} pending edit{pending.length === 1 ? "" : "s"}</span>
-        {workspace.access.capabilities.edit && <><Button size="small" onClick={() => void decide("reject", pending.map(item => item.edit.id))}>Reject all</Button>
-        <Button size="small" variant="success"
+        {workspace.access.capabilities.edit && <><Button size="small" disabled={deciding} onClick={() => void decide("reject", pending.map(item => item.edit.id))}>Reject all</Button>
+        <Button size="small" variant="success" disabled={deciding}
           onClick={() => void decide("accept", pending.map(item => item.edit.id))}>Accept all</Button></>}
       </div>}
     <ol className="quire-suggestion-list">{visible.flatMap(suggestion => suggestion.edits.map(edit => {
@@ -203,15 +205,15 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
         })}>{anchor ? "Go to proposal source" : "Open proposal file"}</Button>}
         <strong>{edit.status === "conflict" ? "Conflict: source no longer matches" : edit.status}</strong>
         {edit.status === "pending" && workspace.access.capabilities.edit && <div className="quire-thread__actions">
-          <Button size="small" onClick={() => void decide("reject", [edit.id])}>Reject</Button>
-          <Button size="small" variant="success" onClick={() => void decide("accept", [edit.id])}>Accept</Button>
+          <Button size="small" disabled={deciding} onClick={() => void decide("reject", [edit.id])}>Reject</Button>
+          <Button size="small" variant="success" disabled={deciding} onClick={() => void decide("accept", [edit.id])}>Accept</Button>
         </div>}
       </li>;
     }))}</ol>
     {selectedIds.length > 0 && workspace.access.capabilities.edit && <div className="quire-suggestion__selected">
       <span>{selectedIds.length} selected</span>
-      <Button size="small" onClick={() => void decide("reject", selectedIds)}>Reject selected</Button>
-      <Button size="small" variant="success" onClick={() => void decide("accept", selectedIds)}>Accept selected</Button>
+      <Button size="small" disabled={deciding} onClick={() => void decide("reject", selectedIds)}>Reject selected</Button>
+      <Button size="small" variant="success" disabled={deciding} onClick={() => void decide("accept", selectedIds)}>Accept selected</Button>
     </div>}</>}
     {error && <PanelMessage tone="error">{error}</PanelMessage>}
   </section>;

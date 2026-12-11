@@ -21,6 +21,7 @@ import { preferenceExtensions } from "./preferences";
 import { referenceLayout } from "./reference-layout";
 import { searchScope } from "./search";
 import { collaborativeHistory } from "./bindings";
+import { getCM } from "@replit/codemirror-vim";
 
 export type SourceCommand = "bold" | "italic" | "inline-math" | "display-math" | "comment" | "complete" | "line";
 export function sourceCommand(view: EditorView, command: SourceCommand): boolean {
@@ -110,7 +111,8 @@ export function createSourceEditor(options: SourceEditorOptions) {
           keydown(event, target) {
             if (event.key !== "Escape" || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return false;
             options.onCompletionContextChange?.();
-            return closeCompletion(target);
+            // Vim still needs Escape to leave insert mode after a completion, even an unseen pending one, closes.
+            return closeCompletion(target) && !getCM(target);
           },
         })),
         EditorView.domEventHandlers({
