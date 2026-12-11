@@ -26,50 +26,90 @@ export function PdfComparison({ client, workspace, onError }: {
   const [pdfView, setPdfView] = useState(false);
   const [page, setPage] = useState<{ readonly page: number; readonly xPt: number; readonly yPt: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const live = useRef({ workspace, onError });
+  live.current = { workspace, onError };
+  const selection = useRef({ from, to });
+  selection.current = { from, to };
   const { data, error } = useArtifact({ client, workspace, artifact });
+  // Equivalent workspace refreshes keep history, selections and an in-flight
+  // comparison. A different scope, actor, project token or permission ends them.
+  const projectId = workspace.scope.projectId;
+  const branch = workspace.scope.branch;
+  const actorId = workspace.access.actorId;
+  const token = workspace.requestHeaders["x-project-token"];
+  const canRead = workspace.access.capabilities.read;
+  const canCompile = workspace.access.capabilities.compile;
+  const branchRevision = workspace.access.branchRevision;
+  const historyDays = workspace.access.benefits.historyDays;
+  const end = () => {
+    const controller = abort.current;
+    abort.current = null;
+    controller?.abort();
+    setBusy(false);
+  };
+  useEffect(() => {
+    setLoading(true); setVersions([]); setFrom(""); setTo("");
+    setResult(null); setArtifact(null); setPage(null);
+    return end;
+  }, [client, projectId, branch, actorId, token, canRead, canCompile]);
+  // Saved revisions and the history window can change under the same authority:
+  // re-list without resetting choices that remain accessible.
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
+    const current = live.current.workspace;
+    if (!canRead) { setLoading(false); return () => controller.abort(); }
     void (async () => {
       const all: HistoryVersion[] = [];
       let cursor: string | undefined;
       do {
         const next = editorValue(await client.call(endpoints.historyList, {
-          params: { p: workspace.scope.projectId }, query: { branch: workspace.scope.branch, limit: 100, cursor },
-          body: undefined, headers: workspace.requestHeaders,
+          params: { p: current.scope.projectId }, query: { branch: current.scope.branch, limit: 100, cursor },
+          body: undefined, headers: current.requestHeaders,
         }, controller.signal));
         all.push(...next.items.filter(item => item.accessible));
         cursor = next.nextCursor ?? undefined;
       } while (cursor);
       if (controller.signal.aborted) return;
+      const available = new Set<string>(all.map(version => version.snapshot.id));
+      const previous = selection.current;
+      if ((previous.from && !available.has(previous.from)) || (previous.to && !available.has(previous.to))) {
+        // A compared revision left the readable history: its result is no longer shown.
+        end(); setResult(null); setArtifact(null); setPage(null);
+      }
       setVersions(all);
-      setFrom(all[1]?.snapshot.id ?? all[0]?.snapshot.id ?? "");
-      setTo(all[0]?.snapshot.id ?? "");
+      setFrom(available.has(previous.from) ? previous.from : all[1]?.snapshot.id ?? all[0]?.snapshot.id ?? "");
+      setTo(available.has(previous.to) ? previous.to : all[0]?.snapshot.id ?? "");
       setLoading(false);
     })().catch(cause => {
       if (!(cause instanceof Error)) throw cause;
-      if (!controller.signal.aborted) { onError(cause); setLoading(false); }
+      if (!controller.signal.aborted) { live.current.onError(cause); setLoading(false); }
     });
-    return () => { controller.abort(); abort.current?.abort(); };
-  }, [client, workspace, onError]);
+    return () => controller.abort();
+  }, [client, projectId, branch, actorId, token, canRead, canCompile, branchRevision, historyDays]);
   const compare = async () => {
+    abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
+    const current = live.current.workspace;
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(600_000)]);
-    setBusy(true); setResult(null); setArtifact(null);
+    setBusy(true); setResult(null); setArtifact(null); setPage(null);
     try {
-      const next = await comparePdfs({ client, workspace, fromSnapshotId: IdSchema.parse(from),
+      const next = await comparePdfs({ client, workspace: current, fromSnapshotId: IdSchema.parse(from),
         toSnapshotId: IdSchema.parse(to), mode, signal });
       const job = editorValue(await client.call(endpoints.compileGet, {
-        params: { id: next.toJobId }, query: {}, body: undefined, headers: workspace.requestHeaders,
+        params: { id: next.toJobId }, query: {}, body: undefined, headers: current.requestHeaders,
       }, signal));
       const output = job.artifacts.find(item => item.id === next.artifactId);
       if (!output) throw new TypeError("Rendered diff PDF is absent from its generating compile job");
-      setResult(next); setArtifact(ArtifactSchema.parse(output)); setPage(null);
+      if (controller.signal.aborted) return;
+      setResult(next); setArtifact(ArtifactSchema.parse(output));
     } catch (cause) {
       if (!(cause instanceof Error)) throw cause;
-      if (!controller.signal.aborted) onError(cause);
-    } finally { setBusy(false); abort.current = null; }
+      if (!controller.signal.aborted) live.current.onError(cause);
+    } finally {
+      // A superseded or ended comparison leaves its successor's state alone.
+      if (abort.current === controller) { abort.current = null; setBusy(false); }
+    }
   };
   const revision = (side: "From" | "To", value: string, setValue: (value: string) => void) =>
     <label>{side} revision <select aria-label={`${side} revision`} value={value} disabled={busy || loading} onChange={event => {
@@ -87,9 +127,9 @@ export function PdfComparison({ client, workspace, onError }: {
           setMode(event.target.value); setResult(null); setArtifact(null);
         }
       }}><option value="side-by-side">Side by side</option><option value="overlay">Overlay</option></select></label>
-      <Button variant="primary" disabled={busy || !from || !to || from === to || !workspace.access.capabilities.compile}
+      <Button variant="primary" disabled={busy || !from || !to || from === to || !canCompile}
         onClick={() => void compare()}>Compare PDFs</Button>
-      {busy && <Button onClick={() => abort.current?.abort()}>Stop waiting</Button>}
+      {busy && <Button onClick={end}>Stop waiting</Button>}
     </div>
     {error && <p role="alert">{error}</p>}
     {busy && <p role="status">Compiling both historical snapshots and comparing rendered pages…</p>}
