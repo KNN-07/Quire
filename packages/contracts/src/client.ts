@@ -1,4 +1,5 @@
 import ky from "ky";
+import type { Options } from "ky";
 import { z } from "zod";
 import { IdSchema, ErrorResultSchema, assertNever } from "./primitives";
 import type { Result } from "./primitives";
@@ -32,8 +33,9 @@ function targetUrl(baseUrl: string, route: Endpoint, parsed: WireInput): URL {
   }
   return url;
 }
-export function createClient(baseUrl = "", options: { readonly csrfToken?: () => string | null } = {}) {
-  const http = ky.create({ timeout: 30_000, retry: 0, throwHttpErrors: false, credentials: "same-origin" });
+export function createClient(baseUrl = "", options: { readonly csrfToken?: () => string | null; readonly fetch?: Options["fetch"] } = {}) {
+  const http = ky.create({ timeout: 30_000, retry: 0, throwHttpErrors: false, credentials: "same-origin",
+    ...(options.fetch ? { fetch: options.fetch } : {}) });
   async function send<I extends z.ZodType<WireInput>, O extends z.ZodType>(
       route: Endpoint<I, O>, input: z.input<I>, signal?: AbortSignal,
     ): Promise<ClientResponse<z.output<O>>> {
