@@ -38,3 +38,5 @@ jobs:
       # Suites that need a TeX toolchain, Docker images or a browser run locally.
       - name: Contract tests
         run: bun test --timeout 60000 tests/contract tests/ui-editor/tools/python-isolation.test.ts
+      - name: Local MCP client and sign-in
+        run: bun test tests/integration/mcp.test.ts tests/integration/mcp-login.test.ts

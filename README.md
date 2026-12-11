@@ -93,6 +93,8 @@ AI is optional: writing and compilation work without it.
   </tr>
 </table>
 
+Local AI agents can also search and edit your project files and queue compiles through MCP. [Connect a local agent](docs/runbooks/local-mcp.md).
+
 ## Quick start
 
 You need **Bun 1.4.4**, **Node.js** `^20.19.0 || >=22.12.0`, and **Git**.

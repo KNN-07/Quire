@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createRuntime, loadConfig } from "@quire/runtime";
-import type { RealtimeSocketData, Runtime } from "@quire/runtime";
+import type { RealtimeSocketData, Runtime, ServiceModule } from "@quire/runtime";
 import { UserSchema, ProjectSchema, InstantSchema, RealtimeServerMessageSchema } from "@quire/contracts";
 import type { RealtimeServerMessage, RealtimeClientMessage, Scope, ProposedEdit } from "@quire/contracts";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -16,7 +16,7 @@ import * as Y from "yjs";
 
 export const password = "review-test-password-2026";
 export const origin = "http://localhost:5173";
-export async function reviewFixture(options: { readonly localOrigin?: boolean } = {}) {
+export async function reviewFixture(options: { readonly localOrigin?: boolean; readonly extraModules?: readonly ServiceModule[] } = {}) {
   const path = await mkdtemp(join(tmpdir(), "quire-p1s-review-"));
   const postgresUrl = process.env["QUIRE_REVIEW_POSTGRES_URL"];
   const postgres = postgresUrl ? await postgresFixture(postgresUrl) : null;
@@ -25,6 +25,7 @@ export async function reviewFixture(options: { readonly localOrigin?: boolean } 
     { id: "011-a-governance", lane: "A", order: 11, register: governance, migrations: governanceMigrations },
     { id: "021-k-base", lane: "K", order: 21, register: base, migrations: baseMigrations },
     { id: "023-k-review", lane: "K", order: 23, register, migrations },
+    ...(options.extraModules ?? []),
   ] as const;
   let now = "2026-10-26T12:00:00.000Z";
   const clock = { now: () => InstantSchema.parse(now) };
@@ -131,14 +132,14 @@ export async function bounded<T>(promise: Promise<T>): Promise<T> {
     })]);
   } finally { signal.removeEventListener("abort", abort); }
 }
-export async function peer(url: URL, scope: Scope, headers: Record<string, string>) {
+export async function peer(url: URL, scope: Scope, headers: Record<string, string>, publicOrigin = origin) {
   const wsUrl = new URL(`/api/projects/${scope.projectId}/realtime?branch=${scope.branch}`, url);
   wsUrl.protocol = "ws:";
   if (headers["x-project-token"]) wsUrl.searchParams.set("share", headers["x-project-token"]);
   // lib.dom hides Bun's options overload. Parse the dynamically constructed native client.
   const socket = z.instanceof(WebSocket).parse(Reflect.construct(WebSocket, [wsUrl, {
     protocols: headers["x-csrf-token"] ? ["quire", `quire.csrf.${headers["x-csrf-token"]}`] : ["quire"],
-    headers: { cookie: headers["cookie"] ?? "", origin },
+    headers: { cookie: headers["cookie"] ?? "", origin: publicOrigin },
   } satisfies Bun.WebSocketOptions]));
   const messages: RealtimeServerMessage[] = [];
   const listeners = new Set<(message: RealtimeServerMessage) => void>();

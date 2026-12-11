@@ -146,7 +146,7 @@ export class SourceService extends AccessStore implements ProjectPort {
     return finalizePreparedBatch(this.context, tx, input);
   }
   /** Caller must hold serialized(scope). Standalone source owns its recovery journal. */
-  async commitSource(input: SourceCommitInput): Promise<Snapshot> {
+  async commitSource(input: SourceCommitInput, signal?: AbortSignal): Promise<Snapshot> {
     const intent = await this.prepareSource(input);
     const { snapshot } = intent;
     const project = input.creation?.project ?? await this.getProject(input.scope.projectId);
@@ -181,6 +181,7 @@ export class SourceService extends AccessStore implements ProjectPort {
         (id,payload_json,owner,fence,receipt_actor_id,receipt_key,receipt_route) VALUES(?,?,?,?,?,?,?)`,
         [snapshot.id, JSON.stringify(intent), input.lease.owner, input.lease.fence,
         input.http?.actorId ?? null, input.http?.key ?? null, input.http?.route ?? null]);
+      if (signal?.aborted) fail("REQUEST_CANCELLED", 499, "Source change cancelled before publication");
     });
     await publishSource(this.context, intent, input.lease);
     return snapshot;
