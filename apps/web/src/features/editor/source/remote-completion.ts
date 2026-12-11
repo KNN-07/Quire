@@ -169,8 +169,15 @@ export function remoteCompletion(
           selection: { anchor: start + key.length }, userEvent: "input.complete",
           annotations: pickedCompletion.of(completion), scrollIntoView: true });
         await props.document.flush();
-        notify(`${copied}Inserted citation key in the existing command.`, true);
-        await props.refreshWorkspace();
+        const receipt = `${copied}Inserted citation key in the existing command.`;
+        notify(receipt, true);
+        try {
+          await props.refreshWorkspace();
+        } catch (failure) {
+          if (!(failure instanceof Error)) throw failure;
+          // The copy and insertion are durable; only the optional file-list refresh failed, so keep the retained receipt.
+          notify(`${receipt} The file list did not refresh (${failure.message}). Reload the project to show the latest files.`);
+        }
       } catch (failure) {
         if (!(failure instanceof Error)) throw failure;
         notify(copied + failure.message, copied !== "");
