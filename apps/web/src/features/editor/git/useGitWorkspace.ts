@@ -47,19 +47,21 @@ async function retryBusy(load: (signal?: AbortSignal) => Promise<void>, signal?:
 }
 
 /**
- * The latest action result per project branch. A pull or fetch can reload the
- * whole editor, which remounts this panel, so the result lives outside it.
+ * The latest action outcome per actor and project branch. A pull or fetch can reload the
+ * whole editor, which remounts this panel, and a background refresh must not
+ * erase it, so the outcome lives outside the component.
  */
-const notices = new Map<string, string>();
-const noticeListeners = new Set<() => void>();
-function publishNotice(scope: string, message: string): void {
-  if (message) notices.set(scope, message);
-  else notices.delete(scope);
-  for (const listener of noticeListeners) listener();
+type Outcome = { readonly tone: "status" | "error"; readonly text: string };
+const outcomes = new Map<string, Outcome>();
+const outcomeListeners = new Set<() => void>();
+function publishOutcome(scope: string, outcome: Outcome | null): void {
+  if (outcome) outcomes.set(scope, outcome);
+  else outcomes.delete(scope);
+  for (const listener of outcomeListeners) listener();
 }
-function subscribeNotices(listener: () => void): () => void {
-  noticeListeners.add(listener);
-  return () => { noticeListeners.delete(listener); };
+function subscribeOutcomes(listener: () => void): () => void {
+  outcomeListeners.add(listener);
+  return () => { outcomeListeners.delete(listener); };
 }
 const remoteConflicts = new Set(["VERSION_CONFLICT", "CURSOR_CONFLICT", "REMOTE_BINDING_NOT_FOUND"]);
 
@@ -94,10 +96,14 @@ export function useGitWorkspace(props: GitPanelProps) {
   const [state, setState] = useState<WorkspaceState>(emptyState);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const noticeScope = `${props.workspace.scope.projectId}:${props.workspace.scope.branch}`;
-  const message = useSyncExternalStore(subscribeNotices, () => notices.get(noticeScope) ?? "");
-  const setMessage = useCallback((value: string) => publishNotice(noticeScope, value), [noticeScope]);
+  const [loadError, setLoadError] = useState("");
+  const { access, scope } = props.workspace;
+  const outcomeScope = `${access.actorId ?? `anonymous:${access.source}`}:${scope.projectId}:${scope.branch}`;
+  const outcome = useSyncExternalStore(subscribeOutcomes, () => outcomes.get(outcomeScope));
+  const setOutcome = useCallback((tone: Outcome["tone"], text: string) =>
+    publishOutcome(outcomeScope, text ? { tone, text } : null), [outcomeScope]);
+  const error = outcome?.tone === "error" ? outcome.text : loadError;
+  const message = outcome?.tone === "status" ? outcome.text : "";
   const [conflict, setConflict] = useState<GitConflict | null>(null);
   const [rendered, setRendered] = useState<RenderedState | null>(null);
   const [tokenSecret, setTokenSecret] = useState("");
@@ -148,10 +154,10 @@ export function useGitWorkspace(props: GitPanelProps) {
     const controller = new AbortController();
     setLoading(true);
     void retryBusy(load, controller.signal).then(() => {
-      if (!controller.signal.aborted) { setLoading(false); setError(""); }
+      if (!controller.signal.aborted) { setLoading(false); setLoadError(""); }
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) {
-        if (cause instanceof Error) setError(cause.message);
+        if (cause instanceof Error) setLoadError(cause.message);
         else throw cause;
         setLoading(false);
       }
@@ -163,7 +169,7 @@ export function useGitWorkspace(props: GitPanelProps) {
   }, [rendered?.previewUrl]);
 
   const run = useCallback(async (action: () => Promise<string | void>) => {
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setLoadError(""); setOutcome("status", "");
     try {
       await props.document?.flush();
       const result = await action();
@@ -172,22 +178,22 @@ export function useGitWorkspace(props: GitPanelProps) {
         return true;
       }
       // The action already succeeded on the server; a refresh collision must not replace that result.
-      setMessage(result);
+      setOutcome("status", result);
       try {
         await retryBusy(load);
       } catch (cause) {
         if (!(cause instanceof Error)) throw cause;
-        setMessage(`${result} The Git view has not refreshed yet (${cause.message}). Use Refresh in History to try again.`);
+        setOutcome("status", `${result} The Git view has not refreshed yet (${cause.message}). Use Refresh in History to try again.`);
       }
       return true;
     } catch (cause) {
-      if (cause instanceof Error) setError(cause.message);
+      if (cause instanceof Error) setOutcome("error", cause.message);
       else throw cause;
       return false;
     } finally {
       setBusy(false);
     }
-  }, [load, props.document, setMessage]);
+  }, [load, props.document, setOutcome]);
 
   const mutation = () => {
     const status = state.status;
