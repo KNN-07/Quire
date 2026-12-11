@@ -3,6 +3,7 @@ import { endpoints, IdSchema } from "@quire/contracts";
 import type { Organization, ResponseOf } from "@quire/contracts";
 import { Button, Field, Modal } from "../../../ui";
 import { mutationHeaders, Notice, unwrap, useAction, value } from "../shared";
+import { freshSignInPath } from "../onboarding-return";
 import type { SettingsProps } from "../settings";
 import { ManagedLifecycle } from "./lifecycle";
 
@@ -39,7 +40,7 @@ export function OrganizationManagement(props: Props) {
   return <section className="account-stack" aria-labelledby="organization-management-title">
     <h3 id="organization-management-title">Managed accounts</h3>
     <p>Membership is separate from account management. Each member must accept management in Sign-in &amp; SSO settings.</p>
-    <p>Sensitive actions require a recent sign-in. <a href={`/sign-in?returnTo=${encodeURIComponent(props.path)}`}>Sign in again</a>.</p>
+    <p>Sensitive actions require a recent sign-in. <a href={freshSignInPath(props.path)}>Sign in again</a>.</p>
     <Notice {...action} />
     {loading && <p role="status">Loading managed accounts...</p>}
     {!loading && members.length === 0 && !action.error && <p>No current members are available.</p>}

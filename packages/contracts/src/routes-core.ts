@@ -44,6 +44,7 @@ export const coreEndpoints = {
   projectPatch: r("PATCH", "/api/projects/:p", { params: p, query: none, body: z.strictObject({ name: z.string().optional(), settings: CompileSettingsSchema.optional(), ...version }), output: ProjectSchema }),
   projectCopy: r("POST", "/api/projects/:p/copy", { params: p, query: none, body: z.strictObject({ name: z.string(), ...version }), output: ProjectSchema, ...key }),
   projectBulk: r("POST", "/api/projects/bulk", { params: none, query: none, body: z.strictObject({ items: bulkProjects, action: z.enum(["archive", "trash", "restore", "download"]) }), output: OperationSchema, ...key, successStatus: 202 }),
+  projectMembership: r("GET", "/api/projects/:p/membership", { params: p, query: none, body: noBody, output: z.strictObject({ role: RoleSchema.exclude(["owner"]), version: CountSchema }) }),
   projectLeave: r("POST", "/api/projects/:p/leave", { params: p, query: none, body: existing, output: ok }),
   projectTransfer: r("POST", "/api/projects/:p/transfer", { params: p, query: none, body: z.strictObject({ newOwnerId: id, ...version }), output: ok, ...key }),
   projectDelete: r("DELETE", "/api/projects/:p", { params: p, query: none, body: z.strictObject({ confirmation: z.string(), ...version }), output: ok }),

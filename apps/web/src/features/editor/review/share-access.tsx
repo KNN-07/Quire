@@ -148,13 +148,15 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
           <span className="quire-share__identity"><strong>{invitation.email}</strong>
             <span>Invited as {roleName(invitation.role)} · {invitation.status}</span></span>
           <span className="quire-share__controls">
-            <Button size="small" variant="ghost" onClick={() => void mutate(`resend-${invitation.id}`, async () => {
+            <Button size="small" variant="ghost" disabled={busy !== null} busy={busy === `resend-${invitation.id}`}
+              onClick={() => void mutate(`resend-${invitation.id}`, async () => {
               editorValue(await client.call(endpoints.invitationResend, {
                 params: { p: workspace.scope.projectId, id: invitation.id }, query: {},
                 body: { expectedVersion: invitation.version }, headers: workspace.requestHeaders,
               }));
             }, `Invitation resent to ${invitation.email}.`)}>Resend</Button>
-            <Button size="small" variant="ghost" onClick={() => void mutate(`revoke-${invitation.id}`, async () => {
+            <Button size="small" variant="ghost" disabled={busy !== null} busy={busy === `revoke-${invitation.id}`}
+              onClick={() => void mutate(`revoke-${invitation.id}`, async () => {
               editorValue(await client.call(endpoints.invitationDelete, {
                 params: { p: workspace.scope.projectId, id: invitation.id }, query: {},
                 body: { expectedVersion: invitation.version }, headers: workspace.requestHeaders,
@@ -169,14 +171,16 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
         {access.requests.filter(request => request.status === "pending").map(request =>
           <li key={request.id} className="quire-share__request">
             <div><strong>{roleName(request.role)} requested</strong><p>{request.message}</p></div>
-            <Button size="small" onClick={() => void mutate(`decline-${request.id}`, async () => {
+            <Button size="small" disabled={busy !== null} busy={busy === `decline-${request.id}`}
+              onClick={() => void mutate(`decline-${request.id}`, async () => {
               editorValue(await client.call(endpoints.accessDecide, {
                 params: { p: workspace.scope.projectId, id: request.id }, query: {},
                 body: { accept: false, expectedVersion: request.version },
                 headers: { ...workspace.requestHeaders, "idempotency-key": crypto.randomUUID() },
               }));
             }, "Access request declined.")}>Decline</Button>
-            <Button size="small" variant="primary" onClick={() => void mutate(`accept-${request.id}`, async () => {
+            <Button size="small" variant="primary" disabled={busy !== null} busy={busy === `accept-${request.id}`}
+              onClick={() => void mutate(`accept-${request.id}`, async () => {
               editorValue(await client.call(endpoints.accessDecide, {
                 params: { p: workspace.scope.projectId, id: request.id }, query: {},
                 body: { accept: true, expectedVersion: request.version },

@@ -39,6 +39,13 @@ const aiConversation = z.strictObject({
   messages: z.array(z.strictObject({ role: z.enum(["user", "assistant"]), text: z.string() })),
 });
 const aiSecurity = z.strictObject({ confidential: z.boolean(), version: z.number().int().nonnegative() });
+export const RemoteBindingViewSchema = z.strictObject({
+  provider: z.enum(["github", "gitlab", "git"]), branch: z.string().min(1), version: z.number().int().nonnegative(),
+  /** The bound grant when the requester owns it; null when another member's connection holds the binding. */
+  connection: z.strictObject({
+    id, label: z.string(), state: AdapterGrantSchema.unwrap().shape.state, version: z.number().int().nonnegative(),
+  }).nullable(),
+});
 export const adapterEndpoints = {
   importCreate: r("POST", "/api/imports", { params: none, query: none, body: z.union([ImportFormSchema, z.strictObject({ kind: z.enum(["zip", "docx", "markdown", "git", "github", "open-in"]), name: z.string(), workspaceId: id.optional(), source: ImportSourceSchema, ...ImportSelectionSchema.unwrap().shape })]), output: OperationSchema, ...key, successStatus: 202 }),
   importUploadCreate: r("POST", "/api/import-uploads", { params: none, query: none, body: ImportUploadFormSchema, output: ImportUploadSchema, ...key, successStatus: 201 }),
@@ -59,6 +66,7 @@ export const adapterEndpoints = {
   connectionTest: r("POST", "/api/connections/:id/test", { params: ids, query: none, body: z.strictObject(version), output: z.strictObject({ ok: z.boolean(), reason: z.string().optional() }) }),
   connectionCursor: r("GET", "/api/connections/:id/cursor", { params: ids, query: z.strictObject({ action: z.string().min(1), projectId: id.optional() }), body: noBody, output: z.strictObject({ cursor: z.string().nullable(), grantVersion: z.number().int().nonnegative() }) }),
   connectionDelete: r("DELETE", "/api/connections/:id", { params: ids, query: none, body: z.strictObject(version), output: OkSchema }),
+  remoteBindingGet: r("GET", "/api/projects/:p/remote-binding", { params: p, query: none, body: noBody, output: z.strictObject({ binding: RemoteBindingViewSchema.nullable() }) }),
   connectionAction: r("POST", "/api/connections/:id/actions", { params: ids, query: none, body: z.strictObject({ action: z.string().min(1), projectId: id.optional(), parameters: z.record(z.string(), z.unknown()), expectedCursor: z.string().nullable().optional(), ...version }), output: OperationSchema, ...key, successStatus: 202 }),
   aiRunCreate: r("POST", "/api/projects/:p/ai/runs", { params: p, query: none, body: z.strictObject({ scope, mode: z.enum(["ask", "agent"]), tool: AiToolSchema, prompt: z.string(), fileIds: z.array(id), projectSearch: z.boolean().optional(), selection: z.strictObject({ fileId: id, from: z.number().int().nonnegative(), to: z.number().int().nonnegative(), text: z.string() }).optional(), diagnosticId: id.optional(), imageUploadIds: z.array(id).optional(), conversationId: id.optional() }), output: AiRunSchema, ...key, successStatus: 202 }),
   aiRunGet: r("GET", "/api/ai/runs/:id", { params: ids, query: none, body: noBody, output: AiRunSchema }),

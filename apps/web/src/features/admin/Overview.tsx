@@ -18,8 +18,7 @@ export function Overview({ data, refresh, navigate }: {
     { label: "Compile queue", value: data.queuedJobs.toLocaleString(), detail: `${data.runningJobs.toLocaleString()} running`, path: "/admin/workers" },
   ];
   return <>
-    <div className="admin-row admin-page-heading"><div><h1>Server overview</h1>
-      <p className="admin-muted">Account, storage and compilation activity reported by this instance.</p></div><Button onClick={refresh}>Refresh overview</Button></div>
+    <div className="admin-row admin-page-heading"><div><h1>Server overview</h1></div><Button onClick={refresh}>Refresh overview</Button></div>
     <div className="admin-overview-cards">
       {counts.map(item => <section className="admin-overview-card" key={item.label}>
         <h2>{item.label}</h2><strong>{item.value}</strong><p>{item.detail}</p>

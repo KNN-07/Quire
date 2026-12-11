@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Artifact } from "@quire/contracts";
 import { editorValue } from "../shared";
@@ -18,6 +18,11 @@ export function useArtifact(input: {
   const { client, workspace, artifact } = input;
   const [data, setData] = useState<ArtifactData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const headers = useRef(workspace.requestHeaders);
+  headers.current = workspace.requestHeaders;
+  // Artifact bytes are immutable; only their identity or the authority reading them restarts the fetch.
+  const authority = JSON.stringify([workspace.scope.projectId, workspace.scope.branch, workspace.access.actorId,
+    workspace.access.capabilities.read, workspace.requestHeaders["x-project-token"] ?? null]);
   useEffect(() => {
     const abort = new AbortController();
     let url: string | null = null;
@@ -25,7 +30,7 @@ export function useArtifact(input: {
     setError(null);
     if (artifact) {
       void client.call(endpoints.artifactContent, {
-        params: { id: artifact.id }, query: {}, body: undefined, headers: workspace.requestHeaders,
+        params: { id: artifact.id }, query: {}, body: undefined, headers: headers.current,
       }, abort.signal).then(result => {
         const bytes = editorValue(result);
         if (abort.signal.aborted) return;
@@ -37,7 +42,7 @@ export function useArtifact(input: {
       });
     }
     return () => { abort.abort(); if (url) URL.revokeObjectURL(url); };
-  }, [client, workspace, artifact?.id, artifact?.mime]);
+  }, [client, authority, artifact?.id, artifact?.mime]);
   return { data: data?.id === artifact?.id ? data : null, error };
 }
 

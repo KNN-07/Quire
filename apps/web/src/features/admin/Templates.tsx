@@ -61,7 +61,7 @@ export function Templates({ client }: { readonly client: AdminClient }) {
   return <section aria-labelledby="admin-templates-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-templates-title">Templates</h1>
       <Button onClick={templates.refresh}>Refresh</Button><Button variant="primary" onClick={() => setEditing("new")}>Create template</Button></div>
-    <p className="admin-muted">Review submitted source versions before publishing. Existing project copies remain independent.</p>
+    <p className="admin-muted">Changes to a template apply to new projects.</p>
     {message && <p role="status" className="admin-message">{message}</p>}
     {templates.error ? <p role="alert">{templates.error}</p> : templates.loading ? <Spinner label="Loading templates" />
       : templates.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
@@ -94,11 +94,10 @@ export function Templates({ client }: { readonly client: AdminClient }) {
       onClose={() => { if (!busy) setSelected(null); }}
       footer={<><Button disabled={busy} onClick={() => setSelected(null)}>Cancel</Button>
         <Button busy={busy} variant="primary" onClick={() => void advance()}>{selected ? transitions[selected.status]?.label : "Confirm"}</Button></>}>
-      {selected && <><h2>{selected.name}</h2><p>{selected.description || "No description supplied."}</p>
+      {selected && <><h2>{selected.name}</h2>{selected.description && <p>{selected.description}</p>}
         <dl className="admin-values"><div><dt>License</dt><dd>{selected.license}</dd></div>
           <div><dt>Visibility</dt><dd>{selected.visibility}</dd></div><div><dt>Status</dt><dd>{selected.status}</dd></div>
-          <div><dt>Source snapshot</dt><dd><code>{selected.snapshotId}</code></dd></div></dl>
-        <p>The server checks the selected version, your publication role and the current template state.</p></>}
+          <div><dt>Source snapshot</dt><dd><code>{selected.snapshotId}</code></dd></div></dl></>}
       {message && <p role="alert">{message}</p>}
     </Modal>
   </section>;

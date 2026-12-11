@@ -76,7 +76,7 @@ test("shares with live owner updates and persists invitations and link revocatio
     })).status()).toBe(404);
   } finally { await revokedReader.close(); }
   await page.reload({ waitUntil: "domcontentloaded" });
-  await waitForRenderedText(page, "Only named people can open this project.");
+  await waitForRenderedText(page, "Only people added above can open this project.");
   console.info("P2U_REVIEW_SHARE_STAGE", "link-revoked");
   await using mobile = await authenticatedContext(browser, app, {
     viewport: { width: 390, height: 844 },

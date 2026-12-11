@@ -46,10 +46,58 @@ try {
   // Then: a real failure is rendered with a usable lookup control.
   assert.match(await page.getByRole("alert").textContent(), /NOT_FOUND/);
   assert.equal(await page.getByRole("textbox", { name: "Institution slug", exact: true }).inputValue(), "missing");
+  const join = page.getByRole("button", { name: "Join institution", exact: true });
+  const enrollments = async () => (await (await context.request.get(`${origin}/__fixture`)).json()).enrollments.length;
+
+  // Given: a signed-out visitor on a published institution.
   await page.goto(`${origin}/institutions/test-lab`);
-  await page.getByRole("button", { name: "Join institution", exact: true }).click();
+  // Then: the card offers sign-in that returns here, never a Join action.
+  const signIn = page.getByRole("link", { name: "Sign in to join", exact: true });
+  await signIn.waitFor({ state: "visible" });
+  assert.equal(await signIn.getAttribute("href"), "/sign-in?returnTo=%2Finstitutions%2Ftest-lab");
+  assert.equal(await page.getByRole("link", { name: "Create an account", exact: true }).getAttribute("href"), "/sign-up?returnTo=%2Finstitutions%2Ftest-lab");
+  assert.equal(await join.count(), 0);
+
+  // Given: a signed-in account whose verified emails do not match the published domain.
+  await context.request.post(`${origin}/__fixture`, { data: "ineligible" });
+  await page.goto(`${origin}/institutions/test-lab?session=signed-in`);
+  await page.getByText("Your currently verified emails do not match this institution's configured domains.", { exact: true }).waitFor({ state: "visible" });
+  // Then: the known-denied Join action is absent and the remedy is explained.
+  assert.equal(await join.count(), 0);
+  assert.equal(await page.getByRole("link", { name: "your account settings", exact: true }).getAttribute("href"), "/settings/profile");
+  await page.getByRole("button", { name: "Check eligibility again", exact: true }).click();
+  await page.getByText("Your currently verified emails do not match this institution's configured domains.", { exact: true }).waitFor({ state: "visible" });
+  assert.equal(await enrollments(), 0);
+
+  // Given: an institution with no published enrollment domains.
+  await page.goto(`${origin}/institutions/open-lab?session=signed-in`);
+  await page.getByText("This institution has not published any enrollment domains, so no account can join it yet.", { exact: true }).waitFor({ state: "visible" });
+  assert.equal(await join.count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Check eligibility again", exact: true }).count(), 0);
+  assert.equal(await enrollments(), 0);
+
+  // Given: the eligibility check itself fails.
+  await context.request.post(`${origin}/__fixture`, { data: "eligibility-error" });
+  await page.goto(`${origin}/institutions/test-lab?session=signed-in`);
+  // Then: the failure is reported with a retry, not an unverified Join.
+  await page.getByRole("alert").filter({ hasText: "Could not check your eligibility." }).waitFor({ state: "visible" });
+  assert.match(await page.getByRole("alert").filter({ hasText: "Could not check your eligibility." }).textContent(), /UNAVAILABLE: Eligibility store unavailable/);
+  assert.equal(await join.count(), 0);
+  await context.request.post(`${origin}/__fixture`, { data: "eligible" });
+  await page.getByRole("button", { name: "Check eligibility again", exact: true }).click();
+
+  // Given: an eligible account recovered from the failed check.
+  // When: joining.
+  await join.click();
+  // Then: enrollment is accepted and the card moves to reconfirmation.
   await page.getByRole("status").filter({ hasText: "Enrollment accepted" }).waitFor({ state: "visible" });
-  console.log("HTTP_STATES", JSON.stringify({ configuredPeriod: true, acceptedReceipt: true, idempotencyHeader: true, institutionMissing: true }));
+  await page.getByText("Institution eligibility is current.", { exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Reconfirm institution eligibility", exact: true }).waitFor({ state: "visible" });
+  assert.equal(await join.count(), 0);
+  assert.equal(await enrollments(), 1);
+  await context.request.post(`${origin}/__fixture`, { data: "unconfigured" });
+  console.log("HTTP_STATES", JSON.stringify({ configuredPeriod: true, acceptedReceipt: true, idempotencyHeader: true, institutionMissing: true,
+    institutionSignedOut: true, institutionIneligible: true, institutionNoDomains: true, institutionCheckFailed: true }));
 
   for (const width of [1440, 390]) for (const theme of ["light", "dark"]) {
     const mobile = width === 390;

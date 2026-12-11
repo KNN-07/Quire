@@ -274,7 +274,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
 
     <Modal open={restoreTarget !== null} onClose={() => setRestoreTarget(null)}
       title={restoreTarget?.fileIds ? "Recover deleted file" : "Restore project version"}
-      description="Restore creates a new revision and document epoch. Collaborators must resynchronize; permanent comment tombstones are not resurrected."
+      description={restoreTarget?.fileIds ? "Recover only the selected file in a new revision." : "Restore all project files to this version in a new revision."}
       footer={<><Button onClick={() => setRestoreTarget(null)}>Cancel</Button>
         <Button variant="primary" busy={busy === "restore"} onClick={() => {
           if (!restoreTarget) return;
@@ -292,9 +292,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
             setSuccess(restoreTarget.fileIds ? "Deleted file recovered in a new revision." : "Version restored in a new revision.");
           });
         }}>{restoreTarget?.fileIds ? "Recover file" : "Restore version"}</Button></>}>
-      <p>{restoreTarget?.fileIds
-        ? "Only the selected historical file is restored; unrelated current files are preserved."
-        : "The complete historical tree becomes the new current revision."}</p>
+      <p>Collaborators must sync with the restored revision. Permanently deleted comments stay deleted.</p>
     </Modal>
   </section>;
 }

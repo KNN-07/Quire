@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import { mkdir } from "node:fs/promises";
 import { connectionApplication } from "../../../ui-integrations/application";
-import { startEditorBrowser, waitForRenderedText } from "../../../ui-editor/shared/browser";
+import { startEditorBrowser } from "../../../ui-editor/shared/browser";
 
-test("sign-in intro retains visible styling across fresh and changed system themes", async () => {
+test("sign-in brand stays visible across fresh and changed system themes", async () => {
   const evidence = `docs/evidence/p21-intro-rendering/${crypto.randomUUID()}`;
   await mkdir(evidence, { recursive: true });
   await using app = await connectionApplication();
@@ -18,13 +18,11 @@ test("sign-in intro retains visible styling across fresh and changed system them
     try {
       const page = await context.newPage();
       await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
-      await waitForRenderedText(page, "Continue with Google");
+      await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor();
       for (const mode of ["fresh-dark", "light", "changed-dark"] as const) {
         if (mode !== "fresh-dark") await page.emulateMedia({ colorScheme: mode === "light" ? "light" : "dark" });
         await page.evaluate(() => document.fonts.ready);
-        const style = await page.locator(".account-intro").evaluate(element => {
-          const label = element.querySelector(".account-statement");
-          if (!label) throw new Error("Missing intro heading");
+        const style = await page.getByRole("link", { name: "Quire home" }).evaluate(label => {
           const computed = getComputedStyle(label);
           const box = label.getBoundingClientRect();
           return { color: computed.color, opacity: computed.opacity, visibility: computed.visibility,

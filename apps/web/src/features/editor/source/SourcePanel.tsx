@@ -48,7 +48,9 @@ function SourcePanelContent(props: SourcePanelProps) {
   const [keysLoading, setKeysLoading] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [languageShortcut, setLanguageShortcut] = useState<{ readonly key: string; readonly anchor: number; readonly head: number; readonly text: string } | null>(null);
-  const sharedUndo = useMemo(() => new UndoManager(props.document.source), [props.document]);
+  // Effect-owned, so a remount that destroys one manager never reuses it for the next view.
+  const [undoOwner, setUndoOwner] = useState<{ readonly document: SourcePanelProps["document"]; readonly manager: UndoManager } | null>(null);
+  const sharedUndo = undoOwner?.document === props.document ? undoOwner.manager : null;
   const otherIndex = useRef<TexIndex>(emptyIndex);
   const currentIndex = useMemo(() => texIndex(source), [source]);
   const completionIndex = useRef<TexIndex>(emptyIndex);
@@ -68,11 +70,15 @@ function SourcePanelContent(props: SourcePanelProps) {
   const copy = sourceCatalog[language];
   const online = snapshot.persistence.kind === "saved" || snapshot.persistence.kind === "saving";
   useEffect(() => () => imageUpload.current?.abort(), [props.document]);
-  useEffect(() => () => sharedUndo.destroy(), [sharedUndo]);
+  useEffect(() => {
+    const manager = new UndoManager(props.document.source);
+    setUndoOwner({ document: props.document, manager });
+    return () => manager.destroy();
+  }, [props.document]);
   useEffect(() => { if (tracking.draft.enabled) imageUpload.current?.abort(); }, [tracking.draft.enabled]);
   useEffect(() => {
     const node = parent.current;
-    if (!node) return undefined;
+    if (!node || !sharedUndo) return undefined;
     const initial = trackingLatest.current.draft.enabled ? trackingLatest.current.draft.text : props.document.source.toJSON();
     otherIndex.current = emptyIndex;
     completionIndex.current = texIndex(initial);

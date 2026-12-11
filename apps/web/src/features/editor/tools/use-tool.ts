@@ -11,15 +11,16 @@ export function useTool(props: ToolsPanelProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const run = useCallback(async (action: () => Promise<void>) => {
+  const run = useCallback(async (action: () => Promise<void>, signal?: AbortSignal) => {
     setBusy(true);
     setMessage("");
     setError("");
     try { await action(); }
     catch (caught) {
+      if (signal?.aborted) return;
       if (!(caught instanceof Error)) throw caught;
       setError(caught instanceof ZodError ? caught.issues.map(issue => issue.message).join("; ") : caught.message);
-    } finally { setBusy(false); }
+    } finally { if (!signal?.aborted) setBusy(false); }
   }, []);
   const blocked = toolBlocked(props);
   const connecting = props.document?.getSnapshot().persistence.kind === "connecting";

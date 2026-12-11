@@ -118,19 +118,24 @@ export function ManageUser({ client, user, onClose, onComplete }: DialogProps & 
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
+  const deleted = Boolean(user.deletedAt);
+  const restorable = deleted && user.managedBy !== null;
   return <Modal open className="admin-template-dialog" title={`Manage ${user.name}`} description={user.primaryEmail}
     onClose={() => { if (!busy) onClose(); }}
-    footer={<><Button disabled={busy} onClick={onClose}>Cancel</Button>
-      {user.deletedAt ? <Button variant="primary" busy={busy} onClick={() => void restore()}>Restore account</Button>
-        : <Button variant="primary" type="submit" form="manage-user" busy={busy}>Save changes</Button>}</>}>
+    footer={<><Button disabled={busy} onClick={onClose}>{deleted && !restorable ? "Close" : "Cancel"}</Button>
+      {restorable ? <Button variant="primary" busy={busy} onClick={() => void restore()}>Restore account</Button>
+        : !deleted && <Button variant="primary" type="submit" form="manage-user" busy={busy}>Save changes</Button>}</>}>
     <form id="manage-user" className="admin-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <Field label="Full name" required autoFocus value={name} disabled={Boolean(user.deletedAt)}
+      {deleted && <p className="admin-muted">{restorable
+        ? "This account is managed by a team. It can be restored only while that team still retains it."
+        : "This account was permanently deleted and cannot be restored. Only accounts retained by a managing team can be restored."}</p>}
+      <Field label="Full name" required autoFocus value={name} disabled={deleted}
         onChange={event => setName(event.currentTarget.value)} />
-      <label className="admin-check"><input type="checkbox" checked={operator} disabled={Boolean(user.deletedAt)}
+      <label className="admin-check"><input type="checkbox" checked={operator} disabled={deleted}
         onChange={event => setOperator(event.currentTarget.checked)} />Instance operator</label>
-      <label className="admin-check"><input type="checkbox" checked={suspended} disabled={Boolean(user.deletedAt)}
+      <label className="admin-check"><input type="checkbox" checked={suspended} disabled={deleted}
         onChange={event => setSuspended(event.currentTarget.checked)} />Suspend account access</label>
-      {!user.deletedAt && <section aria-label="Group memberships">
+      {!deleted && <section aria-label="Group memberships">
         <h2>Groups</h2>
         {user.groups.length ? <ul className="admin-group-list">{user.groups.map(group => <li key={group.membership.id}>
           <span>{group.name} <small>{group.membership.role}</small></span>
@@ -144,7 +149,7 @@ export function ManageUser({ client, user, onClose, onComplete }: DialogProps & 
           </select>
         </label><Button disabled={!organizationId || busy} onClick={() => void addGroup()}>Add member</Button></div>
       </section>}
-      {!user.deletedAt && <section aria-label="Session access">
+      {!deleted && <section aria-label="Session access">
         {revoking ? <><p>Revoke all active sessions for {user.name}?</p><Button variant="danger" busy={busy} onClick={() => void revoke()}>Confirm revocation</Button>
           <Button disabled={busy} onClick={() => setRevoking(false)}>Keep sessions</Button></>
           : <Button disabled={busy} onClick={() => setRevoking(true)}>Revoke sessions</Button>}

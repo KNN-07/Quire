@@ -38,10 +38,12 @@ test("institution controls preserve self-enrollment and the native portal enforc
     }
     const portal = await user.context.newPage();
     await portal.goto(`${app.url.origin}/institutions/${org.slug}`, { waitUntil: "domcontentloaded" });
-    const denied = portal.waitForResponse(response => response.url().endsWith(`/api/institutions/${org.slug}/enroll`) && response.request().method() === "POST");
-    await portal.getByRole("button", { name: "Join institution", exact: true }).click();
-    expect((await denied).status()).toBe(403);
-    await portal.getByRole("alert").waitFor();
+    await portal.getByText("Your currently verified emails do not match this institution's configured domains.", { exact: true }).waitFor();
+    expect(await portal.getByRole("button", { name: "Join institution", exact: true }).count()).toBe(0);
+    // The server still refuses enrollment the page no longer offers.
+    const denied = await user.context.request.post(`${app.url.origin}/api/institutions/${org.slug}/enroll`, {
+      headers: { origin: app.url.origin, "x-csrf-token": user.session.csrfToken, "idempotency-key": crypto.randomUUID() }, data: {} });
+    expect(denied.status()).toBe(403);
     expect(await app.application.runtime.db.get("SELECT id FROM members WHERE organization_id=? AND user_id=?", [ids.institution, ids.outsider])).toBeNull();
     expect((await operator.context.request.patch(path, { headers, data: { domains: ["quire.local"], expectedVersion: org.version + 1 } })).status()).toBe(200);
     await portal.reload({ waitUntil: "domcontentloaded" });

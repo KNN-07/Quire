@@ -51,3 +51,7 @@ export function authPath(path: string, returnTo: string | null): string {
   if (returnTo) destination.searchParams.set("returnTo", returnTo);
   return destination.pathname + destination.search;
 }
+/** Recovery for FRESH_AUTH_REQUIRED: shows the sign-in form even when a session exists, so signing in issues a new session. */
+export function freshSignInPath(returnTo: string): string {
+  return authPath("/sign-in?reauth=1", returnTo);
+}

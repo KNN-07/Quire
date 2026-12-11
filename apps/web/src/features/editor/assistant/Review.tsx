@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BranchSchema, endpoints } from "@quire/contracts";
 import type { Id } from "@quire/contracts";
-import { Button, Icon } from "../../../ui";
+import { Button } from "../../../ui";
 import { editorValue } from "../shared";
 import type { AssistantState } from "./use-assistant";
 
@@ -42,7 +42,7 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
   if (!edits.length) return null;
   return <section aria-label="Proposed changes" className="qa-assistant__review">
     <header className="qa-assistant__review-header">
-      <Icon name="sparkle" /><h3>Review changes</h3><span>{pending.length} pending</span>
+      <h3>Review changes</h3><span>{pending.length} pending</span>
       <div className="qa-assistant__actions">
         <Button size="small" disabled={disabled || !pending.length} onClick={() => void state.execute(() => decide("reject", pending.map(edit => edit.id)))}>Reject all</Button>
         <Button size="small" variant="ai" disabled={disabled || !pending.length} onClick={() => void state.execute(() => decide("accept", pending.map(edit => edit.id)))}>Accept all</Button>

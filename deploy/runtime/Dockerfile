@@ -10,6 +10,7 @@ RUN bun install --frozen-lockfile
 COPY services ./services
 COPY workers ./workers
 COPY deploy ./deploy
+COPY site/assets/editor.png ./site/assets/editor.png
 RUN bun --bun vite build --config apps/web/vite.config.ts
 
 FROM ${BUN_IMAGE}

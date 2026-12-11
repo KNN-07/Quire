@@ -23,12 +23,11 @@ export function ProviderState(props: ToolsPanelProps) {
       if (!abort.signal.aborted) setCapabilities(account.capabilities);
       const page = editorValue(grants);
       if (!abort.signal.aborted) { setConnections(page.items); setCursor(page.nextCursor); }
-    });
+    }, abort.signal);
     return () => abort.abort();
   }, [props.client, state.run]);
   return <section aria-label="Provider configuration">
     <h2>Provider configuration</h2>
-    <p>Connection state is reported by this server. Reference retrieval and AI execution belong to their configured adapters.</p>
     <dl>{Object.entries(capabilities ?? {}).filter(([name]) => /reference|zotero|mendeley|readcube|crossref|arxiv|semantic|dimension|doi|ai/i.test(name)).map(([name, capability]) =>
       <div key={name}><dt>{name}</dt><dd>{capability.state}{capability.reason ? `: ${capability.reason}` : ""}</dd></div>)}</dl>
     <ul>{connections.map(connection => <li key={connection.id}>{connection.provider}: {connection.label} ({connection.state})</li>)}</ul>

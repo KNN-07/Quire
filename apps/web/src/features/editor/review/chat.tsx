@@ -104,8 +104,7 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
     <div className="quire-chat__body" ref={scroller}>
       {disabledReason && <PanelMessage>{disabledReason}</PanelMessage>}
       {messages === null ? <div className="quire-review__loading"><Spinner label="Loading chat" /></div>
-        : messages.length === 0 ? <EmptyState className="quire-chat__empty" icon="comment" title="No messages yet"
-          description={enabled ? "Start a conversation with collaborators on this branch. The Assistant has its own chat." : "There is no visible chat history."} />
+        : messages.length === 0 ? <EmptyState className="quire-chat__empty" icon="comment" title="No messages yet" />
         : <ol className="quire-chat__messages">{messages.map((message, index) => {
           const own = message.authorId === workspace.access.actorId;
           const previous = messages[index - 1];

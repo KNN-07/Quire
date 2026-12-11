@@ -27,7 +27,7 @@ export function FigurePanel(props: ToolsPanelProps) {
   const images = props.workspace.files.filter(projectFigure);
   return <section className="q-figure-panel" aria-label="Insert figure">
     <h2>Insert figure</h2>
-    <p>Insert an existing project image (including saved generated output), upload original bytes, or create a linked image. PNG, JPEG and PDF work with PDF engines; EPS requires a compatible TeX environment. Insertion loads graphicx in the main document when needed.</p>
+    <p>Use PNG, JPEG or PDF with a PDF engine. EPS requires a compatible TeX environment. Quire adds graphicx to the main document when needed.</p>
     <form className="editor-tools__stack" onSubmit={event => { event.preventDefault(); void state.run(async () => {
       if (!state.canWrite || !props.authoring || !props.document || props.document.getSnapshot().readOnly) {
         throw new TypeError("Open an editable source document before inserting.");

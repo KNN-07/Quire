@@ -34,7 +34,7 @@ export function Updates({ client, navigate }: { readonly client: AdminClient; re
   }
   return <section aria-labelledby="admin-updates-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-updates-title">Updates</h1><Button onClick={releases.refresh}>Check releases</Button></div>
-    <p className="admin-muted">Review signed releases and schedule installation. The server checks compatibility before admitting an update.</p>
+    <p className="admin-muted">Only signed, compatible releases can be installed.</p>
     {operation && <div className="admin-message"><p role="status">Update request: {operation.status}.</p>
       <Button onClick={() => navigate(`/admin/support?operation=${operation.id}`)}>View progress</Button></div>}
     {error && <p role="alert">{error}</p>}
@@ -50,7 +50,7 @@ export function Updates({ client, navigate }: { readonly client: AdminClient; re
             onClick={() => { setSelected(release); setSchedule(""); setRequestedAt(null); setAutomatic(false); setRequestKey(crypto.randomUUID()); setError(""); }}>
             Schedule update</Button></td>
         </tr>)}</tbody>
-      </table></div> : <EmptyState icon="refresh" title="No releases available" description="No releases have been returned by the configured release source." />}
+      </table></div> : <EmptyState icon="refresh" title="No releases available" />}
     <div className="admin-row">{cursor && <Button onClick={() => setCursor(undefined)}>First page</Button>}
       {releases.resource?.data.nextCursor && <Button onClick={() => setCursor(releases.resource?.data.nextCursor ?? undefined)}>Next page</Button>}</div>
     <Modal open={selected !== null} title={selected ? `Install ${selected.version}` : "Schedule update"} onClose={() => { if (!busy) setSelected(null); }}

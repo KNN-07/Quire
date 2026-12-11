@@ -90,7 +90,6 @@ export function CreationSettings(props: {
       {selected && <p className="p-env-status" data-tone="ok"><Icon name="check" />{selected.execution.state === "admitted"
         ? "Toolchain probes passed. Signed execution admitted."
         : "Toolchain probes passed. This deployment is not controlled by signed installation admission."}</p>}
-      <p className="p-hint">You can change these later in project settings.</p>
     </fieldset>
   </section>;
 }

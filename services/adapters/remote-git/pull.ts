@@ -7,6 +7,7 @@ import { GitRepository } from "../../core/git";
 import { treeInputs } from "../../core/git/trees";
 import type { AdapterServices, ActionContext, PreparedAction } from "../shared";
 import { RemoteRepository } from "./git-process";
+import { acquireBranchLease } from "./lease";
 import type { GitCredentials, RemoteGitOptions } from "./git-process";
 import type { RemoteGitStore } from "./store";
 import type { RemoteProvider } from "./types";
@@ -74,7 +75,7 @@ export async function preparePull(input: {
     ...(input.options ? { options: input.options } : {}),
   });
   const scope = { projectId: binding.projectId, branch };
-  const lease = await input.services.context.branches.acquire(scope, crypto.randomUUID(), 60_000);
+  const lease = await acquireBranchLease(input.services.context.branches, scope, 60_000);
   if (!lease) {
     await remote[Symbol.asyncDispose]();
     throw new ServiceError("BRANCH_BUSY", 409, "Another writer owns this branch");

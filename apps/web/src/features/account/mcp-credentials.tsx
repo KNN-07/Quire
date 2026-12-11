@@ -44,7 +44,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
 
   return <>
     <Panel title="MCP credentials">
-      <p className="account-muted">Give a local agent access to one project branch. The agent can only use permissions your account has on that branch.</p>
+      <p className="account-muted">A local agent can use this credential on one project branch, within your account permissions.</p>
       {projects.loading && <p role="status">Loading projects…</p>}
       {projects.error && <><Notice error={projects.error} message="" /><Button onClick={projects.reload}>Retry loading projects</Button></>}
       {projects.data?.size === 0 && <p>No projects are available. Create a project or ask for access to one.</p>}
@@ -94,7 +94,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
         <fieldset disabled={busy}>
           <legend>Optional permissions</legend>
           <div>
-            <p className="account-muted">Every credential can read. Select the additional permissions this agent needs.</p>
+            <p className="account-muted">Read access is included.</p>
             {optionalPermissions.map(permission => <Check key={permission} label={permissionLabels[permission]} name={permission} checked={false} />)}
           </div>
         </fieldset>

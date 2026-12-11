@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Result } from "@quire/contracts";
-import { BrandMark, Button, Field, Icon } from "../../ui";
+import { BrandMark, Button, Field } from "../../ui";
 import { mutationHeaders, Notice, unwrap, useAction, value } from "./shared";
 import type { AccountPageProps } from "./shared";
 import { StartingPoint } from "./starting-point";
@@ -22,17 +22,10 @@ function authResult<T>(result: Result<T>): T {
 
 function AuthShell({ signup = false, children }: { readonly signup?: boolean; readonly children: ReactNode }) {
   return <div className={`account-auth${signup ? " account-signup" : ""}`}>
-    <aside className="account-intro" aria-label="About Quire">
+    <header className="account-intro">
       <a href="/" aria-label="Quire home"><BrandMark /></a>
-      <div className="account-intro__body">
-        <p className="account-statement q-enter">{signup ? "Your first paper starts here." : <>Write LaTeX together.<br />Version it like code.</>}</p>
-        {signup ? <ol className="q-stagger"><li>Create your account</li><li>Verify your email</li><li>Pick a starting point</li></ol> : <>
-          <div className="account-equation">z<sub>t+1</sub> = f<sub>θ</sub>(z<sub>t</sub>, a<sub>t</sub>) + ε<sub>t</sub></div>
-          <ul className="q-stagger"><li><Icon name="columns" />Source, split, visual and PDF views with SyncTeX</li><li><Icon name="branch" />Real Git underneath: branch, diff, push to GitHub or GitLab</li><li><Icon name="building" />Your organization’s SSO, templates and TeX Live image</li></ul>
-        </>}
-      </div>
-      <p>© 2026 Quire</p>
-    </aside>
+      {signup && <ol aria-label="Account setup"><li>Create your account</li><li>Verify your email</li><li>Pick a starting point</li></ol>}
+    </header>
     <main className="account-auth__body"><div className="account-auth__form account-stack">{children}</div></main>
   </div>;
 }
@@ -46,11 +39,13 @@ export function SignIn(props: AccountPageProps) {
     if (billingReturnPath(path, location.origin)) clearBillingReturn();
     if (props.path === location.pathname + location.search + location.hash) props.navigate(finishShareSignIn(props.path, path));
   }
-  // An existing session skips the form; a sign-in completed here navigates itself.
-  const [signedInOnEntry] = useState(props.signedIn === true);
+  // An existing session skips the form unless the server asked for a fresh sign-in; a sign-in completed here navigates itself.
+  const reauth = params.get("reauth") === "1";
+  const [signedInOnEntry] = useState(props.signedIn === true && !reauth);
   useEffect(() => { if (signedInOnEntry) navigate(returnTo); }, [signedInOnEntry]);
   if (signedInOnEntry) return null;
-  return <AuthShell><div><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></div>
+  return <AuthShell><div>{reauth ? <><h1>Sign in again</h1><p className="account-muted">This action needs a recent sign-in. Confirm your account to continue.</p></>
+    : <><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></>}</div>
     <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange}
       navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery /><div className="account-divider">or with email</div>
     {availability.options && !availability.options.passwordEnabled && <p className="account-muted">Password sign-in is disabled by this server. Use an enabled identity provider.</p>}
@@ -111,7 +106,7 @@ export function SignUp(props: AccountPageProps) {
       </form>
       <a href={signInPath}>Continue to sign in</a>
       <a href={authPath("/sign-up?step=create", returnTo)} onClick={() => rememberOnboardingScreen("create")}>Use a different email</a>
-      <p className="account-muted">No message? Contact your server administrator to check mail delivery. This server has no resend endpoint.</p>
+      <p className="account-muted">If the email hasn’t arrived, ask your server administrator to check mail delivery.</p>
     </> : <>
       <div><h1>Create your account</h1><p>Already have one? <a href={authPath("/sign-in", returnTo)}>Sign in</a></p></div>
       {billingReturnPath(returnTo, location.origin) && <p>Verify your email and sign in to continue to your selected plan. Creating a project is optional.</p>}

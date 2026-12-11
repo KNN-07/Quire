@@ -108,7 +108,7 @@
   .admin-table td::before{content:attr(data-label);display:block;color:var(--q-secondary);font-weight:500}
   .admin-table tr{margin-block-end:var(--q-space-7)}
   .admin-main .admin-values .admin-values{padding-inline-start:var(--q-space-5)}
-  .admin-architecture svg{display:none}
+  .admin-architecture,.admin-topology-table{display:none}
   .admin-architecture-mobile{display:grid;gap:var(--q-space-5);padding-inline-start:var(--q-space-9)}
   .admin-header{flex-wrap:wrap;height:auto;min-block-size:var(--q-header-height);padding-block:var(--q-space-3)}
 }
@@ -178,8 +178,6 @@
   .admin-section{margin-block-start:var(--q-space-9)}
   .admin-page-heading h2{flex-basis:100%}
   .admin-data-table td::before{text-transform:capitalize}
-  .admin-architecture{border:0;background:none;padding:0}
-  .admin-architecture figcaption{margin-block-end:var(--q-space-5)}
   .admin-resource>.admin-table tr{margin:0;padding:var(--q-space-5) var(--q-space-7);border-block-end:1px solid var(--q-border)}
   .admin-resource>.admin-table tr:last-child{border-block-end:0}
   .admin-resource>.admin-table td{border:0;padding:var(--q-space-2) 0}

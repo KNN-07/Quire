@@ -1,4 +1,5 @@
-import { endpoints } from "@quire/contracts";
+import { z } from "zod";
+import { endpoints, IdSchema } from "@quire/contracts";
 import { ServiceError } from "@quire/runtime";
 import type { ServiceModule } from "@quire/runtime";
 import type {
@@ -7,6 +8,7 @@ import type {
   AdapterServices,
 } from "../shared";
 import { defineAction } from "../shared";
+import { CoreProjects } from "../../core/base";
 import { actor } from "../../core/base/http";
 import { migrations } from "./migrations";
 import { githubContribution, gitlabContribution } from "./providers";
@@ -18,6 +20,15 @@ import { RemoteGitStore } from "./store";
 import type { RemoteGitOptions } from "./git-process";
 import { RemoteRepository } from "./git-process";
 import { genericCredentials, registerGenericCredentials } from "./credentials";
+import { RemoteProviderSchema } from "./types";
+
+const BindingViewRowSchema = z.object({
+  provider: RemoteProviderSchema,
+  grant_id: IdSchema,
+  branch: z.string().min(1),
+  version: z.number().int().nonnegative(),
+  owner_id: z.string().nullable(),
+});
 
 export type RemoteGitIntegrationOptions = RemoteGitOptions & {
   /** Standalone-only fallback. Composed applications leave imports to interchange. */
@@ -118,6 +129,25 @@ export function createRemoteGitIntegration(options: RemoteGitIntegrationOptions 
       const store = new RemoteGitStore(adapterServices);
       await recoverRemoteGit(adapterServices, store);
       registerGenericCredentials(context, adapterServices, transportOptions);
+      context.routes.register(endpoints.remoteBindingGet, async (input, request) => {
+        const actorId = await actor(context, request);
+        const projects = new CoreProjects(context);
+        const project = await projects.getProject(input.params.p);
+        await projects.authorize(actorId, { projectId: project.id, branch: project.defaultBranch }, "read");
+        const row = await context.db.get(
+          "SELECT b.provider,b.grant_id,b.branch,b.version,g.owner_id FROM remote_bindings b LEFT JOIN provider_grants g ON g.id=b.grant_id WHERE b.project_id=?",
+          [project.id],
+        );
+        if (!row) return { binding: null };
+        const binding = BindingViewRowSchema.parse(row);
+        const grant = binding.owner_id === actorId ? await adapterServices.grants.read(actorId, binding.grant_id) : null;
+        return { binding: {
+          provider: binding.provider,
+          branch: binding.branch,
+          version: binding.version,
+          connection: grant && { id: grant.id, label: grant.label, state: grant.state, version: grant.version },
+        } };
+      });
       if (!registerImportRoute) return;
       context.routes.register(endpoints.importCreate, async (input, request) => {
         const actorId = await actor(context, request);

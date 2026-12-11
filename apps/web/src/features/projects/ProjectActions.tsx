@@ -2,7 +2,7 @@ import { useState } from "react";
 import { assertNever, endpoints, resourceVersionTag, TagSchema } from "@quire/contracts";
 import type { ProjectSummary, Tag } from "@quire/contracts";
 import { Button, Field, Modal } from "../../ui";
-import { errorMessage, mutationHeaders, value } from "./api";
+import { errorMessage, mutationHeaders, ProjectsApiError, value } from "./api";
 import type { ProjectsPageProps } from "./api";
 
 export function ProjectActions({ project, tags, client, onClose, onChanged, navigate }: {
@@ -33,15 +33,23 @@ export function ProjectActions({ project, tags, client, onClose, onChanged, navi
         case "delete":
           value(await client.call(endpoints.projectDelete, { params: { p: latest.id }, query: {}, body: { confirmation, expectedVersion: latest.version }, headers: {} }));
           onChanged(); onClose(); return;
-        case "leave":
-          value(await client.call(endpoints.projectLeave, { params: { p: latest.id }, query: {}, body: { expectedVersion: latest.version }, headers: {} }));
+        case "leave": {
+          const membership = value(await client.call(endpoints.projectMembership, { params: { p: latest.id }, query: {}, body: undefined, headers: {} }));
+          value(await client.call(endpoints.projectLeave, { params: { p: latest.id }, query: {}, body: { expectedVersion: membership.version }, headers: {} }));
           onChanged(); onClose(); return;
+        }
         case "tags":
           value(await client.call(endpoints.projectTags, { params: { p: latest.id }, query: {}, body: { tagIds: selectedTags.map(tag => tag.id), expectedVersion: latest.version }, headers: { "if-match": resourceVersionTag(latest.version) } }));
           onChanged(); onClose(); return;
         default: assertNever(action);
       }
-    } catch (cause) { setError(errorMessage(cause)); }
+    } catch (cause) {
+      if (action === "leave" && cause instanceof ProjectsApiError && ["NOT_FOUND", "FORBIDDEN"].includes(cause.code)) {
+        setError("You no longer have access to this project."); onChanged();
+      } else if (action === "leave" && cause instanceof ProjectsApiError && cause.code === "STALE_VERSION") {
+        setError("Your access to this project changed while leaving. Review it and try again.");
+      } else setError(errorMessage(cause));
+    }
     finally { setBusy(false); }
   }
   const canRename = ["owner", "editor"].includes(project.role);

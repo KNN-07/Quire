@@ -78,7 +78,7 @@ test("runs anchored comments, local proposal decisions, live chat and Viewer den
   await ownerReview.getByRole("button", { name: "Reopen" }).click();
   expect((await reopened).status()).toBe(200);
   await ownerReview.getByLabel("Show").selectOption("open");
-  await waitForRenderedText(ownerReview, "Resolve");
+  await ownerReview.getByRole("button", { name: "Resolve", exact: true }).waitFor({ timeout: 10_000 });
   const resolvedAgain = ownerReview.waitForResponse(response =>
     new URL(response.url()).pathname.endsWith("/state")
     && response.request().method() === "POST", { timeout: 30_000 });
@@ -155,7 +155,7 @@ test("runs anchored comments, local proposal decisions, live chat and Viewer den
   const ownerChat = await owner.context.newPage();
   const viewerChat = await viewer.context.newPage();
   await Promise.all([openPanel(ownerChat, { view: "chat" }), openPanel(viewerChat, { view: "chat" })]);
-  await viewerChat.getByLabel("Message").fill("Viewer chat persists");
+  await viewerChat.getByRole("textbox", { name: "Message", exact: true }).fill("Viewer chat persists");
   const sent = viewerChat.waitForResponse(response =>
     new URL(response.url()).pathname === `/api/projects/${ids.project}/chat`
     && response.request().method() === "POST", { timeout: 30_000 });

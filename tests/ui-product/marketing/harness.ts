@@ -8,15 +8,17 @@ import { tmpdir } from "node:os";
 
 // Wire-level fixtures test UI contract handling, not service-lane persistence.
 let mode = "unconfigured";
+let enrolled = false;
 const inquiries: unknown[] = [];
+const enrollments: unknown[] = [];
 const api = Bun.serve({
   hostname: "127.0.0.1", port: 0,
   async fetch(request) {
     const path = new URL(request.url).pathname;
     const requestId = IdSchema.parse(crypto.randomUUID());
     if (path === "/__fixture") {
-      if (request.method === "POST") { mode = await request.text(); inquiries.length = 0; }
-      return Response.json({ mode, inquiries });
+      if (request.method === "POST") { mode = await request.text(); inquiries.length = 0; enrollments.length = 0; enrolled = false; }
+      return Response.json({ mode, inquiries, enrollments });
     }
     if (path === endpoints.billingCatalog.path) return Response.json({
       data: endpoints.billingCatalog.output.parse(mode === "configured" ? { configured: true, plans: [
@@ -32,11 +34,27 @@ const api = Bun.serve({
       }
       return Response.json({ error: { code: "NOT_IMPLEMENTED", message: "Support service is not registered" }, requestId }, { status: 501 });
     }
-    if (path === "/api/institutions/test-lab") return Response.json({ data: endpoints.institutionGet.output.parse({
-      id: fixtureIds.institution, slug: "test-lab", name: "Test institution", kind: "institution", domains: ["example.test"], policy: defaultPolicy, version: 0,
-    }), requestId });
-    if (path === "/api/institutions/test-lab/enroll") {
-      endpoints.institutionEnroll.input.parse({ params: { slug: "test-lab" }, query: {}, body: await request.json(), headers: { "idempotency-key": request.headers.get("idempotency-key") } });
+    const institution = /^\/api\/institutions\/(test-lab|open-lab)(\/eligibility|\/enroll)?$/.exec(path);
+    if (institution) {
+      const [, slug = "", action] = institution;
+      const domains = slug === "test-lab" ? ["example.test"] : [];
+      if (!action) return Response.json({ data: endpoints.institutionGet.output.parse({
+        id: fixtureIds.institution, slug, name: slug === "test-lab" ? "Test institution" : "Open institution", kind: "institution", domains, policy: defaultPolicy, version: 0,
+      }), requestId });
+      // Eligibility follows the fixture mode: "eligible", "ineligible", "eligibility-error"; anything else is signed out.
+      const eligible = mode === "eligible" && domains.length > 0;
+      if (action === "/eligibility") {
+        if (mode === "eligibility-error") return Response.json({ error: { code: "UNAVAILABLE", message: "Eligibility store unavailable" }, requestId }, { status: 503 });
+        if (mode !== "eligible" && mode !== "ineligible") return Response.json({ error: { code: "UNAUTHENTICATED", message: "Sign in required" }, requestId }, { status: 401 });
+        return Response.json({ data: endpoints.institutionEligibility.output.parse({
+          eligible, member: enrolled, reconfirmationDays: null, checkedAt: enrolled ? "2026-12-11T00:00:00.000Z" : null, expiresAt: null,
+          state: !eligible ? "ineligible" : enrolled ? "current" : "not-enrolled",
+        }), requestId });
+      }
+      enrollments.push(endpoints.institutionEnroll.input.parse({ params: { slug }, query: {}, body: await request.json(), headers: { "idempotency-key": request.headers.get("idempotency-key") } }));
+      // Mirrors the server: enrollment is denied unless current verified emails match a published domain.
+      if (!eligible) return Response.json({ error: { code: "FORBIDDEN", message: "Forbidden" }, requestId }, { status: 403 });
+      enrolled = true;
       return Response.json({ data: endpoints.institutionEnroll.output.parse({ id: requestId, organizationId: fixtureIds.institution, userId: fixtureIds.kien, role: "member", licensed: false, version: 0 }), requestId });
     }
     if (path.startsWith("/api/institutions/")) return Response.json({ error: { code: "NOT_FOUND", message: "Institution does not exist" }, requestId }, { status: 404 });

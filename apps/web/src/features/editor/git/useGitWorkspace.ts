@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Operation, ResponseOf } from "@quire/contracts";
 import { EditorApiError } from "../shared";
 import type { GitPanelProps } from "../shared";
-import type { CompareTarget, GitBranch, GitConflict, GitLog, GitResolution, GitStatus } from "./types";
+import type {
+  CompareTarget, GitBranch, GitConflict, GitLog, GitRemote, GitRemoteAction, GitResolution, GitStatus,
+} from "./types";
+import { remoteActions } from "./types";
 import {
   createGitToken, downloadRenderedComparison, readRenderedComparison,
   runRemoteAction, startRenderedComparison, stageHunks, discardHunks,
@@ -21,19 +24,86 @@ type WorkspaceState = {
   readonly version: number | null;
   readonly branches: readonly GitBranch[];
   readonly log: GitLog;
-  readonly connections: ResponseOf<typeof endpoints.connectionsList>["items"];
   readonly availability: ResponseOf<typeof endpoints.connectionAvailability>;
+  readonly remote: GitRemote;
 };
 const emptyState: WorkspaceState = {
-  status: null, version: null, branches: [], log: [], connections: [], availability: {},
+  status: null, version: null, branches: [], log: [], availability: {}, remote: { kind: "unlinked" },
 };
+const busyRetryDelays = [150, 400, 1000, 2000] as const;
+
+/** Git reads share the branch lease with writers, so a read beside a write can briefly be refused. */
+async function retryBusy(load: (signal?: AbortSignal) => Promise<void>, signal?: AbortSignal): Promise<void> {
+  for (const delay of busyRetryDelays) {
+    try {
+      await load(signal);
+      return;
+    } catch (cause) {
+      if (!(cause instanceof EditorApiError) || cause.code !== "BRANCH_BUSY" || signal?.aborted) throw cause;
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+  await load(signal);
+}
+
+/**
+ * The latest action outcome per actor and project branch. A pull or fetch can reload the
+ * whole editor, which remounts this panel, and a background refresh must not
+ * erase it, so the outcome lives outside the component.
+ */
+type Outcome = { readonly tone: "status" | "error"; readonly text: string };
+const outcomes = new Map<string, Outcome>();
+const outcomeListeners = new Set<() => void>();
+function publishOutcome(scope: string, outcome: Outcome | null): void {
+  if (outcome) outcomes.set(scope, outcome);
+  else outcomes.delete(scope);
+  for (const listener of outcomeListeners) listener();
+}
+function subscribeOutcomes(listener: () => void): () => void {
+  outcomeListeners.add(listener);
+  return () => { outcomeListeners.delete(listener); };
+}
+const remoteConflicts = new Set(["VERSION_CONFLICT", "CURSOR_CONFLICT", "REMOTE_BINDING_NOT_FOUND"]);
+
+async function loadRemote(props: Pick<GitPanelProps, "client" | "workspace">, signal?: AbortSignal): Promise<GitRemote> {
+  const projectId = props.workspace.scope.projectId;
+  const bound = await props.client.call(endpoints.remoteBindingGet, {
+    params: { p: projectId }, query: {}, body: undefined, headers: props.workspace.requestHeaders,
+  }, signal);
+  if ("error" in bound) return { kind: "unavailable", reason: bound.error.message };
+  const binding = bound.data.binding;
+  if (!binding) return { kind: "unlinked" };
+  const connection = binding.connection;
+  if (!connection) return { kind: "foreign", binding };
+  if (connection.state !== "ready") return { kind: "disconnected", binding, connection };
+  const actions = remoteActions(binding.provider);
+  const cursors = await Promise.all(actions.map(action => props.client.call(endpoints.connectionCursor, {
+    params: { id: connection.id }, query: { action, projectId }, body: undefined,
+  }, signal)));
+  const read: { readonly cursor: string | null; readonly grantVersion: number }[] = [];
+  for (const result of cursors) {
+    if ("error" in result) return { kind: "unavailable", reason: result.error.message };
+    read.push(result.data);
+  }
+  return {
+    kind: "ready", binding, connection,
+    grantVersion: read[0]?.grantVersion ?? connection.version,
+    cursors: Object.fromEntries(actions.map((action, index) => [action, read[index]?.cursor ?? null])),
+  };
+}
 
 export function useGitWorkspace(props: GitPanelProps) {
   const [state, setState] = useState<WorkspaceState>(emptyState);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const { access, scope } = props.workspace;
+  const outcomeScope = `${access.actorId ?? `anonymous:${access.source}`}:${scope.projectId}:${scope.branch}`;
+  const outcome = useSyncExternalStore(subscribeOutcomes, () => outcomes.get(outcomeScope));
+  const setOutcome = useCallback((tone: Outcome["tone"], text: string) =>
+    publishOutcome(outcomeScope, text ? { tone, text } : null), [outcomeScope]);
+  const error = outcome?.tone === "error" ? outcome.text : loadError;
+  const message = outcome?.tone === "status" ? outcome.text : "";
   const [conflict, setConflict] = useState<GitConflict | null>(null);
   const [rendered, setRendered] = useState<RenderedState | null>(null);
   const [tokenSecret, setTokenSecret] = useState("");
@@ -52,10 +122,8 @@ export function useGitWorkspace(props: GitPanelProps) {
         ...project, query: { ...project.query, limit: 50 },
       }, signal),
     ]);
-    const [connections, availability] = await Promise.all([
-      props.client.call(endpoints.connectionsList, {
-        params: {}, query: { limit: 200 }, body: undefined,
-      }, signal),
+    const [remote, availability] = await Promise.all([
+      loadRemote({ client: props.client, workspace: props.workspace }, signal),
       props.client.call(endpoints.connectionAvailability, {
         params: {}, query: {}, body: undefined,
       }, signal),
@@ -72,30 +140,24 @@ export function useGitWorkspace(props: GitPanelProps) {
       throw new EditorApiError(log.error.code,
         `Git log: ${log.error.message} ${JSON.stringify(log.error.details ?? {})}`);
     }
-    const remoteError = "error" in connections ? connections.error : "error" in availability ? availability.error : null;
     setState({
       status: status.result.data,
       version: status.metadata.expectedVersion,
       branches: branches.data,
       log: log.data.items,
-      connections: "error" in connections ? [] : connections.data.items,
-      availability: remoteError ? {
-        git: {
-          enabled: false, state: "unconfigured",
-          reason: `Remote adapters unavailable: ${remoteError.message}`,
-        },
-      } : "error" in availability ? {} : availability.data,
+      availability: "error" in availability ? {} : availability.data,
+      remote,
     });
   }, [props.client, props.workspace]);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    void load(controller.signal).then(() => {
-      if (!controller.signal.aborted) { setLoading(false); setError(""); }
+    void retryBusy(load, controller.signal).then(() => {
+      if (!controller.signal.aborted) { setLoading(false); setLoadError(""); }
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) {
-        if (cause instanceof Error) setError(cause.message);
+        if (cause instanceof Error) setLoadError(cause.message);
         else throw cause;
         setLoading(false);
       }
@@ -107,21 +169,31 @@ export function useGitWorkspace(props: GitPanelProps) {
   }, [rendered?.previewUrl]);
 
   const run = useCallback(async (action: () => Promise<string | void>) => {
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true); setLoadError(""); setOutcome("status", "");
     try {
       await props.document?.flush();
       const result = await action();
-      await load();
-      if (result) setMessage(result);
+      if (!result) {
+        await load();
+        return true;
+      }
+      // The action already succeeded on the server; a refresh collision must not replace that result.
+      setOutcome("status", result);
+      try {
+        await retryBusy(load);
+      } catch (cause) {
+        if (!(cause instanceof Error)) throw cause;
+        setOutcome("status", `${result} The Git view has not refreshed yet (${cause.message}). Use Refresh in History to try again.`);
+      }
       return true;
     } catch (cause) {
-      if (cause instanceof Error) setError(cause.message);
+      if (cause instanceof Error) setOutcome("error", cause.message);
       else throw cause;
       return false;
     } finally {
       setBusy(false);
     }
-  }, [load, props.document]);
+  }, [load, props.document, setOutcome]);
 
   const mutation = () => {
     const status = state.status;
@@ -244,13 +316,19 @@ export function useGitWorkspace(props: GitPanelProps) {
       return "Git token created. Copy it now.";
     }),
     clearToken: () => setTokenSecret(""),
-    remoteAction: (input: {
-      readonly id: string; readonly action: "pull" | "fetch" | "push"; readonly version: number;
-    }) => run(async () => {
-      const operation = await runRemoteAction({
-        context: { client: props.client, workspace: props.workspace }, ...input,
-      });
-      return `Remote ${input.action} ${operation.status}.`;
+    remoteAction: (action: GitRemoteAction) => run(async () => {
+      try {
+        const operation = await runRemoteAction({
+          context: { client: props.client, workspace: props.workspace }, remote: state.remote, action,
+        });
+        return `Remote ${action} ${operation.status}.`;
+      } catch (cause) {
+        if (cause instanceof EditorApiError && remoteConflicts.has(cause.code)) {
+          await load();
+          throw new EditorApiError(cause.code, `The remote link changed since this page loaded. It has been refreshed; review it and try ${action} again.`);
+        }
+        throw cause;
+      }
     }),
     clearConflict: () => setConflict(null),
   };

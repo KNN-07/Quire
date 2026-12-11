@@ -12,6 +12,26 @@ export type GitConflict = Extract<ResponseOf<typeof endpoints.gitMerge>, { reado
 export type GitResolution =
   | { readonly path: string; readonly choice: "ours" | "theirs" | "delete" }
   | { readonly path: string; readonly choice: "text"; readonly text: string };
+export type GitRemoteBinding = NonNullable<ResponseOf<typeof endpoints.remoteBindingGet>["binding"]>;
+export type GitConnection = NonNullable<GitRemoteBinding["connection"]>;
+export type GitRemoteAction = "pull" | "fetch" | "push";
+/** What the Remote section can offer for the project's single saved binding. */
+export type GitRemote =
+  | { readonly kind: "unavailable"; readonly reason: string }
+  | { readonly kind: "unlinked" }
+  | { readonly kind: "foreign"; readonly binding: GitRemoteBinding }
+  | { readonly kind: "disconnected"; readonly binding: GitRemoteBinding; readonly connection: GitConnection }
+  | {
+    readonly kind: "ready";
+    readonly binding: GitRemoteBinding;
+    readonly connection: GitConnection;
+    readonly grantVersion: number;
+    readonly cursors: Readonly<Partial<Record<GitRemoteAction, string | null>>>;
+  };
+
+export function remoteActions(provider: GitRemoteBinding["provider"]): readonly ["pull" | "fetch", "push"] {
+  return [provider === "git" ? "fetch" : "pull", "push"];
+}
 export type DiffLayout = "unified" | "split" | "rendered";
 export type CompareTarget = "working" | "staged";
 

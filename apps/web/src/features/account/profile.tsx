@@ -41,7 +41,7 @@ export function Profile(props: SettingsProps) {
             await props.refresh(); action.setMessage("Profile photo removed.");
           }); }}>Remove photo</Button>}
         </div>
-        <span className="account-muted account-photo__hint">{photoName ? `Selected: ${photoName}. Upload it to save.` : user.avatarBlob ? "Your saved profile photo." : "No profile photo uploaded."}</span>
+        {photoName && <span className="account-muted account-photo__hint">Selected {photoName}. Upload it to save.</span>}
       </div>
     </form>
     <form key={generation + ":" + version} className="account-form" onSubmit={event => {

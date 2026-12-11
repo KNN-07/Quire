@@ -33,46 +33,39 @@
     </header>
     <main id="main">
       <section class="hero container" aria-labelledby="hero-title">
-        <p class="eyebrow">Self-hosted LaTeX for research teams</p>
-        <h1 id="hero-title">Write LaTeX together.<br>Version it like code.</h1>
-        <p class="hero-description">Edit source or a visual document, watch the PDF build beside it, and keep every change in real Git, on infrastructure you run.</p>
+        <h1 id="hero-title">Write LaTeX together</h1>
+        <p class="hero-description">Edit the same paper in source or visual mode, preview the compiled PDF and track revisions in Git on your own server.</p>
         <div class="actions">
           <a class="button primary" href="./docs.html#quick-start">Run it locally <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
           <a class="button secondary" href="https://github.com/KNN-07/Quire">Explore the source</a>
         </div>
         <figure class="editor-preview">
           <a href="./assets/editor.png" aria-label="Open the full-size Quire editor screenshot">
-            <span class="window-bar" aria-hidden="true"><i></i><i></i><i></i><b>Latent Dynamics Note</b></span>
             <img src="./assets/editor.png" alt="The Quire editor: a project file tree, LaTeX source, the compiled PDF, and the Assistant showing a proposed edit that is waiting for review." width="1600" height="1000" fetchpriority="high">
           </a>
-          <figcaption>The running workspace with a seeded example project and its compiled PDF.</figcaption>
+          <figcaption>Latent Dynamics Note in the split editor.</figcaption>
         </figure>
       </section>
 
       <section class="section tinted" id="views" aria-labelledby="views-title">
         <div class="container">
           <div class="section-heading">
-            <h2 id="views-title">One document, four ways to see it</h2>
-            <p>Co-authors who live in source and co-authors who never want to see a backslash can work in the same file.</p>
+            <h2 id="views-title">Editor views</h2>
           </div>
           <div class="views-grid">
             <article>
-              <div class="view-illustration source-view" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
               <h3>Source</h3>
               <p>A code editor with LaTeX autocomplete, linting, project search, and Vim or Emacs keys.</p>
             </article>
             <article>
-              <div class="view-illustration split-view" aria-hidden="true"><span></span><span></span></div>
               <h3>Split</h3>
               <p>Source and PDF side by side. SyncTeX connects a line of source to its place on the page.</p>
             </article>
             <article>
-              <div class="view-illustration visual-view" aria-hidden="true"><strong>Introduction</strong><span></span><span></span></div>
               <h3>Visual</h3>
               <p>Edit the document directly, with tools for symbols, tables, figures, and citations.</p>
             </article>
             <article>
-              <div class="view-illustration pdf-view" aria-hidden="true"><span></span></div>
               <h3>PDF</h3>
               <p>Read the compiled paper on its own, with zoom, page navigation, and presentation views.</p>
             </article>
@@ -82,9 +75,8 @@
 
       <section class="section container two-column" id="git" aria-labelledby="git-title">
         <div class="section-copy">
-          <p class="kicker">Real Git, not an export</p>
-          <h2 id="git-title">Your paper is a repository</h2>
-          <p>Clone it, branch it, commit it. Work offline with the tools you already use, then bring your changes back to Quire.</p>
+          <h2 id="git-title">Project history in Git</h2>
+          <p>Each project has a Git repository. Clone it to edit offline, then push your changes back to Quire.</p>
           <ul class="feature-list">
             <li>Review source changes before you commit</li>
             <li>Keep branches for experiments and submissions</li>
@@ -92,7 +84,7 @@
           </ul>
         </div>
         <div class="terminal" role="img" aria-label="A terminal session: clone the project, create a branch, edit, commit, and push the revision back.">
-          <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><b>Terminal</b></div>
+          <div class="terminal-bar" aria-hidden="true"><b>Terminal</b></div>
           <pre aria-hidden="true"><span class="prompt">$</span> git clone &lt;your-project-clone-url&gt;
 <span class="prompt">$</span> git switch -c revision
 <span class="comment"># edit your paper locally</span>
@@ -116,20 +108,19 @@
             </div>
           </div>
           <div class="section-copy">
-            <p class="kicker ai">AI assistant</p>
-            <h2 id="ai-title">A co-author that shows its work</h2>
-            <p>Ask about your paper, or give the agent a task. It proposes a diff, and nothing changes in your source until you accept it.</p>
+            <h2 id="ai-title">Review edits from the AI assistant</h2>
+            <p>Ask questions about selected files or request an edit.</p>
             <ul class="feature-list ai">
               <li>You choose which files and selections it can read</li>
-              <li>Every proposed edit is reviewed before it applies</li>
-              <li>It uses the provider you configure, and it is optional</li>
+              <li>Accept or reject proposed edits before they change your files</li>
+              <li>The assistant requires a configured model provider</li>
             </ul>
           </div>
         </div>
       </section>
 
       <section class="section container" aria-labelledby="paper-title">
-        <h2 id="paper-title">Everything else a paper needs</h2>
+        <h2 id="paper-title">Project tools</h2>
         <div class="features-grid">
           <article>
             <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3"/><path d="M2 17c0-3 2-5 5-5s5 2 5 5M13 5a3 3 0 0 1 0 6M15 12c2 .6 3 2.4 3 5"/></svg>
@@ -161,8 +152,7 @@
       <section class="section hosting-section" id="self-hosting" aria-labelledby="hosting-title">
         <div class="container two-column">
           <div class="section-copy">
-            <p class="kicker light">Self-hosting</p>
-            <h2 id="hosting-title">Your workspace.<br>Your infrastructure.</h2>
+            <h2 id="hosting-title">Self-hosting</h2>
             <p>Run Quire for your lab, department, or yourself. Projects stay on machines you manage, and you connect only the services you choose.</p>
             <a class="button light-button" href="./self-hosting.html">See how to self-host <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
           </div>
@@ -177,19 +167,14 @@
 
       <section class="section tinted" aria-labelledby="questions-title">
         <div class="questions container">
-          <h2 id="questions-title">A few questions</h2>
+          <h2 id="questions-title">Common questions</h2>
           <details open><summary>Can I bring an existing project?</summary><p>Yes. Import a project ZIP, or start from a blank project or a published template. You can export your source at any time.</p></details>
           <details><summary>Do I need an AI provider?</summary><p>No. Writing and compilation work without one. The assistant and other connected services use providers you configure.</p></details>
-          <details><summary>What do I need to run Quire?</summary><p>The local setup uses Bun, Node.js, and Git. Native compilation also needs Linux with a TeX distribution and the documented isolation tools. The <a href="./docs.html#quick-start">quick start</a> list the requirements and readiness checks.</p></details>
+          <details><summary>What do I need to run Quire?</summary><p>The local setup uses Bun, Node.js, and Git. Native compilation also needs Linux with a TeX distribution and the documented isolation tools. The <a href="./docs.html#quick-start">quick start</a> lists the requirements and readiness checks.</p></details>
           <details><summary>Is every planned feature available?</summary><p>Not yet. Quire is in active development, and some administration, accessibility, and integration work remains. The <a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">feature matrix</a> records what is available and what is not.</p></details>
         </div>
       </section>
 
-      <section class="section closing container" aria-labelledby="closing-title">
-        <h2 id="closing-title">Your next paper starts here.</h2>
-        <p>Set up a workspace in a few commands.</p>
-        <a class="button primary" href="./docs.html#quick-start">Run it locally <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
-      </section>
     </main>
     <footer class="site-footer">
       <div class="container footer-inner">

@@ -98,6 +98,9 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
     return items;
   }, [client]));
   const rows = projects.data?.items ?? [];
+  const filtered = Boolean(query.trim() || tagId || workspace !== "all" || cursor);
+  const emptyTitle = filtered ? "No projects found" : state === "trash" ? "Trash is empty"
+    : state === "archived" ? "No archived projects" : owner === "shared" ? "No projects shared with you" : "No projects yet";
   const shownRows = projects.loading || projects.error ? [] : rows;
   const title = lists.find(item => item.owner === owner && item.state === state)?.label ?? "Projects";
   useEffect(() => { document.title = "Projects · Quire"; }, []);
@@ -161,7 +164,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
         navigate(`${destination.pathname}${destination.search}${destination.hash}`);
       }}>
         <option value="all">All workspaces</option>
-        <option value="personal">Personal projects (no workspace)</option>
+        <option value="personal">Personal projects</option>
         {workspaces.data?.map(item => <option key={item.id} value={item.id}>{item.name} ({item.kind === "institution" ? "institution" : "team"})</option>)}
         {workspace !== "all" && workspace !== "personal" && !workspaces.data?.some(item => item.id === workspace)
           && <option value={workspace}>Unavailable workspace</option>}
@@ -190,7 +193,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
       {workspaces.error && <p role="alert">{workspaces.error}<Button onClick={workspaces.reload}>Retry workspaces</Button></p>}
       {projects.loading && <Spinner label="Loading projects" />}
       {projects.error && <div role="alert">{projects.error}<Button onClick={projects.reload}>Retry projects</Button></div>}
-      {!projects.loading && !projects.error && rows.length === 0 && <EmptyState icon="folder" title="No projects found" description="Change the filters or create a project." action={<Button onClick={() => setCreation({ mode: "blank" })}>Blank project</Button>} />}
+      {!projects.loading && !projects.error && rows.length === 0 && <EmptyState icon="folder" title={emptyTitle} description={filtered ? "Try another search or filter." : undefined} action={!filtered && state === "active" && owner !== "shared" && <Button onClick={() => setCreation({ mode: "blank" })}>Blank project</Button>} />}
       {shownRows.length > 0 && <div className="p-table-wrap"><table className="p-table"><thead><tr><th><label className="p-select"><input type="checkbox" aria-label="Select all projects on this page" checked={shownRows.every(row => selected.includes(row.id))} onChange={event => setSelected(event.target.checked ? shownRows.map(row => row.id) : [])} /></label></th><th>Title</th><th>Owner</th><th>Last edited</th><th>Git</th><th>Compiler</th><th><span className="q-sr-only">Actions</span></th></tr></thead><tbody className="q-stagger">
         {shownRows.map(row => <tr key={row.id}><td><label className="p-select"><input type="checkbox" aria-label={`Select ${row.name}`} checked={selected.includes(row.id)} onChange={event => setSelected(previous => event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></label></td>
           <td data-label="Title"><div className="p-title-cell"><Button variant="ghost" className="p-project-title" onClick={() => navigate(`/projects/${row.id}/edit`)}><Icon name="file" className="p-project-icon" />{row.name}</Button>{row.tagIds.length > 0 && <span className="p-cluster">{row.tagIds.map(id => tags.data?.find(tag => tag.id === id)).filter(tag => tag !== undefined).map(tag => <span className="p-tag" key={tag.id}>{tag.name}</span>)}</span>}</div></td>

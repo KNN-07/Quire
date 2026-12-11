@@ -20,6 +20,7 @@ export function createFixture() {
     { ...make("Latent Dynamics Note", ids.project), version: 3, ownerName: "You", tagIds: [ids.tag], role: "owner", state: "active" },
     { ...make("Lab seminar", ids.shared), version: 7, ownerName: "Mai Tran", tagIds: [], role: "editor", state: "active" },
   ];
+  const sharedMembershipVersion = 2;
   const tags = [{ id: ids.tag, name: "Papers", colorHex: "#2F4FD6", version: 1 }];
   const templates = [
     { id: ids.template, templateId: crypto.randomUUID(), snapshotId: crypto.randomUUID(), name: "Conference paper", category: "Papers", description: "Two-column layout with anonymised review mode.", license: "CC-BY-4.0", visibility: "public", status: "published", organizationId: null, version: 2 },
@@ -79,10 +80,14 @@ export function createFixture() {
         assert.equal(body.expectedVersion, project.version);
         projects.splice(projects.indexOf(project), 1);
         return { ok: true, version: project.version + 1 };
+      case "projectMembership":
+        assert.equal(project.id, ids.shared);
+        return { role: project.role, version: sharedMembershipVersion };
       case "projectLeave":
-        assert.notEqual(project.role, "owner");
+        assert.equal(project.id, ids.shared);
+        assert.equal(body.expectedVersion, sharedMembershipVersion);
         projects.splice(projects.indexOf(project), 1);
-        return { ok: true, version: project.version + 1 };
+        return { ok: true, version: sharedMembershipVersion + 1 };
       case "tagCreate": {
         const tag = { ...body, id: crypto.randomUUID(), version: 1 };
         tags.push(tag); return tag;
