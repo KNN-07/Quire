@@ -120,24 +120,38 @@ export function registerProjectRoutes(context: ModuleContext, service: CoreProje
       });
     });
   });
+  const membership = (source: CoreProjects, projectId: Id, actorId: Id) => source.one(
+    "SELECT id,role,version FROM project_members WHERE project_id=? AND user_id=?", [projectId, actorId],
+    z.object({ id: IdSchema, role: z.enum(["editor", "reviewer", "viewer"]), version: z.number() }));
+  register(endpoints.projectMembership, async (input, request) => {
+    const actorId = await actor(context, request);
+    const project = (await service.getProject(input.params.p));
+    await service.authorize(actorId, { projectId: project.id, branch: project.defaultBranch }, "read");
+    request.responseHeaders.set("cache-control", "private, no-store");
+    if (project.ownerId === actorId) fail("OWNER_CANNOT_LEAVE", 403, "Transfer ownership before leaving");
+    const member = await membership(service, project.id, actorId);
+    return { role: member.role, version: member.version };
+  });
   register(endpoints.projectLeave, async (input, request) => {
     const actorId = await actor(context, request);
     const project = (await service.getProject(input.params.p));
     await service.authorize(actorId, { projectId: project.id, branch: project.defaultBranch }, "read");
     if (project.ownerId === actorId) fail("OWNER_CANNOT_LEAVE", 403, "Transfer ownership before leaving");
-    const member = (await service.one("SELECT version FROM project_members WHERE project_id=? AND user_id=?",
-      [project.id, actorId], z.object({ version: z.number() })));
-    compare(member.version, input.body.expectedVersion);
-    (await context.uow.run(async (tx) => {
+    const version = (await context.uow.run(async (tx) => {
       await tx.lock("quire:accounts");
       const boundContext = { ...context, db: tx };
-
-      (await tx.run("DELETE FROM project_members WHERE project_id=? AND user_id=?", [project.id, actorId]));
+      const boundService = new CoreProjects(boundContext);
+      const current = await boundService.getProject(project.id);
+      if (current.ownerId === actorId) fail("OWNER_CANNOT_LEAVE", 403, "Transfer ownership before leaving");
+      const member = await membership(boundService, project.id, actorId);
+      compare(member.version, input.body.expectedVersion);
+      const removed = await tx.run("DELETE FROM project_members WHERE id=? AND version=?", [member.id, member.version]);
+      if (removed.changes !== 1) fail("STALE_VERSION", 409, "Membership changed while leaving");
       (await tx.run("DELETE FROM project_user_state WHERE project_id=? AND user_id=?", [project.id, actorId]));
-      await boundContext.events.record(tx, { topic: "access.changed", aggregateId: project.id, payload: { resourceId: project.id, version: project.version } });
-
+      await boundContext.events.record(tx, { topic: "access.changed", aggregateId: project.id, payload: { resourceId: project.id, version: current.version } });
+      return member.version + 1;
     }));
-    (await context.events.dispatch()); return { ok: true as const, version: member.version + 1 };
+    (await context.events.dispatch()); return { ok: true as const, version };
   });
   register(endpoints.projectTransfer, async (input, request) => {
     const actorId = await actor(context, request);
