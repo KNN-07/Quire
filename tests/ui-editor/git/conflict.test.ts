@@ -45,6 +45,13 @@ test("T12 exposes structured conflicts and completes a version-fenced browser re
   expect((await mergeResponse).status()).toBe(202);
   await page.getByText("Resolve every conflicted file before completing the merge.").waitFor({ state: "visible" });
   expect(await page.getByRole("heading", { name: "Resolve merge conflicts" }).count()).toBe(1);
+  await page.getByText("Remove the Git conflict markers or choose a branch before completing the merge.").waitFor();
+  expect(await page.getByTestId("git-complete-merge").isDisabled()).toBe(true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Changes", exact: true }).click();
+  expect(await page.locator(".git-conflicts").isVisible()).toBe(false);
+  await page.getByRole("button", { name: "Diff", exact: true }).click();
+  expect(await page.locator(".git-conflicts").isVisible()).toBe(true);
   const resolvedText = source.replace("\\begin{document}", "\\begin{document}\nBrowser resolved");
   await page.getByLabel("Resolved source").fill(resolvedText);
   // The merge response can arrive before Git finishes refreshing the branch.

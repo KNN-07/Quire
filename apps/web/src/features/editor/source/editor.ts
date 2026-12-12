@@ -14,6 +14,7 @@ import type { Diagnostic } from "@codemirror/lint";
 import { Doc, UndoManager } from "yjs";
 import { yCollab } from "y-codemirror.next";
 import type { AuthoringHandle, EditorDocument, SourceSelection } from "../shared";
+import { commandEdits } from "../shared";
 import { lineOffset, sourceSelection } from "./tex";
 import type { TexIndex } from "./tex";
 import { texCompletion } from "./completion";
@@ -156,7 +157,13 @@ export function createSourceEditor(options: SourceEditorOptions) {
           if (update.transactions.some(transaction => transaction.isUserEvent("input.paste"))) {
             undo.stopCapturing();
           }
-          if (update.selectionSet) options.onSelection({ anchor: update.state.selection.main.anchor, head: update.state.selection.main.head });
+          // Remote edits can move or collapse a selection without an explicit selection transaction.
+          if (update.selectionSet || update.docChanged) {
+            const { anchor, head } = update.state.selection.main;
+            if (anchor !== update.startState.selection.main.anchor || head !== update.startState.selection.main.head) {
+              options.onSelection({ anchor, head });
+            }
+          }
           if (update.docChanged) options.onChange(update.state.doc.toString());
         }),
       ],
@@ -180,14 +187,13 @@ export function createSourceEditor(options: SourceEditorOptions) {
       view.dispatch({ selection: { anchor: position }, scrollIntoView: true });
       view.focus();
     },
-    replaceSelection: text => {
+    replaceSelection: (text, preamble) => {
       if (!active) throw new Error("The source editor changed. Reopen the insertion tool before making changes.");
       if (options.draft || options.externalInsertionBlocked?.()) throw new Error("Inserts are unavailable while Suggesting. Type or paste text in Source, or switch to Editing.");
       if (options.document.getSnapshot().readOnly) return;
-      const safe = sourceSelection(view.state.doc.toString(), view.state.selection.main);
-      const from = Math.min(safe.anchor, safe.head);
-      const to = Math.max(safe.anchor, safe.head);
-      view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: "input" });
+      const current = view.state.doc.toString();
+      const { edits, caret } = commandEdits(current, sourceSelection(current, view.state.selection.main), text, preamble);
+      view.dispatch({ changes: edits, selection: { anchor: caret }, userEvent: "input" });
     },
   };
   return {

@@ -44,7 +44,22 @@ export function FilesPanel(props: FilesPanelProps) {
       else await props.navigation.openFile(file.id);
     });
   };
-  const begin = (next: Mode) => { closeMenu(); setPath(next === "rename" ? selected?.path ?? "" : ""); setMode(next); };
+  const begin = (next: Mode) => {
+    closeMenu();
+    state.clearFeedback();
+    setPath(next === "rename" ? selected?.path ?? "" : "");
+    setText("");
+    setLinkKind("project");
+    setProjectId("");
+    setFileId("");
+    setUrl("");
+    setMode(next);
+  };
+  const cancel = () => {
+    if (state.busy) return;
+    state.clearFeedback();
+    setMode("none");
+  };
   const submit = () => state.run(async () => {
     switch (mode) {
       case "file": case "folder": {
@@ -104,7 +119,7 @@ export function FilesPanel(props: FilesPanelProps) {
     <FileTree files={props.workspace.files} selected={selectedId} disabled={state.busy || !!state.blocked} onSelect={select} onOpen={open} />
     {props.presentation !== "compact" && selectedActions}
     {mode === "none" && <Feedback state={state} />}
-    <Modal open={mode !== "none"} title={title} onClose={() => { if (!state.busy) setMode("none"); }}>
+    <Modal open={mode !== "none"} title={title} onClose={cancel}>
       <form onSubmit={event => { event.preventDefault(); void submit(); }} className="editor-tools__stack">
         {mode === "delete" ? <p>Delete {selected?.path}? {selected?.kind === "folder" && "This also removes the folder’s contents. "}This cannot be undone here.</p> :
           <Field label="Project path" value={path} required placeholder="sections/method.tex" onChange={event => setPath(event.target.value)} />}
@@ -121,7 +136,7 @@ export function FilesPanel(props: FilesPanelProps) {
         </>}
         <Feedback state={state} />
         <div className="editor-tools__cluster">
-          <Button disabled={state.busy} onClick={() => setMode("none")}>Cancel</Button>
+          <Button disabled={state.busy} onClick={cancel}>Cancel</Button>
           <Button type={mode === "delete" ? "button" : "submit"} onClick={mode === "delete" ? () => void submit() : undefined}
             variant={mode === "delete" ? "danger" : "primary"} disabled={!state.canWrite}>
             {mode === "delete" ? "Delete permanently" : mode === "rename" ? "Save path" : "Create"}

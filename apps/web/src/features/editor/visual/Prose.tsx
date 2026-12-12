@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SourceSelection } from "../shared";
 import type { Interval } from "./model";
 import { proseText } from "./model";
@@ -79,10 +79,15 @@ export function focusSource(root: HTMLElement | null, selection: SourceSelection
   field.scrollIntoView({ block: "nearest" });
 }
 
-export function SourceField({ context, range, label, literal = false }: {
+export function SourceField({ context, range: parsedRange, label, literal = false, tableCell = false }: {
   readonly context: Pick<NodeProps, "editor" | "parsed" | "apply">;
-  readonly range: Interval; readonly label: string; readonly literal?: boolean;
+  readonly range: Interval; readonly label: string; readonly literal?: boolean; readonly tableCell?: boolean;
 }) {
+  // The table parser trims alignment padding. Keep a typed space inside the
+  // active field until the next word, only while it matches the live source.
+  const [typed, setTyped] = useState<(Interval & { text: string }) | null>(null);
+  const range = typed && typed.from <= parsedRange.from && typed.to >= parsedRange.to
+    && context.parsed.source.slice(typed.from, typed.to) === typed.text ? typed : parsedRange;
   const raw = context.parsed.source.slice(range.from, range.to);
   const { text: value, offsets } = useMemo(() => proseText(raw, literal), [raw, literal]);
   const sourceOffset = (at: number) => range.from + (offsets[at] ?? raw.length);
@@ -90,6 +95,7 @@ export function SourceField({ context, range, label, literal = false }: {
     data-source-from={range.from} data-source-to={range.to}
     value={value} rows={Math.max(1, value.split("\n").length)}
     readOnly={context.editor.document.getSnapshot().readOnly}
+    onBlur={() => setTyped(null)}
     onSelect={event => {
       const field = event.currentTarget;
       const start = sourceOffset(field.selectionStart);
@@ -101,6 +107,11 @@ export function SourceField({ context, range, label, literal = false }: {
     }}
     onChange={event => {
       const edit = fieldEdit(value, { from: 0, to: value.length }, { text: event.currentTarget.value, literal });
-      context.apply([{ from: sourceOffset(edit.from), to: sourceOffset(edit.to), insert: edit.insert }]);
+      const from = sourceOffset(edit.from);
+      const to = sourceOffset(edit.to);
+      if (context.apply([{ from, to, insert: edit.insert }]) && tableCell) {
+        const text = raw.slice(0, from - range.from) + edit.insert + raw.slice(to - range.from);
+        setTyped(text.trim() === text ? null : { from: range.from, to: range.from + text.length, text });
+      }
     }} />;
 }

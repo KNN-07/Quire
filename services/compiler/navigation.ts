@@ -5,7 +5,8 @@ import { ServiceError } from "@quire/runtime";
 import type { Id, RequestOf } from "@quire/contracts";
 import { assertNever, IdSchema } from "@quire/contracts";
 import type { endpoints } from "@quire/contracts";
-import { sandbox, defaultLimits } from "../../workers/compiler/sandbox";
+import { defaultLimits } from "../../workers/compiler/sandbox";
+import { runPdfTool } from "../../workers/compiler/profiles";
 import type { CompilerService } from "./service";
 import type { InstallationRecipe } from "../operations/installation/caller-execution-context";
 
@@ -37,8 +38,9 @@ export async function syncTex(service: CompilerService, actor: Id,
         break;
       default: return assertNever(query);
     }
-    const result = await sandbox({ source: root, limits: defaultLimits, command: args, installationWork, signal: service.shutdown.signal });
-    if (result.code !== 0 || result.canceled) throw new ServiceError("SYNCTEX_FAILED", 422, result.stderr);
+    const environment = await service.resolveEnvironment(job.environmentId);
+    const result = await runPdfTool(environment, { source: root, limits: defaultLimits, command: args, installationWork, signal: service.shutdown.signal });
+    if (result.code !== 0 || result.canceled) throw new ServiceError("SYNCTEX_FAILED", 422, "SyncTeX could not locate this position in the compiled document.");
     const text = new TextDecoder().decode(result.stdout);
     const records = text.split(/(?=Output:)/).filter((part) => part.includes("Input:") || part.includes("Page:"));
     const number = (record: string, key: string) => {

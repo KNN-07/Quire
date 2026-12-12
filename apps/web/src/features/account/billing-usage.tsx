@@ -4,6 +4,7 @@ import type { ProjectSummary, ResponseOf } from "@quire/contracts";
 import { billingUsageEndpoints } from "../../../../../packages/contracts/src/routes-billing-usage";
 import type { SettingsProps } from "./settings";
 import { Button } from "../../ui";
+import { projectLabels } from "../projects/api";
 import { listInput, Notice, unwrap } from "./shared";
 
 export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
@@ -32,13 +33,14 @@ export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
     return () => window.clearTimeout(timer);
   }, [usage]);
   const project = usage?.project;
+  const labels = projectLabels(projects);
   return <section className="account-stack" aria-labelledby="billing-usage-title">
     <h3 id="billing-usage-title">Usage</h3>
     <p className="account-muted">Your daily AI usage covers all projects. Changing an organization’s subscription does not reset it.</p>
     <div className="account-usage-controls"><label className="q-field"><span className="q-field__label">Project for applicable limits</span>
       <select className="q-input" value={projectId} onChange={event => setProjectId(event.target.value)}>
         <option value="">Choose a project</option>
-        {projects.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+        {projects.map(candidate => <option key={candidate.id} value={candidate.id}>{labels.get(candidate.id)}</option>)}
       </select>
     </label>
     <Button onClick={() => setRefresh(value => value + 1)}>Refresh usage</Button></div>
@@ -51,7 +53,7 @@ export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
         </details>
       </div>
       {!project ? <p>Choose a project to see its limits.</p> : <>
-        <h3>Limits for {project.name}</h3>
+        <h3>Limits for {labels.get(projectId) ?? project.name}</h3>
         {project.aiUnavailable && <p>AI unavailable in this project: {project.aiUnavailable}</p>}
         <p>Writable collaborators: {project.effectiveMembers} with write access, {project.assignedMembers} assigned · owner benefit limit: {project.writableMembers === null ? "Unlimited" : project.writableMembers}. The owner and viewers do not count toward this limit.</p>
         {project.selectionRequired && <p>The project owner must select writable collaborators before assigned members can write.</p>}

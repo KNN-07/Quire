@@ -66,12 +66,18 @@ test("labels, compares, downloads and restores a deleted file from real history"
   const download = page.waitForEvent("download", { timeout: 30_000 });
   await page.getByRole("button", { name: "Download source ZIP" }).click();
   expect((await download).suggestedFilename()).toContain(String(historical.payload.version));
+  // The default latest selection compares the deletion with the preceding version.
+  // Recovery must target the version containing the file, even with the deletion selected.
+  await page.locator(`[data-history-id="${deleted.payload.resourceId}"]`).click();
   await page.getByRole("button", { name: "Recover deleted file" }).click();
+  expect(await page.getByRole("dialog").innerText()).toContain("Recover recover-me.tex from revision 1");
   const restored = page.waitForResponse(response =>
     new URL(response.url()).pathname.endsWith("/restore")
     && response.request().method() === "POST", { timeout: 30_000 });
   await page.getByRole("button", { name: "Recover file" }).click();
-  expect((await restored).status()).toBe(200);
+  const recovered = await restored;
+  expect(new URL(recovered.url()).pathname).toEndWith(`/history/${historical.payload.resourceId}/restore`);
+  expect(recovered.status()).toBe(200);
   console.info("P2U_REVIEW_HISTORY_STAGE", "file-recovered");
   // Then: recovery created a new revision and the file survives a workspace reload.
   const files = editorValue(resultSchema(endpoints.filesList.output).parse(await (await actor.http.get(
@@ -79,6 +85,7 @@ test("labels, compares, downloads and restores a deleted file from real history"
   )).json()));
   expect(files.some(file => file.path === "recover-me.tex" && file.version.epoch > 0)).toBe(true);
   // When: the complete historical version is restored, the other live editor receives epoch recovery.
+  await page.locator(`[data-history-id="${historical.payload.resourceId}"]`).click();
   await page.getByRole("button", { name: "Restore selected version" }).click();
   const restoredProject = page.waitForResponse(response =>
     new URL(response.url()).pathname.endsWith("/restore")

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { IdSchema, assertNever, endpoints } from "@quire/contracts";
 import type { Environment, GitStatus, Id } from "@quire/contracts";
@@ -41,10 +41,11 @@ export type EditorChromeModel = {
 };
 type Metadata = { readonly git: GitStatus | null; readonly environment: Environment | null; readonly error: string | null; readonly loaded: boolean };
 const emptyMetadata: Metadata = { git: null, environment: null, error: null, loaded: false };
-export function useEditorMetadata(client: EditorClient, workspace: EditorWorkspace | null): Metadata {
+export function useEditorMetadata(client: EditorClient, workspace: EditorWorkspace | null) {
   const [value, setValue] = useState<Metadata>(emptyMetadata);
+  const updateGit = useCallback((git: GitStatus) => setValue(current => ({ ...current, git })), []);
   useEffect(() => {
-    if (!workspace) return undefined;
+    if (!workspace?.access.admitted) { setValue(emptyMetadata); return undefined; }
     const abort = new AbortController();
     setValue(emptyMetadata);
     void Promise.all([
@@ -61,7 +62,7 @@ export function useEditorMetadata(client: EditorClient, workspace: EditorWorkspa
     });
     return () => abort.abort();
   }, [client, workspace]);
-  return value;
+  return { ...value, updateGit };
 }
 type GlyphName = "file" | "search" | "git" | "review" | "chat" | "history" | "assistant" | "settings" | "play";
 /** Paths transcribed from the supplied 01-editor source, with token-driven ink. */
@@ -155,7 +156,7 @@ export function EditorHeader({ model, actions, metadata }: ChromeProps) {
     {workspace.access.capabilities.join && <Button variant="primary" disabled={model.working || blocked} onClick={actions.join}>Join project to edit</Button>}
     {["edit", "review", "logs", "pdf-diff"].includes(model.page) && <Button className="qe-compile" variant={pending || workspace.access.capabilities.join ? "neutral" : "primary"} title={pending ? "Cancel compilation" : "Recompile (Ctrl/Cmd+Enter)"} disabled={!model.compilerAvailable || !workspace.access.capabilities.compile || blocked || model.working}
       onClick={pending ? actions.cancel : actions.compile}>{pending ? <Icon name="close" size={16} /> : <Glyph name="play" small />}<span className="qe-label">{pending ? "Cancel compile" : "Recompile"}</span></Button>}
-    <Button className="qe-branch" title={`Branch ${workspace.scope.branch}`} onClick={() => actions.navigate("git")}><Glyph name="git" small /><span className="qe-label qe-branch-name">{workspace.scope.branch}{metadata.git?.upstream && ` ↑${metadata.git.ahead} ↓${metadata.git.behind}`}</span></Button>
+    <Button className="qe-branch" title={`Branch ${workspace.scope.branch}`} disabled={!workspace.access.admitted} onClick={() => actions.navigate("git")}><Glyph name="git" small /><span className="qe-label qe-branch-name">{workspace.scope.branch}{metadata.git?.upstream && ` ↑${metadata.git.ahead} ↓${metadata.git.behind}`}</span></Button>
     {peers.length > 0 && <div className="qe-avatars" aria-label={`${peers.length} connected collaborators`}>{peers.slice(0, 2).map((peer, index) =>
       <button type="button" key={peer.id} className={`qe-avatar qe-avatar--${index}`} aria-label={peer.name} title={peer.name} onClick={actions.share}>{peer.name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.slice(0, 1)).join("")}</button>)}
       {peers.length > 2 && <Button size="small" title="Connected collaborators" onClick={actions.share}>+{peers.length - 2}</Button>}</div>}
@@ -163,7 +164,7 @@ export function EditorHeader({ model, actions, metadata }: ChromeProps) {
     {model.page !== "edit" && <Button title="Back to editor" onClick={() => actions.navigate("edit")}><Icon name="arrowLeft" /><span className="qe-label">Back to editor</span></Button>}
     <details className="qe-project-menu qe-views-menu" {...menu.disclosure}><summary className="q-button" title="Views"><Icon name="layers" /><span className="qe-label">Views</span><Icon name="chevronDown" size={14} className="qe-menu-caret" /></summary><nav aria-label="Project views">
       {viewOrder.map(page =>
-        <Button key={page} variant="ghost" aria-current={model.page === page ? "page" : undefined} onClick={() => { menu.close(); actions.navigate(page); }}>{pageLabels[page]}</Button>)}
+        <Button key={page} variant="ghost" disabled={!workspace.access.admitted && (page === "git" || page === "agent")} aria-current={model.page === page ? "page" : undefined} onClick={() => { menu.close(); actions.navigate(page); }}>{pageLabels[page]}</Button>)}
       <Button variant="ghost" disabled={!workspace.access.capabilities.chat} onClick={() => { menu.close(); actions.chat(); }}>Project chat</Button>
       <hr />
       <Button variant="ghost" onClick={actions.projects}>All projects</Button>
@@ -174,18 +175,18 @@ export function EditorHeader({ model, actions, metadata }: ChromeProps) {
 export function EditorRail({ model, actions, metadata }: ChromeProps) {
   const { page } = model;
   const panel = (tool: ToolPanel) => page === "edit" && model.toolsOpen && model.tool === tool;
-  const chat = model.session.workspace.access.capabilities.chat;
+  const { admitted, actorId, capabilities: { chat } } = model.session.workspace.access;
   return <>
     <Button className="qe-rail-button" variant="ghost" data-indicator="panel" aria-label="Files" title="Files" aria-pressed={panel("files")} onClick={() => actions.tool("files")}><Glyph name="file" /></Button>
     <Button className="qe-rail-button" variant="ghost" data-indicator="panel" aria-label="Project search" title="Project search" aria-pressed={panel("search")} onClick={() => actions.tool("search")}><Glyph name="search" /></Button>
     <Button className="qe-rail-button qe-sigma" variant="ghost" data-indicator="panel" aria-label="Symbols" title="Symbols" aria-pressed={panel("symbols")} onClick={() => actions.tool("symbols")}>Σ</Button>
     <hr className="qe-rail-divider" />
-    <Button className="qe-rail-button" variant="ghost" data-indicator="view" aria-label="Git" title="Git" aria-pressed={page === "git"} onClick={() => actions.navigate(page === "git" ? "edit" : "git")}><Glyph name="git" />{!!metadata.git?.files.length && <span className="qe-count">{metadata.git.files.length}</span>}</Button>
+    <Button className="qe-rail-button" variant="ghost" data-indicator="view" aria-label="Git" title={admitted ? "Git" : "Git requires project membership"} disabled={!admitted} aria-pressed={page === "git"} onClick={() => actions.navigate(page === "git" ? "edit" : "git")}><Glyph name="git" />{!!metadata.git?.files.length && <span className="qe-count">{metadata.git.files.length}</span>}</Button>
     <Button className="qe-rail-button" variant="ghost" data-indicator="view" aria-label="Review" title="Review" aria-pressed={page === "review"} onClick={() => actions.navigate(page === "review" ? "edit" : "review")}><Glyph name="review" /></Button>
     <Button className="qe-rail-button" variant="ghost" data-indicator="view" aria-label="History" title="History" aria-pressed={page === "history"} onClick={() => actions.navigate(page === "history" ? "edit" : "history")}><Glyph name="history" /></Button>
     <Button className="qe-rail-button" variant="ghost" data-indicator="panel" aria-label="Project chat" title={chat ? "Project chat" : "Project chat is unavailable for this access"} aria-pressed={page === "edit" && model.chatOpen} disabled={!chat} onClick={actions.chat}><Glyph name="chat" /></Button>
-    <Button className="qe-rail-button" variant="ghost" data-indicator={page === "agent" ? "view" : "panel"} aria-label="Assistant" title="Assistant" aria-pressed={page === "agent" || page === "edit" && model.assistantOpen} onClick={actions.assistant}><Glyph name="assistant" /></Button>
-    <Button className="qe-rail-button qe-settings" variant="ghost" data-indicator="panel" aria-label="Project settings" title="Project settings" aria-pressed={panel("settings")} onClick={() => actions.tool("settings")}><Glyph name="settings" /></Button>
+    <Button className="qe-rail-button" variant="ghost" data-indicator={page === "agent" ? "view" : "panel"} aria-label="Assistant" title={admitted ? "Assistant" : "Assistant requires project membership"} disabled={!admitted} aria-pressed={admitted && (page === "agent" || page === "edit" && model.assistantOpen)} onClick={actions.assistant}><Glyph name="assistant" /></Button>
+    <Button className="qe-rail-button qe-settings" variant="ghost" data-indicator="panel" aria-label="Project settings" title={actorId ? "Project settings" : "Sign in to see project settings"} disabled={!actorId} aria-pressed={panel("settings")} onClick={() => actions.tool("settings")}><Glyph name="settings" /></Button>
   </>;
 }
 export function EditorStatus({ model, actions, metadata }: ChromeProps) {
@@ -202,8 +203,8 @@ export function EditorStatus({ model, actions, metadata }: ChromeProps) {
     case "canceled": compileLabel = "Compile canceled"; break;
     default: compileLabel = assertNever(job.status);
   }
-  const environmentState = metadata.environment ? "ready" : metadata.error ? "error" : metadata.loaded ? "missing" : "loading";
-  const environmentLabels = { ready: "", error: "Environment unavailable", missing: "No compiler environment", loading: "Loading environment" } as const;
+  const environmentState = !model.session.workspace.access.admitted ? "guest" : metadata.environment ? "ready" : metadata.error ? "error" : metadata.loaded ? "missing" : "loading";
+  const environmentLabels = { guest: "View only", ready: "", error: "Environment unavailable", missing: "No compiler environment", loading: "Loading environment" } as const;
   const engines = { pdflatex: "pdfLaTeX", latex: "LaTeX", xelatex: "XeLaTeX", lualatex: "LuaLaTeX", plain: "Plain TeX" } as const;
   return <>
     <span className={`qe-compile-status qe-compile-status--${status ?? "none"}`}>{compileLabel}</span>

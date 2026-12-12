@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { BranchSchema, endpoints, McpPermissionSchema } from "@quire/contracts";
 import type { Id, McpPermission, ResponseOf } from "@quire/contracts";
 import { Button, Field } from "../../ui";
-import { useResource } from "../projects/api";
+import { projectLabels, useResource } from "../projects/api";
 import { Check, mutationHeaders, Notice, Panel, readInput, unwrap, useAction, value } from "./shared";
 import type { AccountPageProps } from "./shared";
 
@@ -35,6 +35,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
   const grants = useResource(useCallback(async (signal: AbortSignal) =>
     unwrap(await client.call(endpoints.mcpGrantsList, readInput, signal)), [client]));
   const project = projects.data?.get(projectId);
+  const labels = projectLabels(projects.data?.values() ?? []);
 
   useEffect(() => {
     const clearSecret = () => setSecret(null);
@@ -82,7 +83,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
               setBranch(nextProject?.defaultBranch ?? "");
             }}>
               <option value="">Select a project</option>
-              {[...projects.data.values()].map(choice => <option key={choice.id} value={choice.id}>{choice.name} · {choice.ownerName}</option>)}
+              {[...projects.data.values()].map(choice => <option key={choice.id} value={choice.id}>{labels.get(choice.id)} · {choice.ownerName}</option>)}
             </select>
           </div>
           <Field label="Branch" name="branch" value={branch} onChange={event => setBranch(event.currentTarget.value)}
@@ -116,7 +117,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
         <ul className="account-list">{grants.data?.map(grant => <li key={grant.id}>
           <div className="account-row">
             <span>{grant.name}
-              <small>{projects.data?.get(grant.scope.projectId)?.name ?? grant.scope.projectId} · {grant.scope.branch}</small>
+              <small>{labels.get(grant.scope.projectId) ?? grant.scope.projectId} · {grant.scope.branch}</small>
               <small>{grant.permissions.map(permission => permissionLabels[permission]).join(", ")}</small>
               <small>Expires <time dateTime={grant.expiresAt}>{new Date(grant.expiresAt).toLocaleString()}</time></small>
             </span>

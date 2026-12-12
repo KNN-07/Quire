@@ -3,6 +3,7 @@ import { z } from "zod";
 import { endpoints, IdSchema } from "@quire/contracts";
 import type { AdapterGrant, Id, Operation, ResponseOf } from "@quire/contracts";
 import { Button } from "../../ui";
+import { projectLabels } from "../projects/api";
 import { mutationHeaders, Notice, Panel, readInput, unwrap, useAction } from "./shared";
 import type { SettingsProps } from "./settings";
 import { currentConnections } from "./connections";
@@ -45,7 +46,8 @@ export function DropboxSettings(props: SettingsProps) {
       cursor = page.nextCursor;
     } while (cursor !== null);
     setGrants((await currentConnections(props.client, signal)).filter(grant => grant.provider === "dropbox" && grant.state === "ready"));
-    setScopes(choices); setError("");
+    const labels = projectLabels(choices.filter(choice => choice.kind === "project"));
+    setScopes(choices.map(choice => ({ ...choice, name: labels.get(choice.id) ?? choice.name }))); setError("");
     setSelected(previous => {
       const saved = previous || localStorage.getItem(selectionKey);
       return choices.some(scope => `${scope.kind}:${scope.id}` === saved) ? saved ?? "" : "";

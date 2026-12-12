@@ -26,7 +26,7 @@ const bulkProjects = z.array(z.strictObject({ id, expectedVersion: CountSchema }
   .refine(items => new Set(items.map(item => item.id)).size === items.length,
     { message: "Each project may appear only once" });
 const effectiveAccess = z.strictObject({
-  actorId: id.nullable(), role: RoleSchema, source: z.enum(["owner", "member", "link"]),
+  actorId: id.nullable(), role: RoleSchema, source: z.enum(["owner", "member", "link"]), admitted: z.boolean(),
   effectiveRole: RoleSchema, benefits: ProjectBenefitsSchema, capacityLimited: z.boolean(),
   branchRevision: CountSchema,
   capabilities: z.strictObject({
@@ -83,7 +83,14 @@ export const coreEndpoints = {
   templateApprove: r("POST", "/api/templates/:id/approve", { params: ids, query: none, body: z.strictObject({ versionId: id, ...version }), output: TemplateVersionSchema }),
   templatePublish: r("POST", "/api/templates/:id/publish", { params: ids, query: none, body: z.strictObject({ versionId: id, workspaceId: id.optional(), ...version }), output: TemplateVersionSchema }),
   templateUnpublish: r("POST", "/api/templates/:id/unpublish", { params: ids, query: none, body: existing, output: TemplateVersionSchema }),
-  accessGet: r("GET", "/api/projects/:p/access", { params: p, query: branch, body: noBody, output: z.strictObject({ members: z.array(z.strictObject({ user: UserSchema, role: RoleSchema, version: CountSchema, memberId: id.nullable(), effectiveRole: RoleSchema, capacityLimited: z.boolean() })), writableSelection: z.strictObject({ memberIds: z.array(id).nullable(), capacity: CountSchema.nullable(), effectiveCount: CountSchema, selectionRequired: z.boolean() }), invitations: z.array(InvitationSchema), requests: z.array(AccessRequestSchema), link: z.strictObject({ role: z.enum(["off", "viewer", "editor"]), version: CountSchema }) }) }),
+  accessGet: r("GET", "/api/projects/:p/access", { params: p, query: branch, body: noBody, output: z.strictObject({
+    members: z.array(z.strictObject({ user: UserSchema, role: RoleSchema, version: CountSchema, memberId: id.nullable(),
+      effectiveRole: RoleSchema, capacityLimited: z.boolean(), viaLink: z.boolean() })),
+    writableSelection: z.strictObject({ memberIds: z.array(id).nullable(), capacity: CountSchema.nullable(), effectiveCount: CountSchema, selectionRequired: z.boolean() }),
+    invitations: z.array(InvitationSchema),
+    requests: z.array(AccessRequestSchema.unwrap().extend({ requester: UserSchema.unwrap().pick({ name: true, primaryEmail: true }).nullable() })),
+    link: z.strictObject({ role: z.enum(["off", "viewer", "editor"]), version: CountSchema, allowed: z.boolean(), anonymousRead: z.boolean() }),
+  }) }),
   accessWritableMembersPut: r("PUT", "/api/projects/:p/writable-members", { params: p, query: none, body: z.strictObject({ memberIds: z.array(id).nullable(), ...version }), output: ok }),
   invitationCreate: r("POST", "/api/projects/:p/invitations", { params: p, query: none, body: z.strictObject({ email: z.email(), role: RoleSchema.exclude(["owner"]), ...version }), output: InvitationSchema, ...key }),
   invitationGet: r("GET", "/api/invitations/:id", { params: ids, query: none, body: noBody, output: z.strictObject({ invitation: InvitationSchema, projectName: z.string() }) }),

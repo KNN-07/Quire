@@ -25,11 +25,12 @@ import type { EditorChromeActions, EditorChromeModel } from "./chrome";
 const subscribeEmpty = () => () => undefined;
 const snapshotEmpty = () => null;
 const sessionLoading: EditorSessionSnapshot = { kind: "loading" };
+const visualWhileSuggesting = "Switch to Editing in Source before using Visual. Your suggestions draft is kept.";
 /** A saved default view selects the authoring producer and which panes start visible. */
 function defaultPanes(view: Preferences["defaultView"]): EditorPanes {
   return view === "source" ? "authoring" : view === "pdf" ? "secondary" : "both";
 }
-type SessionExpiryProps = { readonly finishSessionExpiry?: (() => void) | undefined };
+type SessionExpiryProps = { readonly finishSessionExpiry?: (() => void) | undefined; readonly signIn?: () => void };
 export function EditorPage(props: EditorPageProps & SessionExpiryProps) {
   const route = parseEditorRoute(props.path);
   if (!route) return <main><h1>Project editor not found</h1><Button onClick={() => props.navigate("/projects")}>Back to projects</Button></main>;
@@ -80,6 +81,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   useEffect(() => () => { toolsSession.current = null; }, []);
   const visibleMode = trackingEnabled ? "source" : mode;
   useEffect(() => { if (trackingEnabled && mode === "visual") setMode("source"); }, [trackingEnabled, mode]);
+  useEffect(() => { if (!trackingEnabled && error === visualWhileSuggesting) setError(""); }, [trackingEnabled, error]);
   const report = useCallback((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; }, []);
   const run = useCallback(async (action: () => Promise<unknown>) => {
     setError(""); setWorking(true);
@@ -195,11 +197,13 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   </main>;
   if (!loaded || !controller) return <main className="qe-loading"><h1>Project editor</h1>{error ? <><p role="alert">{error}</p><Button onClick={() => setGeneration(value => value + 1)}>Retry editor</Button></> : <Spinner label="Opening project editor" />}</main>;
   const { workspace, document, preferences } = loaded;
+  const { admitted, actorId } = workspace.access;
+  const membersOnly = <p className="qe-message">This view requires project membership. Open Share to check your access.</p>;
   const common = { client, workspace, document, navigation, refreshWorkspace };
   const diagnostics = compilation.job?.diagnostics ?? [];
   const onPreferencesChange = (value: Preferences) => {
     if (value.defaultView !== preferences.defaultView) {
-      if (value.defaultView === "visual" && trackingEnabled) setError("Switch to Editing in Source before using Visual. Your suggestions draft is kept.");
+      if (value.defaultView === "visual" && trackingEnabled) setError(visualWhileSuggesting);
       else { setMode(value.defaultView === "visual" ? "visual" : "source"); setPanes(defaultPanes(value.defaultView)); }
     }
     controller.updatePreferences(value);
@@ -242,7 +246,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   };
   const changeMode = (next: EditorAuthoringMode) => {
     if (next === "visual" && trackingEnabled) {
-      setError("Switch to Editing in Source before using Visual. Your suggestions draft is kept.");
+      setError(visualWhileSuggesting);
       return;
     }
     setMode(next);
@@ -253,25 +257,27 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
     <EditorRecovery retained={loaded.retained} discard={key => { void run(async () => controller.discardRecovery(key)); }} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
   return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} authoring={visibleMode} panes={panes} onPanesChange={setPanes} paneRequest={paneRequest}
     toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) { setAssistantOpen(false); setTool("files"); } setToolsOpen(value); }}
-    assistantOpen={assistantOpen} sideLabel={side === "chat" ? "Project chat" : "Assistant"} onAssistantOpenChange={value => { if (value) { setToolsOpen(false); setSide("assistant"); } setAssistantOpen(value); }}
+    assistantOpen={admitted && assistantOpen} sideLabel={side === "chat" ? "Project chat" : "Assistant"} onAssistantOpenChange={value => { if (value) { setToolsOpen(false); setSide("assistant"); } setAssistantOpen(value); }}
     rail={<EditorRail model={model} actions={actions} metadata={metadata} />}
-    slots={{ header, tools: <ToolsPanel {...common} client={toolsClient} filesPresentation="compact" authoring={trackingEnabled ? null : authoring} panel={tool} onPanelChange={setTool} onPreferencesChange={onPreferencesChange} onSessionChange={props.onSessionChange} />,
+    slots={{ header, tools: <ToolsPanel {...common} client={toolsClient} filesPresentation="compact" authoring={trackingEnabled ? null : authoring} panel={tool} onPanelChange={setTool} onPreferencesChange={onPreferencesChange}
+      interfaceLanguage={props.interfaceLanguage} onSessionChange={props.onSessionChange} />,
       source: source ? <div className="qe-source">
         <EditorSourceChrome document={source.document} tools={visibleMode === "source" ? sourceTools : null} readOnly={snapshot?.readOnly ?? true}
           mode={visibleMode} onModeChange={changeMode} />
         {visibleMode === "visual" ? <VisualPanel {...source} /> : <SourcePanel {...source} presentation="embedded" onToolsHandle={setSourceTools} onTrackingChange={setSourceTracking}
+          interfaceLanguage={props.interfaceLanguage} onSessionChange={props.onSessionChange}
           onLanguageAction={request => {
             setDiagnosticFix(null); setThreadContext(null); setLanguageAction(request);
             setToolsOpen(false); setSide("assistant"); setAssistantOpen(true);
           }} />}</div> : <p className="qe-message">No editable text file is selected. Open Files to create or select one.</p>,
       pdf: <PdfPanel {...common} presentation="embedded" environmentMissing={metadata.loaded && !metadata.error && !metadata.environment} preferences={preferences} onController={setCompile} onCompileStateChange={setCompilation} onViewer={value => { viewer.current = value; }} view={route.page === "logs" ? "logs" : route.page === "pdf-diff" ? "diff" : "pdf"}
-        {...preferences.errorAssist && !trackingEnabled ? { onFixDiagnostic: (request: DiagnosticFixRequest) => {
+        {...admitted && preferences.errorAssist && !trackingEnabled ? { onFixDiagnostic: (request: DiagnosticFixRequest) => {
           setThreadContext(null); setDiagnosticFix(request); void run(() => go("agent"));
         } } : {}} />,
       review: <ReviewPanel {...common} selection={committedSelection} view={route.page === "history" ? "history" : "review"}
-        onAskThread={request => { setDiagnosticFix(null); setThreadContext(request); void run(() => go("agent")); }} />,
-      git: <GitPanel {...common} preferences={preferences} />,
-      assistant: <><div className="qe-side" hidden={side !== "assistant" && route.page !== "agent"}><AssistantPanel {...common} preferences={preferences} onPreferencesChange={onPreferencesChange}
+        {...admitted ? { onAskThread: (request: ReviewThreadRequest) => { setDiagnosticFix(null); setThreadContext(request); void run(() => go("agent")); } } : {}} />,
+      git: admitted ? <GitPanel {...common} preferences={preferences} onStatus={metadata.updateGit} /> : membersOnly,
+      assistant: !admitted ? (route.page === "agent" ? membersOnly : null) : <><div className="qe-side" hidden={side !== "assistant" && route.page !== "agent"}><AssistantPanel {...common} preferences={preferences} onPreferencesChange={onPreferencesChange}
         languageAction={languageAction}
         selection={committedSelection} authoring={trackingEnabled ? null : authoring} citationClient={toolsClient} tracking={trackingEnabled}
         compile={compile} diagnostics={diagnostics} diagnosticFix={diagnosticFix} onClearDiagnosticFix={() => setDiagnosticFix(null)}
@@ -280,7 +286,9 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       status: <EditorStatus model={model} actions={actions} metadata={metadata} />,
     }} />
     {dialog && <Modal open className="qe-share-dialog" title={`Share “${workspace.project.name}”`} onClose={() => setDialog(null)}
-      footer={<><a className="qe-share-dialog__git"
+      footer={<>{admitted && <a className="qe-share-dialog__git"
         href={`/projects/${workspace.scope.projectId}/git?branch=${encodeURIComponent(workspace.scope.branch)}`}>
-        <Icon name="branch" size={16} />Share via Git</a><Button onClick={() => setDialog(null)}>Done</Button></>}><ReviewPanel {...common} selection={selection} view={dialog} /></Modal>}</>;
+        <Icon name="branch" size={16} />Share via Git</a>}
+        {!actorId && props.signIn && <Button variant="primary" onClick={props.signIn}>Sign in</Button>}
+        <Button onClick={() => setDialog(null)}>Done</Button></>}><ReviewPanel {...common} selection={selection} view={dialog} /></Modal>}</>;
 }

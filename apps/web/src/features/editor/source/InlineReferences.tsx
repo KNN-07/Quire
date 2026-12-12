@@ -30,6 +30,7 @@ export function useInlineReferences(props: SourcePanelProps, editor: SourceEdito
   const saved = useSyncExternalStore(subscribe, () => session ? referenceReceipt(sessionStorage, session, receiptKey) : "");
   const message = transient?.scope === receiptKey && transient.session === session ? transient.message : saved;
   useEffect(() => {
+    if (!props.workspace.access.actorId) return undefined;
     const controller = new AbortController();
     setAuthorityError("");
     void props.client.call(endpoints.me, { params: {}, query: {}, body: undefined }, controller.signal)
@@ -55,7 +56,8 @@ export function useInlineReferences(props: SourcePanelProps, editor: SourceEdito
     case "connecting": case "offline": case "recovery": case "closed": connected = false; break;
     default: return assertNever(persistence);
   }
-  const blocked = !session ? authorityError || "Checking the current reference session."
+  const blocked = !props.workspace.access.actorId ? "Sign in to configure remote references."
+    : !session ? authorityError || "Checking the current reference session."
     : !props.preferences.autocomplete ? "Autocomplete is off. Enable it in Source preferences before remote completion."
     : tracking ? "Online lookup is paused while Suggesting. Switch to Editing to use it."
       : !props.workspace.access.capabilities.edit || props.document.getSnapshot().readOnly ? "You need edit access to insert remote references."

@@ -5,15 +5,7 @@ import { z } from "zod";
 import { gitFixture } from "../core/git/harness";
 import { repositoryPath } from "../../services/core/base";
 import { run } from "../../services/core/git/process";
-
-async function cli(args: readonly string[], cwd: string) {
-  const child = Bun.spawn(["git", "-c", "credential.helper=", "-c", "core.hooksPath=/dev/null", ...args], {
-    cwd, stdout: "pipe", stderr: "pipe", stdin: "ignore",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" },
-  });
-  const [out, error, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
-  return { out, error, code };
-}
+import { authenticatedGit } from "../core/git/cli";
 
 test("T11 real CLI clone fetch push materializes source and rejects revoked credentials", async () => {
   // Given: a real HTTP bridge, owner token and named initial commit.
@@ -23,11 +15,11 @@ test("T11 real CLI clone fetch push materializes source and rejects revoked cred
   const status = await fixture.status(owner.headers, project.id);
   const token = await fixture.token(owner.headers);
   const url = new URL(`/git/${project.id}.git`, fixture.server.url);
-  url.username = "git";
-  url.password = token.secretOnce;
+  const cli = authenticatedGit(token.secretOnce);
   const work = join(fixture.path, "work");
   const cloned = await cli(["clone", url.toString(), work], fixture.path);
   expect(cloned.code, JSON.stringify(cloned)).toBe(0);
+  expect((await cli(["remote", "get-url", "origin"], work)).out.trim() === url.toString()).toBe(true);
   const original = await readFile(join(work, "main.tex"), "utf8");
   await writeFile(join(work, "main.tex"), `${original}% local Git change\n`);
   await cli(["add", "main.tex"], work);
@@ -57,7 +49,7 @@ test("T11 quarantine rejects dirty-browser push without changing refs or running
   const before = await fixture.status(owner.headers, project.id);
   const token = await fixture.token(owner.headers);
   const url = new URL(`/git/${project.id}.git`, fixture.server.url);
-  url.username = "git"; url.password = token.secretOnce;
+  const cli = authenticatedGit(token.secretOnce);
   const work = join(fixture.path, "work");
   expect((await cli(["clone", url.toString(), work], fixture.path)).code).toBe(0);
   const service = fixture.service();
@@ -92,7 +84,7 @@ test("T11 fetch advertisement never leaks private checkpoint refs and current AC
   await fixture.status(owner.headers, project.id);
   const token = await fixture.token(owner.headers);
   const url = new URL(`/git/${project.id}.git`, fixture.server.url);
-  url.username = "git"; url.password = token.secretOnce;
+  const cli = authenticatedGit(token.secretOnce);
   // When: Git lists advertised refs before and after project ownership access is revoked.
   const advertised = await cli(["ls-remote", url.toString()], fixture.path);
   const privateOid = (await run({ path: repositoryPath(fixture.service().context, project.id),

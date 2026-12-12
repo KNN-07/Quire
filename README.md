@@ -180,8 +180,20 @@ Run the tests relevant to your change. For example:
 ./node_modules/.bin/bun test tests/adapters/ai
 ```
 
-Browser checks use Playwright, and compilation scenarios need the native
-toolchain. `bun run ops:restore-drill` checks local recovery in temporary
+Browser checks use Playwright. For the interactive workflows covered by the
+browser regression suite, run the following with Chromium installed and a
+[Quire compiler image](docs/runbooks/toolchains.md) available locally.
+
+```sh
+QUIRE_TEST_ENVIRONMENT_IMAGE="$(docker image inspect quire-toolchain:2025 --format '{{.Id}}')" bun run test:e2e:walkthrough
+```
+
+The suite starts disposable Quire instances for account settings, projects,
+sharing, editing, review, Git and PDF comparison. Its Docker test verifies the
+image and registers it through the operator interface. Other compilation
+tests may require the native toolchain.
+
+`bun run ops:restore-drill` checks local recovery in temporary
 fixtures without touching a live installation.
 
 **Built with** React, TypeScript, CodeMirror, Yjs, PDF.js, Vite, and Bun. The

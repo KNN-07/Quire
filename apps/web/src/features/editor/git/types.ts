@@ -3,6 +3,7 @@ import type { GitPanelProps as SharedGitPanelProps } from "../shared";
 
 export type GitPanelProps = SharedGitPanelProps & {
   readonly preferences?: Pick<Preferences, "compileBeforeCommit">;
+  readonly onStatus?: (status: GitStatus) => void;
 };
 
 export type GitStatus = ResponseOf<typeof endpoints.gitStatus>;

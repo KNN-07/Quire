@@ -145,7 +145,7 @@ export function AppRouter() {
   if (pathname === "/projects") return <ProjectsPage {...props} />;
   if (admin) return <AdminPage {...props} />;
   if (editor) {
-    return <EditorPage {...props} finishSessionExpiry={preserveEditor ? signIn : undefined} />;
+    return <EditorPage {...props} interfaceLanguage={snapshot?.user.interfaceLanguage ?? "en"} signIn={signIn} finishSessionExpiry={preserveEditor ? signIn : undefined} />;
   }
   return <main className="q-route-state"><BrandMark /><h1>Page not found</h1>
     <p>Check the address or ask the person who shared the link for a new one.</p>

@@ -24,13 +24,14 @@ export function Environments({ client, navigate }: {
   const [packages, setPackages] = useState("");
   const [mirror, setMirror] = useState("");
   const [fonts, setFonts] = useState<readonly Id[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"register" | "build" | "update" | null>(null);
+  const busy = pending !== null;
   const [message, setMessage] = useState("");
   const [operation, setOperation] = useState<string | null>(null);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   async function register() {
     if (!manifest) return;
-    setBusy(true); setMessage("");
+    setPending("register"); setMessage("");
     try {
       const input = endpoints.environmentCreate.input.parse({
         params: {}, query: {}, body: { manifest: parseJson(await manifest.text()) },
@@ -43,12 +44,12 @@ export function Environments({ client, navigate }: {
         setRequestKey(crypto.randomUUID()); refresh();
       }
     } catch (failure) { setMessage(errorMessage(failure)); }
-    finally { setBusy(false); }
+    finally { setPending(null); }
   }
   async function build() {
     const environment = environments.resource?.data.items.find(item => item.id === base);
     if (!environment) return;
-    setBusy(true); setMessage(""); setOperation(null);
+    setPending("build"); setMessage(""); setOperation(null);
     try {
       const result = await client.call(endpoints.environmentBuild, { params: {}, query: {},
         body: { baseId: environment.id, packageList: packages.split(/\s+/).filter(Boolean), fontUploads: [...fonts], mirror },
@@ -60,13 +61,17 @@ export function Environments({ client, navigate }: {
         setRequestKey(crypto.randomUUID());
       }
     } catch (failure) { setMessage(errorMessage(failure)); }
-    finally { setBusy(false); }
+    finally { setPending(null); }
+  }
+  function choose(environment: Environment, retire: boolean) {
+    setMessage("");
+    setSelected({ environment, retire });
   }
   async function update() {
     const status = admissions.resource?.data.find(item => item.environment.id === selected?.environment.id);
     const version = status?.version;
     if (!selected || version === null || version === undefined) return;
-    setBusy(true); setMessage("");
+    setPending("update"); setMessage("");
     try {
       const endpoint = selected.retire ? endpoints.environmentRetire : endpoints.environmentDefault;
       const result = await client.call(endpoint, {
@@ -75,7 +80,7 @@ export function Environments({ client, navigate }: {
       if ("error" in result) setMessage(result.error.message);
       else { setMessage(selected.retire ? "Environment retired." : "Default environment saved."); setSelected(null); refresh(); }
     } catch (failure) { setMessage(errorMessage(failure)); }
-    finally { setBusy(false); }
+    finally { setPending(null); }
   }
   return <section aria-labelledby="admin-environments-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-environments-title">TeX Live images</h1>
@@ -84,7 +89,7 @@ export function Environments({ client, navigate }: {
     <p>Toolchain probes and signed execution admission are separate. Building an image does not authorize managed workers.
       An operator must review an admission proposal and deploy its exact environment ID and image profile in the next signed release.</p>
     {admissions.error && <p role="alert">Execution admission could not be read: {admissions.error}</p>}
-    {message && <p role="status" className="admin-message">{message}</p>}
+    {message && !selected && <p role="status" className="admin-message">{message}</p>}
     {operation && <Button onClick={() => navigate(`/admin/support?operation=${operation}`)}>View build operation</Button>}
     {environments.error ? <p role="alert">{environments.error}</p> : environments.loading ? <Spinner label="Loading environments" />
       : environments.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
@@ -92,7 +97,9 @@ export function Environments({ client, navigate }: {
         <tbody>{environments.resource.data.items.map(environment => {
           const admission = admissions.resource?.data.find(item => item.environment.id === environment.id);
           return <tr key={environment.id}>
-          <td data-label="Environment"><strong>{environment.label}</strong><small>{environment.release}</small></td>
+          <td data-label="Environment"><strong>{environment.label}</strong><small>{environment.release}</small>
+            {admission?.isDefault && <small>Current default</small>}
+            {admission?.retiredAt && <small>Retired</small>}</td>
           <td data-label="Runtime">{environment.backend}<small>{environment.experimental ? "Experimental" : "Stable"}</small></td>
           <td data-label="Engines">{environment.engines.join(", ")}<small>{environment.helpers.join(", ")}</small></td>
           <td data-label="Toolchain / execution">Toolchain: {admission?.probe ?? "unknown"}<small>{environment.probeAt
@@ -103,10 +110,10 @@ export function Environments({ client, navigate }: {
             {admission?.execution.route && <small>{admission.execution.route.workerRole}: {admission.execution.route.profileIds.join(", ")}</small>}
           </td>
           <td data-label="Actions"><div className="admin-row">
-            <Button size="small" disabled={!admission?.selectable}
-              onClick={() => setSelected({ environment, retire: false })}>Set default</Button>
-            <Button size="small" disabled={!admission}
-              onClick={() => setSelected({ environment, retire: true })}>Retire</Button>
+            <Button size="small" disabled={busy || !admission?.selectable || admission.isDefault}
+              onClick={() => choose(environment, false)}>Set default</Button>
+            <Button size="small" disabled={busy || !admission || admission.isDefault || Boolean(admission.retiredAt)}
+              onClick={() => choose(environment, true)}>Retire</Button>
           </div></td>
         </tr>; })}</tbody>
       </table></div> : <EmptyState icon="image" title="No environments registered" description="Import a compiler manifest or build a verified environment." />}
@@ -117,7 +124,7 @@ export function Environments({ client, navigate }: {
       <form className="admin-form" onSubmit={event => { event.preventDefault(); void register(); }}>
         <Field label="Environment manifest" type="file" accept=".json,application/json" required
           onChange={event => { setManifest(event.currentTarget.files?.[0] ?? null); setRequestKey(crypto.randomUUID()); }} />
-        <Button type="submit" busy={busy} disabled={!manifest}>Register manifest</Button>
+        <Button type="submit" busy={pending === "register"} disabled={busy || !manifest}>Register manifest</Button>
       </form>
     </section>
     <section className="admin-policy"><h2>Build an environment</h2>
@@ -131,7 +138,7 @@ export function Environments({ client, navigate }: {
         <label className="admin-label">Additional packages<textarea value={packages} placeholder="One package name per line"
           onChange={event => { setPackages(event.currentTarget.value); setRequestKey(crypto.randomUUID()); }} /></label>
         <EnvironmentFonts client={client} value={fonts} onChange={ids => { setFonts(ids); setRequestKey(crypto.randomUUID()); }} />
-        <Button type="submit" busy={busy} disabled={!base}>Build environment</Button>
+        <Button type="submit" busy={pending === "build"} disabled={busy || !base}>Build environment</Button>
       </form>
     </section>
     <Modal open={selected !== null} title={selected?.retire ? "Retire environment" : "Set default environment"}

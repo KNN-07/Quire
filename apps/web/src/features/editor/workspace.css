@@ -87,8 +87,8 @@ details.qe-message{border:1px solid var(--q-warning-border);border-radius:var(--
 details.qe-message>summary{font-weight:500}
 .qe-message textarea{display:block;inline-size:100%;min-block-size:120px;margin-block:var(--q-space-3);padding:var(--q-space-3);border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-ink);font-family:var(--q-font-mono)}
 .qe-message>.q-button{margin-inline-end:var(--q-space-2)}
-.qe-share-dialog{margin-block-start:72px}
-.qe-share-dialog .q-modal__body{padding:0}
+.qe-share-dialog[open]{display:flex;flex-direction:column}
+.qe-share-dialog>.q-modal__body{padding:0;min-block-size:0;overflow:auto}
 .qe-share-dialog .quire-share{inline-size:100%;margin:0;border:0;border-radius:0;box-shadow:none}
 .qe-share-dialog #share-title{display:none}
 .qe-side{display:flex;flex-direction:column;flex:1;block-size:100%;min-block-size:0;min-inline-size:0}
@@ -226,7 +226,6 @@ details.qe-message>summary{font-weight:500}
   .qe-breadcrumb{flex-basis:calc(100% - 90px)}
   dialog.q-modal.qe-drawer{max-inline-size:100%;max-block-size:100dvh;margin:0;inline-size:100%;block-size:100dvh;border-radius:0}
   .qe-drawer>.q-modal__body{block-size:calc(100dvh - 80px);overflow:hidden}
-  .qe-share-dialog{margin-block-start:var(--q-space-7)}
 }
 /* Menus open with a short drop; the caret turns while a menu is open. */
 .qe-project-menu>summary{list-style:none}
@@ -239,9 +238,9 @@ details.qe-message>summary{font-weight:500}
 .qe-compile-status--queued::before,.qe-compile-status--running::before{background:var(--q-warning);animation:q-pulse 1.2s var(--q-ease) infinite}
 .qe-count{animation:q-pop var(--q-motion) var(--q-ease-out)}
 .qe-share-dialog .quire-share>.quire-review__footer{display:none}
-.qe-share-dialog .q-modal__header{border-bottom:0;padding-block-end:var(--q-space-3)}
+.qe-share-dialog>.q-modal__header{border-bottom:0;padding-block-end:var(--q-space-3)}
 .qe-share-dialog .quire-share>.quire-share__invite{padding-block-start:0}
-.qe-share-dialog .q-modal__footer{align-items:center;background:var(--q-inset)}
+.qe-share-dialog>.q-modal__footer{align-items:center;background:var(--q-inset)}
 .qe-share-dialog__git{display:inline-flex;align-items:center;gap:var(--q-space-3);min-block-size:var(--q-touch-target);margin-inline-end:auto;font-weight:500;text-decoration:none}
 .qe-share-dialog__git:hover{text-decoration:underline}
 .qe-share-dialog .quire-share>.quire-review__section-header{display:none}

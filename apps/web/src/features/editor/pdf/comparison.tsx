@@ -10,6 +10,23 @@ import type { PdfDifference } from "./difference";
 import { PdfViewer } from "./viewer";
 import { DifferencePages } from "./difference-pages";
 
+// Saving and compiling can each checkpoint the same source. Keep one choice
+// per revision and tree, retaining a selected snapshot while it is readable.
+function pdfRevisions(history: readonly HistoryVersion[], selected: { from: string; to: string }) {
+  const revisions = new Map<string, HistoryVersion>();
+  for (const version of history) {
+    const { id, revision, tree } = version.snapshot;
+    const key = `${revision}:${tree}`;
+    const existing = revisions.get(key);
+    if (!existing) revisions.set(key, version);
+    else {
+      const keep = id === selected.from || id === selected.to ? version : existing;
+      revisions.set(key, { ...keep, labels: [...existing.labels, ...version.labels] });
+    }
+  }
+  return [...revisions.values()];
+}
+
 export function PdfComparison({ client, workspace, onError }: {
   readonly client: EditorClient;
   readonly workspace: EditorWorkspace;
@@ -24,7 +41,7 @@ export function PdfComparison({ client, workspace, onError }: {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pdfView, setPdfView] = useState(false);
-  const [page, setPage] = useState<{ readonly page: number; readonly xPt: number; readonly yPt: number } | null>(null);
+  const [page, setPage] = useState<{ readonly page: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const live = useRef({ workspace, onError });
   live.current = { workspace, onError };
@@ -70,15 +87,17 @@ export function PdfComparison({ client, workspace, onError }: {
         cursor = next.nextCursor ?? undefined;
       } while (cursor);
       if (controller.signal.aborted) return;
-      const available = new Set<string>(all.map(version => version.snapshot.id));
       const previous = selection.current;
+      const choices = pdfRevisions(all, previous);
+      const available = new Set<string>(choices.map(version => version.snapshot.id));
       if ((previous.from && !available.has(previous.from)) || (previous.to && !available.has(previous.to))) {
         // A compared revision left the readable history: its result is no longer shown.
         end(); setResult(null); setArtifact(null); setPage(null);
       }
-      setVersions(all);
-      setFrom(available.has(previous.from) ? previous.from : all[1]?.snapshot.id ?? all[0]?.snapshot.id ?? "");
-      setTo(available.has(previous.to) ? previous.to : all[0]?.snapshot.id ?? "");
+      setVersions(choices);
+      const nextTo = available.has(previous.to) ? previous.to : choices[0]?.snapshot.id ?? "";
+      setFrom(available.has(previous.from) ? previous.from : choices.find(item => item.snapshot.id !== nextTo)?.snapshot.id ?? nextTo);
+      setTo(nextTo);
       setLoading(false);
     })().catch(cause => {
       if (!(cause instanceof Error)) throw cause;
@@ -103,6 +122,7 @@ export function PdfComparison({ client, workspace, onError }: {
       if (!output) throw new TypeError("Rendered diff PDF is absent from its generating compile job");
       if (controller.signal.aborted) return;
       setResult(next); setArtifact(ArtifactSchema.parse(output));
+      setPage({ page: next.regions[0]?.page ?? 1 });
     } catch (cause) {
       if (!(cause instanceof Error)) throw cause;
       if (!controller.signal.aborted) live.current.onError(cause);
@@ -135,13 +155,13 @@ export function PdfComparison({ client, workspace, onError }: {
     {result && <div className="q-pdf-toolbar" aria-label="Changed PDF pages">
       <span>{result.regions.length} changed {result.regions.length === 1 ? "page" : "pages"}:</span>
       {result.regions.map(region => <Button key={region.page} onClick={() =>
-        setPage({ page: region.page, xPt: region.x, yPt: region.y })}>Page {region.page}</Button>)}
+        setPage({ page: region.page })}>Page {region.page}</Button>)}
       <Button aria-pressed={pdfView} onClick={() => setPdfView(!pdfView)}>{pdfView ? "View page regions" : "View diff PDF"}</Button>
       {data && !pdfView && <a className="q-button q-button--neutral q-button--regular"
         href={data.url} download={data.name}>Download diff PDF</a>}
       <p>Text reflow can change several pages at once.</p>
     </div>}
-    {data && result ? pdfView ? <PdfViewer data={data} browser={false} location={page} onError={onError} /> :
+    {data && result ? pdfView ? <PdfViewer compact data={data} browser={false} location={page} onError={onError} /> :
       <DifferencePages client={client} workspace={workspace} result={result}
         page={page?.page ?? result.regions[0]?.page ?? 1} /> :
       <div className="q-pdf-body q-pdf-empty">{error ? <p role="alert">{error}</p> :

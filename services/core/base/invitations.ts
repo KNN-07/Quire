@@ -28,6 +28,7 @@ export function registerInvitations(context: ModuleContext, service: CoreProject
       await service.authorize(actorId, { projectId: project.id, branch: project.defaultBranch }, "share");
       compare(project.version, input.body.expectedVersion);
       const user = (await context.db.get<{ id: string }>("SELECT user_id AS id FROM verified_emails WHERE lower(email)=lower(?)", [input.body.email]));
+      if (user?.id === project.ownerId) fail("ALREADY_OWNER", 409, "The project owner already has access");
       await service.checkSharing(actorId, project.id, user ? IdSchema.parse(user.id) : undefined);
       await service.checkCapacity(actorId, project.id, { role: input.body.role,
         ...(user ? { userId: IdSchema.parse(user.id) } : {}) });
@@ -43,9 +44,11 @@ export function registerInvitations(context: ModuleContext, service: CoreProject
 
         await boundService.authorize(actorId, { projectId: project.id, branch: project.defaultBranch }, "share");
         compare((await boundService.getProject(project.id)).version, input.body.expectedVersion);
-        await boundService.checkSharing(actorId, project.id, user ? IdSchema.parse(user.id) : undefined);
+        const recipient = await tx.get<{ id: string }>("SELECT user_id AS id FROM verified_emails WHERE lower(email)=lower(?)", [input.body.email]);
+        if (recipient?.id === project.ownerId) fail("ALREADY_OWNER", 409, "The project owner already has access");
+        await boundService.checkSharing(actorId, project.id, recipient ? IdSchema.parse(recipient.id) : undefined);
         await boundService.checkCapacity(actorId, project.id, { role: input.body.role,
-          ...(user ? { userId: IdSchema.parse(user.id) } : {}) });
+          ...(recipient ? { userId: IdSchema.parse(recipient.id) } : {}) });
         if (await tx.get("SELECT 1 FROM invitations WHERE project_id=? AND lower(email)=lower(?) AND status='pending'",
           [project.id, input.body.email])) fail("INVITATION_PENDING", 409, "Invitation is already pending");
         (await tx.run(`INSERT INTO invitations(id,project_id,email,role,token_hash,expires_at,created_at)
@@ -130,6 +133,7 @@ export function registerInvitations(context: ModuleContext, service: CoreProject
     const item = (await invitation(service, input.params.id));
     if (item.projectId !== project.id) fail("NOT_FOUND", 404, "Invitation not found");
     compare(item.version, input.body.expectedVersion);
+    if (item.status !== "pending") fail("INVITATION_CLOSED", 409, "Only pending invitations can be revoked");
     (await context.uow.run(async (tx) => {
       await tx.lock("quire:accounts");
       const boundContext = { ...context, db: tx };

@@ -95,7 +95,7 @@ export const accountEndpoints = {
   organizationCreate: r("POST", "/api/organizations", { params: none, query: none, body: OrganizationSchema.unwrap().pick({ name: true, kind: true, domains: true }), output: OrganizationSchema, ...key }),
   organizationPatch: r("PATCH", "/api/organizations/:o", { params: org, query: none, body: OrganizationSchema.unwrap().pick({ name: true, kind: true, domains: true }).partial().extend(version), output: OrganizationSchema }),
   organizationDelete: r("DELETE", "/api/organizations/:o", { params: org, query: none, body: existing, output: ok }),
-  membersList: r("GET", "/api/organizations/:o/members", { params: org, query: list, body: noBody, output: pageSchema(MembershipSchema) }),
+  membersList: r("GET", "/api/organizations/:o/members", { params: org, query: list, body: noBody, output: pageSchema(MembershipSchema.unwrap().extend({ name: z.string() })) }),
   organizationInvitationsList: r("GET", "/api/organizations/:o/invitations", { params: org, query: list, body: noBody, output: pageSchema(InvitationSchema) }),
   organizationInvitationCreate: r("POST", "/api/organizations/:o/invitations", { params: org, query: none, body: z.strictObject({ email, role: MemberRoleSchema, ...version }), output: InvitationSchema, ...key }),
   organizationInvitationGet: r("GET", "/api/organization-invitations/:id", { params: ids, query: none, body: noBody, output: z.strictObject({ invitation: InvitationSchema, organizationName: z.string() }) }),

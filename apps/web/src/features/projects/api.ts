@@ -25,6 +25,23 @@ export function errorMessage(error: unknown): string {
 }
 export const mutationHeaders = () => ({ "idempotency-key": crypto.randomUUID() });
 
+/** Match ambiguous choices to the project ID in the editor URL without changing the title. */
+export function projectLabels(items: Iterable<{ readonly id: string; readonly name: string }>) {
+  const labels = new Map<string, string>();
+  const first = new Map<string, string>();
+  for (const { id, name } of items) {
+    const previous = first.get(name);
+    if (previous) {
+      labels.set(previous, `${name} · ${previous.slice(0, 8)}`);
+      labels.set(id, `${name} · ${id.slice(0, 8)}`);
+    } else {
+      first.set(name, id);
+      labels.set(id, name);
+    }
+  }
+  return labels;
+}
+
 export function useResource<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");

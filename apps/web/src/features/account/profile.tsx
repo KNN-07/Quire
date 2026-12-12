@@ -34,7 +34,7 @@ export function Profile(props: SettingsProps) {
       <div className="account-photo__controls">
         <div className="account-row">
           <label className="q-button q-button--neutral q-button--regular account-file">
-            <input key={photoInput} disabled={action.busy} className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/*" required onChange={event => { const file = event.currentTarget.files?.[0]; setPhotoName(file?.name ?? ""); setPhotoChosen(file !== undefined); }} />{user.avatarBlob ? "Change photo…" : "Choose photo…"}</label>
+            <input key={photoInput} disabled={action.busy} className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/png,image/jpeg" required onChange={event => { const file = event.currentTarget.files?.[0]; setPhotoName(file?.name ?? ""); setPhotoChosen(file !== undefined); }} />{user.avatarBlob ? "Change photo…" : "Choose photo…"}</label>
           {photoChosen && <Button type="submit" variant={photoName ? "primary" : "neutral"} disabled={version === null} busy={action.busy}>Upload photo</Button>}
           {user.avatarBlob && <Button variant="danger" disabled={version === null || action.busy} onClick={() => { void action.run(async () => {
             if (version === null) return;
@@ -45,7 +45,7 @@ export function Profile(props: SettingsProps) {
         {photoName && <span className="account-muted account-photo__hint">Selected {photoName}. Upload it to save.</span>}
       </div>
     </form>
-    <form key={generation + ":" + version} className="account-form" onSubmit={event => {
+    <form key={user.id + ":" + generation} className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void action.run(async () => {
         if (version === null) { action.setError("Missing account version. Reload before saving."); return; }
@@ -53,7 +53,7 @@ export function Profile(props: SettingsProps) {
           name: value(form, "name"), latexName: value(form, "latexName"), affiliation: value(form, "affiliation"),
           orcid: value(form, "orcid") || null, interfaceLanguage: UserSchema.unwrap().shape.interfaceLanguage.parse(value(form, "language")), expectedVersion: version,
         } }));
-        await props.refresh(); await props.onSessionChange(); action.setMessage("Profile saved.");
+        await props.refresh(); setGeneration(previous => previous + 1); await props.onSessionChange(); action.setMessage("Profile saved.");
       });
     }}>
       <fieldset disabled={action.busy || version === null}>
@@ -62,7 +62,9 @@ export function Profile(props: SettingsProps) {
           <Field label="Name in LaTeX" name="latexName" defaultValue={user.latexName} />
           <Field label="Email" value={user.primaryEmail} readOnly hint={user.managedBy ? "Managed by your organization" : "Primary account email"} />
           <Field label="Affiliation" name="affiliation" defaultValue={user.affiliation} autoComplete="organization" />
-          <Field label="ORCID iD" name="orcid" defaultValue={user.orcid ?? ""} placeholder="0000-0000-0000-0000" />
+          <Field label="ORCID iD" name="orcid" defaultValue={user.orcid ?? ""} placeholder="0000-0000-0000-0000"
+            pattern="(?:https?://orcid\.org/)?(?:(?:[0-9]{4}-){3}|[0-9]{12})[0-9]{3}[0-9Xx]"
+            title="Use a 16-character ORCID iD, with or without hyphens, or its orcid.org URL." />
           <Select label="Interface language" name="language" defaultValue={user.interfaceLanguage} options={[["en", "English"], ["vi", "Tiếng Việt"], ["zh", "中文"]]} />
         </div>
         <SaveBar busy={action.busy} cancel={() => setGeneration(generation + 1)} />
@@ -70,7 +72,7 @@ export function Profile(props: SettingsProps) {
     </form>
     {version === null && <p role="alert">Reload your profile before saving changes.</p>}
     <Notice {...action} />
-    {action.error && <Button onClick={() => { void action.run(async () => { await props.refresh(); action.setMessage("Latest profile loaded. Review your changes before saving again."); }); }}>Reload current profile</Button>}
+    {action.error && <Button onClick={() => { void action.run(async () => { await props.refresh(); setGeneration(previous => previous + 1); action.setMessage("Latest profile loaded. Review your changes before saving again."); }); }}>Reload current profile</Button>}
   </Panel>
   <Panel title="Verified email addresses">
     <ul className="account-list">{user.verifiedEmails.map(email => <li key={email}><div className="account-row"><span>{email}</span>{email === user.primaryEmail && <span className="account-badge">Primary</span>}{email !== user.primaryEmail && <Button aria-label={`Remove ${email}`} disabled={version === null} busy={emailAction.busy} onClick={() => { void emailAction.run(async () => {

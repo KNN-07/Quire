@@ -35,25 +35,28 @@ export function ProjectSettings(props: ToolsPanelProps) {
   const mainEligible = mains.some(file => file.id === settings.mainFileId);
   const canRename = props.workspace.access.role === "owner";
   const defaultBranch = props.workspace.scope.branch === props.workspace.project.defaultBranch;
+  const renaming = canRename && name.trim() !== baseline.name;
+  const settingsChanged = JSON.stringify(settings) !== JSON.stringify(baseline.settings);
+  const canSave = (renaming || settingsChanged) && (!canRename || !!name.trim())
+    && (!settingsChanged || (admission?.selectable && mainEligible && environment?.engines.includes(settings.engine)));
   return <section aria-label="Project settings">
     <h2>Project settings</h2>
     {!defaultBranch && <p>Project-wide settings use files from {props.workspace.project.defaultBranch}. Switch to that branch before changing them.</p>}
     <form className="editor-tools__stack" onSubmit={event => {
       event.preventDefault();
+      if (!canSave || !state.canWrite || !defaultBranch) return;
       void state.run(async () => {
-        if (!admission?.selectable) throw new EditorApiError("ENVIRONMENT_NOT_ADMITTED", "Choose an executable environment before saving.");
         await createToolsActions(props).ready(true);
         const current = editorValue(await props.client.call(endpoints.projectGet, {
           params: { p: props.workspace.project.id }, query: { branch: props.workspace.scope.branch },
           headers: props.workspace.requestHeaders, body: undefined,
         }));
-        const renaming = canRename && name !== baseline.name;
-        if (JSON.stringify(current.settings) !== JSON.stringify(baseline.settings) || (renaming && current.name !== baseline.name)) {
+        if ((settingsChanged && JSON.stringify(current.settings) !== JSON.stringify(baseline.settings)) || (renaming && current.name !== baseline.name)) {
           throw new EditorApiError("SETTINGS_CHANGED", "Project settings changed elsewhere. Reopen settings and review them before saving.");
         }
         const saved = editorValue(await props.client.call(endpoints.projectPatch, {
           params: { p: props.workspace.project.id }, query: {}, headers: props.workspace.requestHeaders,
-          body: { settings, expectedVersion: current.version, ...(renaming ? { name } : {}) },
+          body: { expectedVersion: current.version, ...(settingsChanged ? { settings } : {}), ...(renaming ? { name: name.trim() } : {}) },
         }));
         setSettings(saved.settings); setName(saved.name); setBaseline({ settings: saved.settings, name: saved.name });
         await props.refreshWorkspace();
@@ -86,7 +89,7 @@ export function ProjectSettings(props: ToolsPanelProps) {
           : "This TeX environment needs operator approval"} · {environment.backend}{environment.experimental ? " · experimental" : ""}</p>}
         <label><input type="checkbox" checked={settings.draft} onChange={event => setSettings({ ...settings, draft: event.target.checked })} /> Draft mode (skip figure rendering)</label>
         <label><input type="checkbox" checked={settings.stopOnFirstError} onChange={event => setSettings({ ...settings, stopOnFirstError: event.target.checked })} /> Stop on first error</label>
-        <Button type="submit" variant="primary" disabled={!admission?.selectable || !mainEligible || !environment?.engines.includes(settings.engine)}>Save project settings</Button>
+        <Button type="submit" variant="primary" disabled={!canSave}>Save project settings</Button>
       </fieldset>
     </form>
     <Feedback state={state} />

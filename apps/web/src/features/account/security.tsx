@@ -23,6 +23,12 @@ export function Security(props: SettingsProps) {
   const [exportJob, setExportJob] = useState<Operation | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const action = useAction();
+  const deletion = useAction();
+  function closeDeletion() {
+    if (deletion.busy) return;
+    deletion.setError("");
+    setConfirmDelete(false);
+  }
   async function loadSessions(signal?: AbortSignal) {
     const response = await props.client.call(endpoints.sessionList, listInput, signal);
     const page = unwrap(response); setSessions(page.items);
@@ -75,12 +81,12 @@ export function Security(props: SettingsProps) {
     <p className="account-muted">Transfer or delete all projects you own, including archived and trashed projects. Each organization needs another active administrator.</p>
     {props.account.user.managedBy !== null && <p>Your organization controls deletion while your account is managed.</p>}
     <Button variant="danger" disabled={props.account.user.managedBy !== null} onClick={() => setConfirmDelete(true)}>Delete account…</Button>
-    <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete your account">
+    {confirmDelete && <Modal open onClose={closeDeletion} title="Delete your account">
       <form className="account-form" onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); }} onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
-        if (value(form, "confirmation") !== props.account.user.primaryEmail) { action.setError("Enter your primary email to confirm."); return; }
-        void action.run(async () => {
-          if (props.userVersion === null) { action.setError("Missing account version. Reload settings."); return; }
+        if (value(form, "confirmation") !== props.account.user.primaryEmail) { deletion.setError("Enter your primary email to confirm."); return; }
+        void deletion.run(async () => {
+          if (props.userVersion === null) { deletion.setError("Missing account version. Reload settings."); return; }
           unwrap(await props.client.call(endpoints.accountDelete, { params: {}, query: {}, body: { confirmation: value(form, "confirmation"), password: value(form, "password"), expectedVersion: props.userVersion } }));
           await props.onSessionChange(); props.navigate("/sign-in");
         });
@@ -89,8 +95,8 @@ export function Security(props: SettingsProps) {
         <p>Enter <strong>{props.account.user.primaryEmail}</strong> to confirm.</p>
         <Field label="Confirmation email" name="confirmation" required autoComplete="off" />
         <Field label="Current password" name="password" type="password" autoComplete="current-password" />
-        <Notice {...action} /><div className="account-actions"><Button onClick={() => setConfirmDelete(false)}>Cancel</Button><Button type="submit" variant="danger" busy={action.busy} onKeyDown={event => { if (event.key === "Enter") event.stopPropagation(); }}>Permanently delete account</Button></div>
+        <Notice {...deletion} /><div className="account-actions"><Button onClick={closeDeletion} disabled={deletion.busy}>Cancel</Button><Button type="submit" variant="danger" busy={deletion.busy} onKeyDown={event => { if (event.key === "Enter") event.stopPropagation(); }}>Permanently delete account</Button></div>
       </form>
-    </Modal>
+    </Modal>}
   </Panel>;
 }

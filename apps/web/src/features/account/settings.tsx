@@ -52,7 +52,8 @@ export function Settings(props: AccountPageProps) {
     props.navigate(event.currentTarget.pathname);
   }
   return <>
-    <AppHeader className="account-header" actions={account && <AccountMenu client={props.client} navigate={props.navigate} onSessionChange={props.onSessionChange} name={account.user.name} email={account.user.primaryEmail}>
+    <AppHeader className="account-header" actions={account && <AccountMenu client={props.client} navigate={props.navigate} onSessionChange={props.onSessionChange}
+      name={account.user.name} email={account.user.primaryEmail} operator={account.capabilities["serverAdministration"]?.enabled === true}>
       {account.user.avatarBlob && !avatarFailed
         ? <img key={account.user.avatarBlob} className="p-account-avatar" width={32} height={32} alt="" src={props.client.url(endpoints.avatarGet, { params: {}, query: {}, body: undefined }).href} onError={() => setAvatarFailed(true)} />
         : <span className="p-account-avatar" aria-hidden="true">{account.user.name.trim().split(/\s+/u).slice(0, 2).map(part => Array.from(part)[0] ?? "").join("").toLocaleUpperCase()}</span>}

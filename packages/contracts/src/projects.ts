@@ -76,6 +76,8 @@ export const GitHunkSchema = z.strictObject({
   id: IdSchema, fileId: IdSchema, path: ProjectPathSchema, baseHead: GitOidSchema,
   baseRevision: CountSchema, oldStart: CountSchema, oldLines: CountSchema,
   newStart: CountSchema, newLines: CountSchema, before: z.string(), after: z.string(),
+  // One Git patch prefix per line. Full history snapshots and older staged hunks omit this.
+  lineKinds: z.string().regex(/^[ +-]*$/u).optional(),
   staged: z.boolean(),
 }).readonly();
 export const GitStatusSchema = z.strictObject({

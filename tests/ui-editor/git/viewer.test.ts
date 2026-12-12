@@ -21,6 +21,10 @@ test("T12 renders Viewer denial and the real endpoint rejects the same staged wr
   expect(await page.getByText("Viewer access: Git writes are disabled.").count()).toBe(1);
   const stage = page.getByRole("button", { name: "Stage hunk" }).first();
   expect(await stage.isDisabled()).toBe(true);
+  expect(await page.getByLabel("Commit message").isDisabled()).toBe(true);
+  expect(await page.getByLabel("Merge branch").isDisabled()).toBe(true);
+  await page.getByRole("button", { name: "Rendered PDF" }).click();
+  expect(await page.getByRole("button", { name: "Render comparison" }).isDisabled()).toBe(true);
   const statusResponse = await viewer.context.request.get(`/api/projects/${project.id}/git/status?branch=main`);
   const status = editorValue(resultSchema(endpoints.gitStatus.output).parse(await statusResponse.json()));
   const version = Number(statusResponse.headers()["etag"]?.replace(/\D/g, ""));

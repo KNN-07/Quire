@@ -30,7 +30,8 @@ export function SourceFind({ editor, copy, readOnly }: {
     const cursor = query.getCursor(editor.view.state);
     while (!cursor.next().done) matches++;
   }
-  return <form className="q-source-stack" onSubmit={event => { event.preventDefault(); findNext(editor.view); }}>
+  return <form className="q-source-stack" onChange={() => setMessage("")}
+    onSubmit={event => { event.preventDefault(); if (matches) findNext(editor.view); }}>
     <Field label={copy.search} value={search} onChange={event => setSearch(event.target.value)} autoFocus />
     <Field label={copy.replacement} value={replace} onChange={event => setReplace(event.target.value)} />
     <div className="q-source-options">
@@ -49,14 +50,11 @@ export function SourceFind({ editor, copy, readOnly }: {
       <Button disabled={!matches} type="submit">{copy.next}</Button>
       <Button disabled={!matches || readOnly} onClick={() => replaceNext(editor.view)}>{copy.replace}</Button>
       <Button disabled={!matches || readOnly} onClick={() => {
-        const cursor = query.getCursor(editor.view.state);
-        let replacements = 0;
-        while (!cursor.next().done) replacements++;
         replaceAll(editor.view);
-        setMessage(`${replacements} replacements`);
+        setMessage(`${matches} ${matches === 1 ? "replacement" : "replacements"}`);
       }}>{copy.replaceAll}</Button>
     </div>
-    {search && <p role="status">{matches} matches in current file</p>}
+    {search && query.valid && <p role="status">{matches} {matches === 1 ? "match" : "matches"} in {scoped ? "selection" : "current file"}</p>}
     <p role="status">{message}</p>
   </form>;
 }

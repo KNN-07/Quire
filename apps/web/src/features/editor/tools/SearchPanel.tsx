@@ -27,11 +27,15 @@ export function SearchPanel(props: ToolsPanelProps) {
   const filename = (fileId: string) => props.workspace.files.find(file => file.id === fileId)?.path ?? "Unavailable file";
   return <section aria-label="Project search">
     <h2>Project search</h2>
-    <form className="editor-tools__stack" onSubmit={event => {
+    <form className="editor-tools__stack" onChange={() => {
+      setResults(null);
+      state.clearFeedback();
+    }} onSubmit={event => {
       event.preventDefault();
+      setResults(null);
       void state.run(async () => setResults(await createToolsActions(props).search({ q, matchCase, word, regex })));
     }}>
-      <div className="q-field">
+      <fieldset className="q-field" disabled={state.busy}>
         <label className="q-field__label" htmlFor={id}>Find in project source</label>
         <div className="editor-tools__search">
           <input id={id} className="q-input" type="search" placeholder="Search source files" value={q} required
@@ -42,7 +46,7 @@ export function SearchPanel(props: ToolsPanelProps) {
             <SearchFlag label="Regular expression" glyph=".*" checked={regex} onChange={setRegex} />
           </div>
         </div>
-      </div>
+      </fieldset>
       <Button type="submit" variant="primary" disabled={state.busy || !!state.blocked}>Search</Button>
     </form>
     <Feedback state={state} />

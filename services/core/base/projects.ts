@@ -13,6 +13,7 @@ export type NativeFile = { readonly path: string; readonly bytes: Uint8Array; re
 type CreationInput = {
   readonly name: string; readonly entries: readonly NativeFile[]; readonly workspaceId?: Id;
   readonly mainPath?: string; readonly engine?: CompileSettings["engine"]; readonly environmentId?: Id;
+  readonly draft?: boolean; readonly stopOnFirstError?: boolean;
 };
 export class CoreProjects extends SourceService {
   override withTransaction(tx: Transaction): CoreProjects {
@@ -118,7 +119,7 @@ export class CoreProjects extends SourceService {
       workspaceId: input.workspaceId ?? null, defaultBranch: "main", version: 0, createdAt: now, updatedAt: now,
       settings: {
         engine, mainFileId: main.item.file.id, environmentId: environment.id,
-        draft: false, stopOnFirstError: false
+        draft: input.draft ?? false, stopOnFirstError: input.stopOnFirstError ?? false
       }
     });
     return { project, branchId, inputs };
@@ -134,7 +135,10 @@ export class CoreProjects extends SourceService {
       id: z.string(), file_id: z.string(), anchor_json: z.string(), before_text: z.string(), after_text: z.string(), base_revision: z.number(),
     })));
     const entries: NativeFile[] = [];
-    for (const file of (await this.listFiles(scope))) {
+    const files = await this.listFiles(scope);
+    const main = files.find(file => file.id === source.settings.mainFileId);
+    if (!main) fail("INVALID_MAIN", 422, "Choose a main document on the default branch before copying.");
+    for (const file of files) {
       let bytes = file.blob ? await this.context.blobs.get(file.blob) : new Uint8Array();
       const edits = pending.filter((edit) => edit.file_id === file.id);
       if (file.editable && edits.length) {
@@ -146,7 +150,9 @@ export class CoreProjects extends SourceService {
       }
       entries.push({ path: file.path, bytes, folder: file.kind === "folder" });
     }
-    return this.createFromFiles(actorId, { name: input.name, entries, ...(input.http ? { http: input.http } : {}) });
+    const { engine, environmentId, draft, stopOnFirstError } = source.settings;
+    return this.createFromFiles(actorId, { name: input.name, entries, mainPath: main.path,
+      engine, environmentId, draft, stopOnFirstError, ...(input.http ? { http: input.http } : {}) });
   }
   async patch(actorId: Id, input: {
     readonly projectId: Id; readonly expectedVersion: number; readonly name?: string | undefined; readonly settings?: CompileSettings | undefined;

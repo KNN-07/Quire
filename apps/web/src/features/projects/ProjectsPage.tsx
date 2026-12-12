@@ -3,7 +3,7 @@ import { z } from "zod";
 import { endpoints, IdSchema, resourceVersionTag } from "@quire/contracts";
 import type { Id, Operation, ProjectSummary, Tag, TemplateVersion } from "@quire/contracts";
 import { AppHeader, Button, EmptyState, Field, Icon, IconButton, Modal, RelativeTime, Spinner } from "../../ui";
-import { errorMessage, mutationHeaders, useResource, value } from "./api";
+import { errorMessage, mutationHeaders, projectLabels, useResource, value } from "./api";
 import type { ProjectsPageProps } from "./api";
 import { NewProjectDialog } from "./NewProjectDialog";
 import type { NewProjectMode } from "./NewProjectDialog";
@@ -66,7 +66,8 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
   const [avatarError, setAvatarError] = useState("");
   const account = useResource(useCallback(async (signal: AbortSignal) => value(await client.call(endpoints.me, {
     params: {}, query: {}, body: undefined,
-  }, signal)).user, [client]));
+  }, signal)), [client]));
+  const user = account.data?.user;
   useEffect(() => {
     setWorkspace(pathWorkspace);
     setCursor(undefined);
@@ -103,6 +104,7 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
   const emptyTitle = filtered ? "No projects found" : state === "trash" ? "Trash is empty"
     : state === "archived" ? "No archived projects" : owner === "shared" ? "No projects shared with you" : "No projects yet";
   const shownRows = projects.loading || projects.error ? [] : rows;
+  const labels = projectLabels(shownRows);
   const title = lists.find(item => item.owner === owner && item.state === state)?.label ?? "Projects";
   useEffect(() => { document.title = "Projects · Quire"; }, []);
   const resetSelection = () => { setSelected([]); setCursor(undefined); };
@@ -158,12 +160,12 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
   </nav>;
   return <div className="p-projects" data-path={path}>
     <AppHeader actions={<AccountMenu client={client} navigate={navigate} onSessionChange={onSessionChange}
-      name={account.data?.name} email={account.data?.primaryEmail}>
-      {account.data && (account.data.avatarBlob && !avatarError
+      name={user?.name} email={user?.primaryEmail} operator={account.data?.capabilities["serverAdministration"]?.enabled === true}>
+      {user && (user.avatarBlob && !avatarError
         ? <img className="p-account-avatar" width={32} height={32} alt="" src={client.url(endpoints.avatarGet, {
           params: {}, query: {}, body: undefined,
         }).href} onError={() => setAvatarError("The saved profile photo could not be loaded.")} />
-        : <span className="p-account-avatar" aria-hidden="true">{account.data.name.trim().split(/\s+/u)
+        : <span className="p-account-avatar" aria-hidden="true">{user.name.trim().split(/\s+/u)
           .slice(0, 2).map(part => Array.from(part)[0] ?? "").join("").toLocaleUpperCase()}</span>)}
       </AccountMenu>}>
       <div className="p-search"><Icon name="search" /><Field label="Search projects and templates" placeholder="Search projects and templates" type="search" value={query} onChange={event => { setQuery(event.target.value); resetSelection(); }} /></div>
@@ -220,9 +222,9 @@ export function ProjectsPage({ client, navigate, path, onSessionChange }: Projec
           : state === "active" && owner !== "shared" && <Button onClick={() => setCreation({ mode: "blank" })}>Blank project</Button>} />}
       {shownRows.length > 0 && <div className="p-table-wrap"><table className="p-table"><thead><tr><th><label className="p-select"><input type="checkbox" aria-label="Select all projects on this page"
         ref={node => { if (node) node.indeterminate = selected.length > 0 && selected.length < shownRows.length; }} checked={shownRows.every(row => selected.includes(row.id))} onChange={event => setSelected(event.target.checked ? shownRows.map(row => row.id) : [])} /><span>Select all on this page</span></label></th><th className="p-column-title">Title</th><th>Owner</th><th>Last edited</th><th>Git</th><th>Compiler</th><th><span className="q-sr-only">Actions</span></th></tr></thead><tbody>
-        {shownRows.map(row => <tr key={row.id} data-selected={selected.includes(row.id) || undefined}><td><label className="p-select"><input type="checkbox" aria-label={`Select ${row.name}`} checked={selected.includes(row.id)} onChange={event => setSelected(previous => event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></label></td>
-          <td data-label="Title"><div className="p-title-cell"><Button variant="ghost" className="p-project-title" onClick={() => navigate(`/projects/${row.id}/edit`)}><Icon name="file" className="p-project-icon" />{row.name}</Button>{row.tagIds.length > 0 && <span className="p-cluster">{row.tagIds.map(id => tags.data?.find(tag => tag.id === id)).filter(tag => tag !== undefined).map(tag => <span className="p-tag" key={tag.id}><span className="p-dot" style={{ backgroundColor: tag.colorHex }} />{tag.name}</span>)}</span>}</div></td>
-          <td data-label="Owner">{row.ownerName}</td><td data-label="Last edited"><RelativeTime value={row.updatedAt} /></td><td data-label="Git"><code className="p-branch"><Icon name="branch" size={13} />{row.defaultBranch}</code></td><td data-label="Compiler">{engines[row.settings.engine] ?? row.settings.engine}</td><td className="p-row-actions"><IconButton variant="ghost" icon="more" label={`Project actions for ${row.name}`} title="Project actions" onClick={() => setActionProject(row)} /></td>
+        {shownRows.map(row => <tr key={row.id} data-selected={selected.includes(row.id) || undefined}><td><label className="p-select"><input type="checkbox" aria-label={`Select ${labels.get(row.id)}`} checked={selected.includes(row.id)} onChange={event => setSelected(previous => event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></label></td>
+          <td data-label="Title"><div className="p-title-cell"><Button variant="ghost" className="p-project-title" onClick={() => navigate(`/projects/${row.id}/edit`)}><Icon name="file" className="p-project-icon" />{labels.get(row.id)}</Button>{row.tagIds.length > 0 && <span className="p-cluster">{row.tagIds.map(id => tags.data?.find(tag => tag.id === id)).filter(tag => tag !== undefined).map(tag => <span className="p-tag" key={tag.id}><span className="p-dot" style={{ backgroundColor: tag.colorHex }} />{tag.name}</span>)}</span>}</div></td>
+          <td data-label="Owner">{row.ownerName}</td><td data-label="Last edited"><RelativeTime value={row.updatedAt} /></td><td data-label="Git"><code className="p-branch"><Icon name="branch" size={13} />{row.defaultBranch}</code></td><td data-label="Compiler">{engines[row.settings.engine] ?? row.settings.engine}</td><td className="p-row-actions"><IconButton variant="ghost" icon="more" label={`Project actions for ${labels.get(row.id)}`} title="Project actions" onClick={() => setActionProject(row)} /></td>
         </tr>)}
       </tbody></table></div>}
       {projects.data?.nextCursor && !projects.loading && !projects.error && <Button onClick={() => { setCursor(projects.data?.nextCursor ?? undefined); setSelected([]); }}>Next page</Button>}

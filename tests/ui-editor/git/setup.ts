@@ -121,17 +121,3 @@ export async function mountGit(page: Page, projectId: Id, branch = "main"): Prom
   }));
   if (!text.toLowerCase().includes("clone with git")) throw new TypeError(text);
 }
-
-export async function gitCli(args: readonly string[], cwd: string) {
-  const child = Bun.spawn(["git", "-c", "credential.helper=", "-c", "core.hooksPath=/dev/null", ...args], {
-    cwd, stdout: "pipe", stderr: "pipe", stdin: "ignore",
-    env: {
-      ...process.env, GIT_TERMINAL_PROMPT: "0",
-      GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
-    },
-  });
-  const [out, error, code] = await Promise.all([
-    new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
-  ]);
-  return { out, error, code };
-}

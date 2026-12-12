@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { nextApplicationEvent, authenticatedContext, startEditorApplication, startEditorBrowser } from "../shared";
-import { firstProject, gitCli, mountGit, prepareTwoHunks, projectService } from "./setup";
+import { authenticatedGit } from "../../core/git/cli";
+import { firstProject, mountGit, prepareTwoHunks, projectService } from "./setup";
 
 test("T12 drives hunk staging, commit, rendered comparison, branch creation and real clone", async () => {
   // Given: real services, an authenticated owner, and two separated durable browser edits.
@@ -81,11 +82,9 @@ test("T12 drives hunk staging, commit, rendered comparison, branch creation and 
   const secret = await page.getByLabel("New Git token").textContent();
   const cloneValue = await page.getByLabel("HTTPS clone URL").inputValue();
   if (!secret) throw new TypeError("One-time Git token missing");
-  const url = new URL(cloneValue);
-  url.username = "git";
-  url.password = secret;
+  const gitCli = authenticatedGit(secret);
   const checkout = join(app.dataDir, "ui-git-clone");
-  const cloned = await gitCli(["clone", url.toString(), checkout], app.dataDir);
+  const cloned = await gitCli(["clone", cloneValue, checkout], app.dataDir);
   expect(cloned.code, JSON.stringify(cloned)).toBe(0);
   expect((await gitCli(["-C", checkout, "branch", "--show-current"], app.dataDir)).out.trim()).toBe("main");
 }, 240_000);

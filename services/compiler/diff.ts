@@ -85,7 +85,8 @@ async function completeDifference(service: CompilerService, work: DiffWork): Pro
     const from = left?.artifacts.find((artifact) => artifact.name === "output.pdf");
     const to = right?.artifacts.find((artifact) => artifact.name === "output.pdf");
     if (!left || !right || !from || !to) throw new ServiceError("DIFF_PDF_MISSING", 422, "Both snapshots must produce a PDF");
-    const result = await renderedDifference({ from: await context.blobs.get(from.sha256),
+    const result = await renderedDifference({ environment: await service.resolveEnvironment(settings.environmentId),
+      from: await context.blobs.get(from.sha256),
       to: await context.blobs.get(to.sha256), mode, signal: service.shutdown.signal });
     const artifact = await store.artifact({ jobId: right.id, name: `diff-${mode}.pdf`,
       bytes: result.pdf, kind: "diff", mime: "application/pdf" });

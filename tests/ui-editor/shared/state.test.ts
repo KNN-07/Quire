@@ -17,7 +17,7 @@ const project = ProjectSchema.parse({
     draft: false, stopOnFirstError: false },
 });
 const access = endpoints.projectAccess.output.parse({
-  actorId: fixtureIds.kien, role: "owner", effectiveRole: "owner", source: "owner", branchRevision: 7,
+  actorId: fixtureIds.kien, role: "owner", effectiveRole: "owner", source: "owner", admitted: true, branchRevision: 7,
   capacityLimited: false, benefits: { compileSeconds: 180, writableMembers: null, historyDays: null, trackChanges: true },
   capabilities: { read: true, edit: true, compile: true, review: true, chat: true, manageAccess: true, join: false },
 });
@@ -92,7 +92,7 @@ describe("shared workspace", () => {
 describe("read-only status", () => {
   test("uses effective capability rather than an editor link role", () => {
     // Given an anonymous editor-link reader who cannot join or edit.
-    const reader = { ...access, actorId: null, role: "editor" as const, effectiveRole: "viewer" as const, source: "link" as const,
+    const reader = { ...access, actorId: null, admitted: false, role: "editor" as const, effectiveRole: "viewer" as const, source: "link" as const,
       capabilities: { ...access.capabilities, edit: false, join: false } };
     // When the authoring status is derived.
     const reason = readOnlyReason(reader, file, { kind: "saved", revision: 0 });

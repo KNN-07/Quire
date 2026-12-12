@@ -93,7 +93,10 @@ export function registerCredentials(context: ModuleContext, dependencies: Identi
     const principal = await auth.port.require(request.request);
     request.responseHeaders.set("etag", resourceVersionTag((await repository.find(principal.user.id)).version));
     return { user: principal.user, preferences: (await repository.preferences(principal.user.id)),
-      capabilities: { localIdentity: { enabled: true, state: "ready" } },
+      capabilities: {
+        localIdentity: { enabled: true, state: "ready" },
+        serverAdministration: { enabled: principal.operator, state: principal.operator ? "ready" : "disabled" },
+      },
       csrfToken: principal.csrfToken } as const;
   });
   routes.register(endpoints.passwordReset, async ({ body }, request) => {

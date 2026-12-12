@@ -22,26 +22,32 @@ export async function diffHunks(service: CoreProjects, input: {
   for (const filePath of new Set([...files.filter(file => file.kind !== "folder").map(file => file.path), ...oldPaths])) {
     const file = files.find(item => item.path === filePath);
     const fileId = file?.id ?? stableId(`${input.scope.projectId}:${input.scope.branch}:${filePath}`);
-    const diff = (await objects(service, input.scope, ["diff", "--binary", "--no-ext-diff", "--no-textconv",
-      "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", input.head, input.tree, "--", filePath])).text;
+    // Git patch whitespace, including the last context line, must round-trip through git apply.
+    const diff = new TextDecoder().decode((await objects(service, input.scope, ["diff", "--binary", "--no-ext-diff", "--no-textconv",
+      "--no-renames", "--src-prefix=a/", "--dst-prefix=b/", input.head, input.tree, "--", filePath])).bytes);
     if (!diff) continue;
     const start = diff.indexOf("\n@@ ");
     const header = start >= 0 ? diff.slice(0, start + 1) : "";
     const chunks = start >= 0 ? diff.slice(start + 1).split(/(?=^@@ )/m).filter(Boolean) : [diff];
-    for (const chunk of chunks) {
+    for (const [index, chunk] of chunks.entries()) {
       const range = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(chunk);
       const before: string[] = [];
       const after: string[] = [];
+      let lineKinds = "";
       for (const line of chunk.split("\n").slice(1)) {
+        if (!range || !/^[ +-]/u.test(line)) continue;
+        lineKinds += line.charAt(0);
         if (line.startsWith("-") || line.startsWith(" ")) before.push(line.slice(1));
         if (line.startsWith("+") || line.startsWith(" ")) after.push(line.slice(1));
       }
-      const id = stableId(`${input.head}:${filePath}:${chunk}`);
-      result.push({ header, patch: `${chunk}${range ? "\n" : "\n\n"}`, hunk: GitHunkSchema.parse({
+      // Keep existing IDs for ordinary staged hunks while distinguishing trailing whitespace edits.
+      const identity = index === chunks.length - 1 ? chunk.replace(/\n{1,2}$/u, "") : chunk;
+      const id = stableId(`${input.head}:${filePath}:${identity}`);
+      result.push({ header, patch: chunk, hunk: GitHunkSchema.parse({
         id, fileId, path: filePath, baseHead: oid(input.head), baseRevision: revision,
         oldStart: Number(range?.[1] ?? 0), oldLines: Number(range?.[2] ?? (range ? 1 : 0)),
         newStart: Number(range?.[3] ?? 0), newLines: Number(range?.[4] ?? (range ? 1 : 0)),
-        before: before.join("\n"), after: after.join("\n"), staged: staged.some(item => item.hunk.id === id),
+        before: before.join("\n"), after: after.join("\n"), lineKinds, staged: staged.some(item => item.hunk.id === id),
       }) });
     }
   }

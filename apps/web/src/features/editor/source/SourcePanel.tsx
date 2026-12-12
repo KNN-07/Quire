@@ -42,7 +42,8 @@ function SourcePanelContent(props: SourcePanelProps) {
   const [editor, setEditor] = useState<SourceEditor | null>(null);
   const [source, setSource] = useState(() => props.document.source.toJSON());
   const [tool, setTool] = useState<SourceTool | null>(null);
-  const [language, setLanguage] = useState<SourceLanguage>("en");
+  const [localLanguage, setLanguage] = useState<SourceLanguage>("en");
+  const language = props.interfaceLanguage ?? localLanguage;
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [keysLoading, setKeysLoading] = useState(false);
@@ -124,12 +125,13 @@ function SourcePanelContent(props: SourcePanelProps) {
     if (selection.anchor !== props.selection.anchor || selection.head !== props.selection.head) editor.handle.select(props.selection);
   }, [editor, props.selection, tracking.draft.enabled]);
   useEffect(() => {
+    if (!props.workspace.access.actorId || props.interfaceLanguage) return undefined;
     const controller = new AbortController();
     void props.client.call(endpoints.me, { params: {}, query: {}, body: undefined }, controller.signal)
       .then(result => setLanguage(editorValue(result).user.interfaceLanguage))
       .catch((cause: unknown) => { if (controller.signal.aborted) return; if (cause instanceof Error) setError(cause.message); else throw cause; });
     return () => controller.abort();
-  }, [props.client]);
+  }, [props.client, props.workspace.access.actorId, props.interfaceLanguage]);
   useEffect(() => {
     if (!online) { setKeysLoading(false); return undefined; }
     const controller = new AbortController();
@@ -254,7 +256,9 @@ function SourcePanelContent(props: SourcePanelProps) {
       {tool === "outline" && (currentIndex.headings.length ? <nav aria-label="Current file headings"><ol className="q-source-list">{currentIndex.headings.map(heading =>
         <li key={heading.from} style={{ paddingInlineStart: `calc(var(--q-space-3) * ${Math.max(0, heading.level - 2)})` }}><Button variant="ghost" onClick={() => { editor.handle.select({ anchor: heading.from, head: heading.to }); editor.handle.focus(); }}>{heading.title}</Button></li>)}</ol></nav> : <p>{copy.noHeadings}</p>)}
       {tool === "check" && <SourceDiagnostics props={props} editor={editor} issues={checks} copy={copy} spelling={spelling} />}
-      {tool === "preferences" && <><SpellingStatus state={spelling.state} /><SourceSettings props={props} copy={copy} onLanguage={setLanguage} /></>}
+      {tool === "preferences" && (props.workspace.access.actorId
+        ? <><SpellingStatus state={spelling.state} /><SourceSettings props={props} copy={copy} language={language} onLanguage={setLanguage} /></>
+        : <p>Sign in to change your source preferences.</p>)}
       {tool === "shortcuts" && <div className="q-source-stack">
         <dl className="q-source-shortcuts"><dt>Find / replace</dt><dd>Ctrl/Cmd+F; Ctrl+H (Windows/Linux)</dd><dt>Bold / italic / comment</dt><dd>Ctrl/Cmd+B / I / /</dd><dt>Completion</dt><dd>Ctrl+Space; Option+Space on Mac if the OS reserves Ctrl+Space</dd><dt>Undo / redo</dt><dd>Ctrl/Cmd+Z / Shift+Z</dd><dt>Indent / outdent</dt><dd>Tab / Shift+Tab</dd><dt>Close tools / completion</dt><dd>Escape</dd></dl>
         <Button disabled={!online} busy={keysLoading} onClick={() => setRefresh(value => value + 1)}>{copy.refresh}</Button>

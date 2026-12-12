@@ -1,5 +1,5 @@
 import { ServiceError } from "@quire/runtime";
-import { GitOidSchema, IdSchema } from "@quire/contracts";
+import { BranchSchema, GitOidSchema, IdSchema } from "@quire/contracts";
 import type { Scope } from "@quire/contracts";
 import type { CoreProjects } from "../base";
 
@@ -51,5 +51,8 @@ export async function copyTree(source: ObjectCommand, target: ObjectCommand, tre
   return (await target(["mktree", "-z"], encode(rows.join("")))).text;
 }
 export async function branchName(name: string): Promise<void> {
-  await run({ args: ["check-ref-format", `refs/heads/${name}`] });
+  if (!BranchSchema.safeParse(name).success || name.includes("\0") || name.startsWith("-")
+    || (await run({ args: ["check-ref-format", `refs/heads/${name}`], allowed: [0, 1] })).code !== 0) {
+    throw new ServiceError("INVALID_BRANCH", 422, "Enter a valid Git branch name without spaces or invalid characters.");
+  }
 }

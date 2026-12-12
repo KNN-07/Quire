@@ -12,7 +12,7 @@ test("T10 compares real rendered pages and emits a downloadable comparison PDF",
   const a = from.files.get("output.pdf"), b = to.files.get("output.pdf");
   if (!a || !b) throw new TypeError(`${from.log}\n${to.log}`);
   // When the actual page bitmaps are compared.
-  const diff = await renderedDifference({ from: a, to: b, mode: "side-by-side" });
+  const diff = await renderedDifference({ environment: { backend: "bwrap" }, from: a, to: b, mode: "side-by-side" });
   // Then a visual region and both real document contents are in the generated PDF.
   expect(diff.regions.length).toBeGreaterThan(0);
   expect(diff.regions[0]?.label).toBe("visual difference");
@@ -31,7 +31,7 @@ test("T10 identical PDFs produce no visual changes in overlay mode", async () =>
   const pdf = compiled.files.get("output.pdf");
   if (!pdf) throw new TypeError(compiled.log);
   // When it is compared to itself.
-  const diff = await renderedDifference({ from: pdf, to: pdf, mode: "overlay" });
+  const diff = await renderedDifference({ environment: { backend: "bwrap" }, from: pdf, to: pdf, mode: "overlay" });
   // Then pixel changes are empty while the comparison PDF is still genuine.
   expect(diff.regions).toEqual([]);
   expect(await pdfText(diff.pdf)).toContain("Identical");
@@ -46,7 +46,7 @@ test("T10 includes added pages when snapshot page counts differ", async () => {
   const a = from.files.get("output.pdf"), b = to.files.get("output.pdf");
   if (!a || !b) throw new TypeError(`${from.log}\n${to.log}`);
   // When actual renders are compared without assuming equal page counts.
-  const diff = await renderedDifference({ from: a, to: b, mode: "side-by-side" });
+  const diff = await renderedDifference({ environment: { backend: "bwrap" }, from: a, to: b, mode: "side-by-side" });
   // Then the extra page is a real visual region and remains in the comparison PDF.
   expect(diff.regions.some((region) => region.page === 2)).toBe(true);
   expect(await pdfText(diff.pdf)).toContain("Added page");

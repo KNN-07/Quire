@@ -47,8 +47,14 @@ export function tableShape(source: string, table: VisualNode): TableShape | null
 }
 export function trimInterval(source: string, range: Interval): Interval {
   const text = source.slice(range.from, range.to);
-  return interval(range.from + text.length - text.trimStart().length,
-    range.to - text.length + text.trimEnd().length);
+  const content = text.trim();
+  if (!content) {
+    // Keep a collapsed caret between the row/column padding of an empty cell.
+    const at = range.to - (text.endsWith(" ") && text.length > 1 ? 1 : 0);
+    return interval(at, at);
+  }
+  const from = range.to - text.trimStart().length;
+  return interval(from, from + content.length);
 }
 export function commandField(source: string, region: Interval, command: string): Interval | null {
   for (let at = region.from; at < region.to; at++) {

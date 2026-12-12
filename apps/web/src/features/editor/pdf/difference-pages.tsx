@@ -38,8 +38,9 @@ export function DifferencePages({ client, workspace, result, page }: {
     return match?.[1] && Number(match[1]) === page;
   }) ?? null;
   const region = result.regions.find(item => item.page === page);
-  return <div className={`q-pdf-body q-pdf-difference-pages q-pdf-difference-pages--${result.mode}`}>
+  const mode = image("from") && image("to") ? result.mode : "side-by-side";
+  return <div className={`q-pdf-body q-pdf-difference-pages q-pdf-difference-pages--${mode}`}>
     {(["from", "to"] as const).map(side => <DifferencePage key={`${side}-${page}`} client={client}
-      workspace={workspace} artifact={image(side)} side={side} mode={result.mode} region={region} />)}
+      workspace={workspace} artifact={image(side)} side={side} mode={mode} region={region} />)}
   </div>;
 }

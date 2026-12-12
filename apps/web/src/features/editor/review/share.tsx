@@ -42,13 +42,23 @@ export function SharePanel(props: ReviewPanelProps) {
       body: undefined, headers: workspace.requestHeaders,
     });
     if (read !== accessRead.current) return;
+    const data = editorValue(response.result);
     const version = response.metadata.expectedVersion;
     const etag = response.metadata.etag;
     if (version === null || etag === null) throw new TypeError("Access response omitted its project version");
-    setAccess({ data: editorValue(response.result), version, etag });
+    setAccess({ data, version, etag });
+    if (data.link.role === "off") setLinkUrl(null);
   }, [client, workspace]);
 
+  // A collaborator saving source also advances the project version used by Share.
+  useEffect(() => {
+    if (access && workspace.project.version > access.version) {
+      void load().catch(failure => setError(errorMessage(failure)));
+    }
+  }, [workspace.project.version, access?.version, load]);
+
   const refreshAuthority = useEffectEvent(() => {
+    if (busy === "transfer") return;
     void Promise.all([load(), refreshWorkspace()]).catch(failure => setError(errorMessage(failure)));
   });
   useEffect(() => {
@@ -57,6 +67,10 @@ export function SharePanel(props: ReviewPanelProps) {
       void load().catch(failure => {
         if (!controller.signal.aborted) setError(errorMessage(failure));
       });
+    } else {
+      setAccess(null);
+      setLinkUrl(null);
+      setTransferUser(null);
     }
     const subscription = subscribeProjectEvents({
       client, workspace, topics: new Set(["access.changed", "policy.changed"]),
@@ -68,8 +82,8 @@ export function SharePanel(props: ReviewPanelProps) {
         setError(errorMessage(failure));
       }
     });
-    return () => { controller.abort(); subscription.dispose(); };
-  }, [client, workspace.scope.projectId, workspace.scope.branch, workspace.requestHeaders["x-project-token"]]);
+    return () => { accessRead.current++; controller.abort(); subscription.dispose(); };
+  }, [client, workspace.scope.projectId, workspace.scope.branch, workspace.requestHeaders["x-project-token"], workspace.access.capabilities.manageAccess]);
 
   const run = async (key: string, action: () => Promise<void>) => {
     setBusy(key); setError(null); setSuccess(null);
@@ -87,13 +101,14 @@ export function SharePanel(props: ReviewPanelProps) {
   if (!workspace.access.capabilities.manageAccess) {
     if (workspace.access.actorId === null) {
       return <EmptyState icon="lock" title="Sign in to request access"
-        description="Sign in to ask the owner for review or editing access." />;
+        description={workspace.access.role === "editor" ? "Sign in to join this project and edit." : "Sign in to ask the owner for review or editing access."} />;
     }
     if (workspace.access.role === "editor") {
       return <section className="quire-review__section" aria-label="Project access">
         <h2>Project access</h2>
-        <p>Only the owner can manage project sharing.</p>
+        <p>{workspace.access.capabilities.join ? "Choose Join project to edit in the editor header." : "Only the owner can manage project sharing."}</p>
         <AccessRoleSummary workspace={workspace} />
+        {success && <PanelMessage tone="success">{success}</PanelMessage>}
       </section>;
     }
     return <section className="quire-review__section" aria-labelledby="access-request-title">
@@ -184,18 +199,18 @@ export function SharePanel(props: ReviewPanelProps) {
         <span className="quire-share__link-icon" data-open={access.data.link.role !== "off" || undefined} aria-hidden="true">
           <Icon name={access.data.link.role === "off" ? "lock" : "globe"} size={16} /></span>
         <div className="quire-share__link-text">
-          <select aria-label="General access" value={access.data.link.role} disabled={busy?.startsWith("link-")}
+          <select aria-label="General access" value={access.data.link.role} disabled={busy !== null || (!access.data.link.allowed && access.data.link.role === "off")}
             onChange={event => {
               const role = event.currentTarget.value;
               if (role === "off" || role === "viewer" || role === "editor") void setLink(role);
             }}>
             <option value="off">Restricted</option>
-            <option value="viewer">Anyone with the link can view</option>
-            <option value="editor">Anyone with the link can edit</option>
+            <option value="viewer" disabled={!access.data.link.allowed}>{access.data.link.anonymousRead ? "Anyone" : "Signed-in users"} with the link can view</option>
+            <option value="editor" disabled={!access.data.link.allowed}>Signed-in users can join to edit</option>
           </select>
-          <p>{access.data.link.role === "off"
+          <p>{!access.data.link.allowed ? "Project policy prevents link sharing." : access.data.link.role === "off"
             ? "Only people added above can open this project."
-            : "Changing or turning off the link keeps everyone added above."}</p>
+            : "Changing or turning off this link removes access for people who joined through it. Named collaborators keep access."}</p>
         </div>
       </div>
       {linkUrl && <div className="quire-share__copy"><label>One-time share link

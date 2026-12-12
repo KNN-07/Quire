@@ -61,7 +61,7 @@ export function CompileLogs({ client, workspace, job, navigation, onError, onFix
         {loaded ? raw || "The compiler produced no log bytes." : "Loading compiler log…"}</pre> :
         diagnostics.length ? <ol className="q-pdf-diagnostics">{diagnostics.map(item => {
           const file = workspace.files.find(entry => entry.id === item.fileId);
-          const excerpt = new TextDecoder().decode(bytes.subarray(item.rawStart, item.rawEnd));
+          const excerpt = raw.slice(item.rawStart, item.rawEnd);
           return <li key={item.id} data-severity={item.severity}>
             <header><strong className="q-pdf-severity">{item.severity}</strong><p>{item.message}</p></header>
             {excerpt.trim() && excerpt.trim() !== item.message.trim() && <pre>{excerpt}</pre>}

@@ -17,6 +17,8 @@ export function ConflictPanel({ conflict, busy, onCancel, onResolve }: Props) {
     setChoices(Object.fromEntries(conflict.files.map(file => [file.path, file.binary ? "ours" : "text"])));
     setTexts(Object.fromEntries(conflict.files.map(file => [file.path, file.merged ?? file.ours ?? file.theirs ?? ""])));
   }, [conflict]);
+  const unresolved = new Set(conflict.files.filter(file => !file.binary && (choices[file.path] ?? "text") === "text"
+    && /^(?:<{7}|>{7}) [a-f0-9]{40}$/mu.test(texts[file.path] ?? file.merged ?? "")).map(file => file.path));
   return <section className="git-conflicts" aria-labelledby="git-conflicts-title">
     <header><div><h2 id="git-conflicts-title">Resolve merge conflicts</h2>
       <p>{conflict.from} cannot merge automatically into {conflict.scope.branch}. Each file needs an explicit result.</p></div>
@@ -33,8 +35,8 @@ export function ConflictPanel({ conflict, busy, onCancel, onResolve }: Props) {
                 setChoices(current => ({ ...current, [file.path]: next }));
               }}>
                 {!file.binary && <option value="text">Edit merged text</option>}
-                <option value="ours">Keep current branch</option>
-                <option value="theirs">Use {conflict.from}</option>
+                <option value="ours" disabled={!file.binary && file.ours === null}>Keep current branch</option>
+                <option value="theirs" disabled={!file.binary && file.theirs === null}>Use {conflict.from}</option>
                 <option value="delete">Delete file</option>
               </select>
             </label>
@@ -45,11 +47,12 @@ export function ConflictPanel({ conflict, busy, onCancel, onResolve }: Props) {
               setTexts(current => ({ ...current, [file.path]: text }));
             }} />
           </label>}
+          {unresolved.has(file.path) && <p role="alert">Remove the Git conflict markers or choose a branch before completing the merge.</p>}
           {file.binary && <p>Binary conflict: choose one side or delete the file.</p>}
         </article>;
       })}
     </div>
-    <footer><Button onClick={onCancel}>Cancel</Button><Button data-testid="git-complete-merge" variant="primary" busy={busy}
+    <footer><Button onClick={onCancel}>Cancel</Button><Button data-testid="git-complete-merge" variant="primary" busy={busy} disabled={unresolved.size > 0}
       onClick={() => onResolve(conflict.files.map(file => {
         const choice = choices[file.path] ?? (file.binary ? "ours" : "text");
         return choice === "text"

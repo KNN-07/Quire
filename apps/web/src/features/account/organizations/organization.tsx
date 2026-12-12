@@ -11,10 +11,11 @@ import { InstitutionReconfirmationSettings } from "./institution-reconfirmation"
 
 type Props = SettingsProps & { readonly organizationId: string };
 type Access = ResponseOf<typeof endpoints.organizationAccess>;
+type DirectoryMember = ResponseOf<typeof endpoints.membersList>["items"][number];
 
 export function OrganizationDetail(props: Props) {
   const [organization, setOrganization] = useState<Organization | null>(null);
-  const [members, setMembers] = useState<readonly Membership[]>([]);
+  const [members, setMembers] = useState<readonly DirectoryMember[]>([]);
   const [invitations, setInvitations] = useState<readonly Invitation[]>([]);
   const [access, setAccess] = useState<Access | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -27,7 +28,7 @@ export function OrganizationDetail(props: Props) {
     ]);
     const org = unwrap(organizationResult);
     const currentAccess = unwrap(accessResult);
-    const rows: Membership[] = [];
+    const rows: DirectoryMember[] = [];
     const invites: Invitation[] = [];
     let cursor: string | undefined;
     if (currentAccess.operator || currentAccess.role === "admin" || currentAccess.role === "manager") {
@@ -145,7 +146,7 @@ function roles(admin: boolean): readonly (readonly [string, string])[] {
   return admin ? [["member", "Member"], ["manager", "Manager"], ["admin", "Administrator"]] : [["member", "Member"]];
 }
 function MemberEditor({ member, admin, busy, save, remove }: {
-  readonly member: Membership; readonly admin: boolean; readonly busy: boolean;
+  readonly member: DirectoryMember; readonly admin: boolean; readonly busy: boolean;
   readonly save: (role: Membership["role"], licensed: boolean) => Promise<void>; readonly remove: () => Promise<void>;
 }) {
   const editable = admin || member.role === "member";
@@ -153,7 +154,7 @@ function MemberEditor({ member, admin, busy, save, remove }: {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     void save(MemberRoleSchema.parse(value(form, "role")), form.has("licensed"));
   }}>
-    <code>{member.userId}</code>
+    <div><strong>{member.name}</strong><br /><code className="account-muted">{member.userId}</code></div>
     {editable ? <>
       <Select label="Member role" name="role" defaultValue={member.role} options={roles(admin)} />
       <Check name="licensed" label="Licensed seat" checked={member.licensed} />

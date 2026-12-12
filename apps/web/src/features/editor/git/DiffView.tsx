@@ -25,10 +25,6 @@ type Props = {
   readonly onDownloadRendered: () => void;
 };
 
-function lines(value: string): readonly string[] {
-  return value === "" ? [] : value.split("\n");
-}
-
 type HunkProps = {
   readonly hunk: GitHunk;
   readonly busy: boolean;
@@ -49,30 +45,47 @@ function HunkHeader(props: HunkProps) {
   </span></div>;
 }
 
-function UnifiedHunk(props: HunkProps) {
-  const { hunk } = props;
-  return <section className="git-hunk" data-hunk-id={hunk.id}>
-    <HunkHeader {...props} />
-    {lines(hunk.before).map((line, index) =>
-      <div className="git-line git-line--delete" key={`delete-${index}`}><span>-</span><code>{line || " "}</code></div>)}
-    {lines(hunk.after).map((line, index) =>
-      <div className="git-line git-line--add" key={`add-${index}`}><span>+</span><code>{line || " "}</code></div>)}
-  </section>;
+function Line({ marker, text }: { readonly marker: string; readonly text: string | undefined }) {
+  const tone = marker === "+" ? "git-line--add" : marker === "-" ? "git-line--delete" : "";
+  return <div className={`git-line ${tone}`}><span>{marker}</span><code>{text}</code></div>;
 }
 
-function SplitHunk(props: HunkProps) {
-  const { hunk } = props;
-  const before = lines(hunk.before);
-  const after = lines(hunk.after);
-  const rows = Array.from({ length: Math.max(before.length, after.length) }, (_, index) => index);
+function Hunk(props: HunkProps & { readonly split: boolean }) {
+  const { hunk, split } = props;
+  const before = hunk.oldLines ? hunk.before.split("\n") : [];
+  const after = hunk.newLines ? hunk.after.split("\n") : [];
+  const kinds = hunk.lineKinds ?? "-".repeat(before.length) + "+".repeat(after.length);
+  const rows = [];
+  let left = 0, right = 0;
+  for (let index = 0; index < kinds.length;) {
+    const marker = kinds.charAt(index);
+    if (!split) {
+      const text = marker === "+" ? after[right] : before[left];
+      rows.push(<Line key={index} marker={marker} text={text} />);
+      if (marker !== "+") left++;
+      if (marker !== "-") right++;
+      index++;
+    } else if (marker === " ") {
+      rows.push(<div className="git-split__row" key={index}>
+        <Line marker=" " text={before[left++]} /><Line marker=" " text={after[right++]} />
+      </div>);
+      index++;
+    } else {
+      const oldStart = left, newStart = right;
+      while (kinds[index] === "-") { left++; index++; }
+      while (kinds[index] === "+") { right++; index++; }
+      for (let offset = 0; offset < Math.max(left - oldStart, right - newStart); offset++) {
+        rows.push(<div className="git-split__row" key={`${index}-${offset}`}>
+          {oldStart + offset < left ? <Line marker="-" text={before[oldStart + offset]} /> : <div />}
+          {newStart + offset < right ? <Line marker="+" text={after[newStart + offset]} /> : <div />}
+        </div>);
+      }
+    }
+  }
   return <section className="git-hunk" data-hunk-id={hunk.id}>
     <HunkHeader {...props} />
-    <div className="git-split">
-      {rows.map(index => <div className="git-split__row" key={index}>
-        <div className="git-line git-line--delete"><span>-</span><code>{before[index] ?? " "}</code></div>
-        <div className="git-line git-line--add"><span>+</span><code>{after[index] ?? " "}</code></div>
-      </div>)}
-    </div>
+    {rows.length ? <div className={split ? "git-split" : undefined}>{rows}</div>
+      : <p className="git-muted">No text preview for this binary or empty file.</p>}
   </section>;
 }
 
@@ -100,23 +113,23 @@ export function DiffView(props: Props) {
     </header>
     {props.layout === "rendered" ? <div className="git-rendered">
       {!props.rendered && <div className="git-empty"><h3>No rendered comparison yet</h3>
-        <p>{staged && !props.hasStaged ? "Stage changes to compare their PDF with HEAD." : `Compare the PDF for your ${staged ? "staged changes" : "working tree"} with HEAD.`}</p>
-        <Button variant="primary" busy={props.busy} disabled={staged && !props.hasStaged}
+        <p>{!props.writable ? "Rendering a comparison requires edit access and a connection."
+          : staged && !props.hasStaged ? "Stage changes to compare their PDF with HEAD." : `Compare the PDF for your ${staged ? "staged changes" : "working tree"} with HEAD.`}</p>
+        <Button variant="primary" busy={props.busy} disabled={!props.writable || staged && !props.hasStaged}
           onClick={props.onCompare}>Render comparison</Button></div>}
       {props.rendered && !props.rendered.previewUrl && <div className="git-empty">
         <h3>Rendered comparison {props.rendered.operation.status}</h3>
-        <p>{props.rendered.operation.errorCode ?? "The preview will appear when both versions finish compiling."}</p>
-        <Button busy={props.busy} onClick={props.onRefreshRendered}>Check result</Button>
+        <p>{props.rendered.operation.errorCode ?? "Choose Check result to load the preview after both versions compile."}</p>
+        {["failed", "canceled", "timeout"].includes(props.rendered.operation.status)
+          ? <Button busy={props.busy} disabled={!props.writable || staged && !props.hasStaged} onClick={props.onCompare}>Render again</Button>
+          : <Button busy={props.busy} onClick={props.onRefreshRendered}>Check result</Button>}
       </div>}
       {props.rendered?.previewUrl && <figure><img src={props.rendered.previewUrl} alt="Rendered PDF comparison preview" />
         <figcaption><Button onClick={props.onDownloadRendered}>Download comparison PDF</Button></figcaption></figure>}
     </div> : <div className="git-diff__scroll">
       {selected.length === 0 ? <div className="git-empty"><Icon name="check2" size={24} /><h3>{staged ? "No staged changes" : "No source differences"}</h3>{staged && path && <p>Stage changes in this file to see them here.</p>}</div>
-        : selected.map(hunk => props.layout === "split"
-          ? <SplitHunk key={hunk.id} hunk={hunk} busy={props.busy} writable={props.writable}
-            onStage={props.onStage} onDiscard={props.onDiscard} />
-          : <UnifiedHunk key={hunk.id} hunk={hunk} busy={props.busy} writable={props.writable}
-            onStage={props.onStage} onDiscard={props.onDiscard} />)}
+        : selected.map(hunk => <Hunk key={hunk.id} hunk={hunk} split={props.layout === "split"}
+          busy={props.busy} writable={props.writable} onStage={props.onStage} onDiscard={props.onDiscard} />)}
     </div>}
     {props.layout !== "rendered" && selected.length > 0 && <footer className="git-diff__actions">
       <span>{selected.length} {selected.length === 1 ? "hunk" : "hunks"}</span>

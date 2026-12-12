@@ -4,9 +4,11 @@ import { probeImage } from "../../../services/operations/environments/probe";
 import { runCommand } from "../../../services/operations/environments/process";
 
 export async function ownedImage() {
+  const configured = process.env["QUIRE_TEST_ENVIRONMENT_IMAGE"];
+  if (configured) return ImageSchema.parse(configured);
   const inspect = await runCommand(["docker","image","inspect","quire-p2o-environments:st_01a17c2c","--format","{{.Id}}"],{seconds:10});
   if (inspect.code !== 0) throw new TypeError(inspect.stderr);
-  return ImageSchema.parse(process.env["QUIRE_TEST_ENVIRONMENT_IMAGE"] ?? inspect.stdout.trim());
+  return ImageSchema.parse(inspect.stdout.trim());
 }
 const reports = new Map<Profile,ReturnType<typeof probeImage>>();
 export async function verifiedReport(profile: Profile = "default") {

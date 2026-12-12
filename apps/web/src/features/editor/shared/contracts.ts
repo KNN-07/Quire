@@ -1,6 +1,6 @@
 import type {
   CompileJob, CompileRequest, ContextualLanguageTool, Diagnostic, FileEntry, Id,
-  Preferences, Project, RequestOf, ResponseOf, Scope, Thread, Version, createClient, endpoints,
+  Preferences, Project, RequestOf, ResponseOf, Scope, Thread, User, Version, createClient, endpoints,
 } from "@quire/contracts";
 import type { ReactNode } from "react";
 import type { Doc, Text } from "yjs";
@@ -9,6 +9,7 @@ import type { SourceCommand } from "../source/editor";
 
 export type EditorClient = ReturnType<typeof createClient>;
 export type EditorPageProps = {
+  readonly interfaceLanguage?: User["interfaceLanguage"];
   readonly path: string;
   readonly client: EditorClient;
   readonly navigate: (path: string) => void;
@@ -74,7 +75,7 @@ export interface AuthoringHandle {
   readonly focus: () => void;
   readonly select: (selection: SourceSelection) => void;
   readonly reveal: (location: SourceLocation) => void;
-  readonly replaceSelection: (text: string) => void;
+  readonly replaceSelection: (text: string, preamble?: SourceEdit | null) => void;
 }
 export type EditorNavigation = {
   readonly openFile: (fileId: Id) => Promise<void>;
@@ -111,6 +112,8 @@ export interface SourceToolsHandle {
   readonly readOnly?: boolean;
 }
 export type SourcePanelProps = AuthoringProps & {
+  readonly interfaceLanguage?: User["interfaceLanguage"] | undefined;
+  readonly onSessionChange?: () => Promise<void>;
   readonly onLanguageAction?: (request: LanguageActionRequest) => void;
   /** Embedded callers must expose every standalone toolbar action. */
   readonly presentation?: "standalone" | "embedded";

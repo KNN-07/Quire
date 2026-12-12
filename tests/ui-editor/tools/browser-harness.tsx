@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { endpoints } from "@quire/contracts";
 import type { FileEntry, Preferences } from "@quire/contracts";
 import { createSession } from "../../../apps/web/src/session";
-import { editorValue, loadEditorWorkspace, parseEditorRoute } from "../../../apps/web/src/features/editor/shared";
+import { commandEdits, editorValue, loadEditorWorkspace, parseEditorRoute } from "../../../apps/web/src/features/editor/shared";
 import type { EditorDocument, EditorWorkspace, AuthoringHandle, EditorNavigation } from "../../../apps/web/src/features/editor/shared";
 import { createEditorTransport } from "../../../apps/web/src/features/editor/transport";
 import { ToolsPanel } from "../../../apps/web/src/features/editor/tools";
@@ -77,11 +77,10 @@ export async function mountTools(projectId: string, filesPresentation: NonNullab
       focus: () => input.current?.focus(),
       select: value => { setSelection(value); input.current?.setSelectionRange(value.anchor, value.head); },
       reveal: location => window.dispatchEvent(new CustomEvent("tools:navigation", { detail: location })),
-      replaceSelection: insert => {
-        const from = Math.min(selection.anchor, selection.head);
-        const to = Math.max(selection.anchor, selection.head);
-        active.replace([{ from, to, insert }]);
-        setSelection({ anchor: from + insert.length, head: from + insert.length });
+      replaceSelection: (insert, preamble) => {
+        const { edits, caret } = commandEdits(active.source.toJSON(), selection, insert, preamble);
+        active.replace(edits);
+        setSelection({ anchor: caret, head: caret });
       },
     };
     return <main className="tools-harness" data-document-id={readOnlyFile?.id ?? active.file.id} data-persistence={snapshot?.persistence.kind}

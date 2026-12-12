@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { endpoints, IdSchema } from "@quire/contracts";
+import { AccessRequestSchema, endpoints, IdSchema } from "@quire/contracts";
 import type { Id } from "@quire/contracts";
 import type { ModuleContext } from "@quire/runtime";
 import { CoreProjects } from "./projects";
@@ -42,25 +42,32 @@ export function registerAccess(context: ModuleContext, service: CoreProjects): v
   context.routes.register(endpoints.accessGet, async (input, request) => {
     const project = await owner(await actor(context, request), input.params.p);
     (await service.getBranch({ projectId: project.id, branch: input.query.branch }));
-    const members = (await Promise.all((await service.rows("SELECT id,user_id,role,version FROM project_members WHERE project_id=? ORDER BY id",
-      [project.id], z.object({ id: IdSchema, user_id: IdSchema, role: z.enum(["editor", "reviewer", "viewer"]), version: z.number() })))
+    const policy = await service.policy(project.ownerId, project.id);
+    const members = (await Promise.all((await service.rows(`SELECT m.id,m.user_id,m.role,m.version,l.share_id
+      FROM project_members m LEFT JOIN base_link_members l ON l.member_id=m.id WHERE m.project_id=? ORDER BY m.id`,
+      [project.id], z.object({ id: IdSchema, user_id: IdSchema, role: z.enum(["editor", "reviewer", "viewer"]), version: z.number(), share_id: IdSchema.nullable() })))
       .map(async (member) => {
         const effectiveRole = await service.effectiveRole(member.user_id, project.id, member.role);
         return { user: await service.readUser(member.user_id), role: member.role, version: member.version,
-          memberId: member.id, effectiveRole, capacityLimited: member.role !== effectiveRole };
+          memberId: member.id, effectiveRole, capacityLimited: member.role !== effectiveRole, viaLink: member.share_id !== null };
       })));
     const { memberIds, capacity, effectiveCount, selectionRequired } = await writableSelection(context, project.id);
     const invitations = (await Promise.all((await service.rows("SELECT id FROM invitations WHERE project_id=? ORDER BY id",
       [project.id], z.object({ id: IdSchema }))).map(async (row) => (await invitation(service, row.id)))));
-    const requests = (await Promise.all((await service.rows("SELECT id FROM access_requests WHERE project_id=? ORDER BY id",
-      [project.id], z.object({ id: IdSchema }))).map(async (row) => (await accessRequest(service, row.id)))));
+    const requests = (await service.rows(`SELECT r.id,r.project_id AS "projectId",r.user_id AS "userId",r.role,r.message,r.status,r.version,
+      u.name,u.primary_email AS "primaryEmail" FROM access_requests r LEFT JOIN users u
+      ON u.id=r.user_id AND u.deleted_at IS NULL AND u.suspended=0 AND r.status='pending'
+      WHERE r.project_id=? ORDER BY r.id`, [project.id],
+    AccessRequestSchema.unwrap().extend({ name: z.string().nullable(), primaryEmail: z.email().nullable() })))
+      .map(({ name, primaryEmail, ...item }) => ({ ...item, requester: name !== null && primaryEmail ? { name, primaryEmail } : null }));
     const link = (await context.db.get<{ role: string }>("SELECT role FROM share_tokens WHERE project_id=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1", [project.id]));
     etag(request, project.version);
     return {
       members: [{ user: (await service.readUser(project.ownerId)), role: "owner" as const, version: project.version,
-        memberId: null, effectiveRole: "owner" as const, capacityLimited: false }, ...members],
+        memberId: null, effectiveRole: "owner" as const, capacityLimited: false, viaLink: false }, ...members],
       writableSelection: { memberIds: memberIds === null ? null : [...memberIds], capacity, effectiveCount, selectionRequired },
-      invitations, requests, link: { role: z.enum(["off", "viewer", "editor"]).parse(link?.role ?? "off"), version: project.version }
+      invitations, requests, link: { role: z.enum(["off", "viewer", "editor"]).parse(link?.role ?? "off"),
+        version: project.version, allowed: policy.sharing === "anyone", anonymousRead: policy.anonymousRead }
     };
   });
   context.routes.register(endpoints.accessWritableMembersPut, async (input, request) => {

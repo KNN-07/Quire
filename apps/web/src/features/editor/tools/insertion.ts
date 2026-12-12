@@ -65,12 +65,7 @@ export async function insertCommand(props: ToolsPanelProps, input: {
   }
   if (input.isCurrent && !input.isCurrent()) throw new EditorApiError("STALE_DOCUMENT", "The selected source document changed.");
   if (document.getSnapshot().readOnly) throw new EditorApiError("READ_ONLY", "Source is read only.");
-  // Insert at the current editor cursor first, so a preamble edit cannot stale its offsets.
-  authoring.replaceSelection(input.command);
-  if (edit) {
-    const current = packageEdit(document.source.toJSON(), input.packageName ?? "");
-    if (current) document.replace([current]);
-  }
+  authoring.replaceSelection(input.command, edit);
   authoring.focus();
 }
 

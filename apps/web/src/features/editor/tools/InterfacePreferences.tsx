@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { PreferencesSchema, UserSchema, endpoints } from "@quire/contracts";
-import type { Preferences, ResponseOf } from "@quire/contracts";
+import type { Preferences, ResponseOf, User } from "@quire/contracts";
 import { editorValue } from "../shared";
 import type { ToolsPanelProps } from "../shared";
 import { Button } from "../../../ui";
@@ -8,6 +8,7 @@ import { Feedback } from "./Feedback";
 import { useTool } from "./use-tool";
 
 export type PreferencesCallbacks = {
+  readonly interfaceLanguage?: User["interfaceLanguage"] | undefined;
   readonly onPreferencesChange?: (preferences: Preferences) => void;
   readonly onSessionChange?: () => Promise<void>;
 };
@@ -19,17 +20,19 @@ export function InterfacePreferences(props: ToolsPanelProps & PreferencesCallbac
   const [locale, setLocale] = useState("en");
   const [words, setWords] = useState("");
   useEffect(() => {
+    // Source preferences can change the profile while this sidebar is open.
+    if (account && account.user.interfaceLanguage === props.interfaceLanguage) return undefined;
     const abort = new AbortController();
     void state.run(async () => {
       const response = await props.client.callWithMetadata(endpoints.me, { params: {}, query: {}, body: undefined }, abort.signal);
       const value = editorValue(response.result);
       if (!abort.signal.aborted) {
         setAccount(value); setAccountVersion(response.metadata.expectedVersion); setLocale(value.user.interfaceLanguage);
-        setPreferences(value.preferences); setWords(value.preferences.customWords.join("\n"));
+        if (!account) { setPreferences(value.preferences); setWords(value.preferences.customWords.join("\n")); }
       }
     }, abort.signal);
     return () => abort.abort();
-  }, [props.client, state.run]);
+  }, [props.client, props.interfaceLanguage, state.run]);
   return <section aria-label="Interface preferences">
     <h2>Interface preferences</h2>
     {!account && !state.error && <p role="status">Loading account preferences.</p>}
@@ -39,7 +42,7 @@ export function InterfacePreferences(props: ToolsPanelProps & PreferencesCallbac
         if (accountVersion === null) throw new TypeError("Account version is missing. Reopen preferences before saving.");
         const response = await props.client.callWithMetadata(endpoints.profilePatch, { params: {}, query: {},
           body: { interfaceLanguage: UserSchema.unwrap().shape.interfaceLanguage.parse(locale), expectedVersion: accountVersion } });
-        editorValue(response.result);
+        setAccount({ ...account, user: editorValue(response.result) });
         setAccountVersion(response.metadata.expectedVersion);
         await props.onSessionChange?.();
         document.documentElement.lang = locale;

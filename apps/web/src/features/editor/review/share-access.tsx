@@ -115,6 +115,7 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
 }) {
   const { client, workspace } = props;
   const actorId = workspace.access.actorId;
+  const pendingRequests = access.requests.filter(request => request.status === "pending");
   return <>
     <div className="quire-share__group">
       <h3>People with access</h3>
@@ -125,8 +126,9 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
           <span className="quire-share__identity">
             <strong>{member.user.name}{member.user.id === actorId && <span> (you)</span>}</strong>
             <span>{member.user.primaryEmail}</span>
+            {member.viaLink && <span>Joined via link</span>}
             {(member.effectiveRole !== member.role || member.capacityLimited) && <span className="quire-share__effective">
-              Can only view right now{member.capacityLimited ? ": no writable place left" : ""}</span>}</span>
+              Can only view right now</span>}</span>
           {member.role === "owner" ? <span className="quire-share__owner">Owner</span>
             : <RoleMenu member={member} disabled={busy !== null}
               onRole={role => void mutate(`member-${member.user.id}`, async () => {
@@ -134,7 +136,7 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
                   params: { p: workspace.scope.projectId, id: member.user.id }, query: {},
                   body: { role, expectedVersion: member.version }, headers: workspace.requestHeaders,
                 }));
-              }, `${member.user.name} is now a ${role}.`)}
+              }, `${member.user.name} is now ${role === "editor" ? "an" : "a"} ${role}.`)}
               onTransfer={() => onTransfer(member.user)}
               onRemove={() => void mutate(`remove-${member.user.id}`, async () => {
                 editorValue(await client.call(endpoints.accessMemberDelete, {
@@ -143,7 +145,7 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
                 }));
               }, `${member.user.name} no longer has access.`)} />}
         </li>)}
-        {access.invitations.map(invitation => <li key={invitation.id} className="quire-share__person" data-invitation>
+        {access.invitations.filter(invitation => invitation.status === "pending").map(invitation => <li key={invitation.id} className="quire-share__person" data-invitation>
           <span className="quire-review__avatar" data-tone="pending" aria-hidden="true"><Icon name="mail" size={16} /></span>
           <span className="quire-share__identity"><strong>{invitation.email}</strong>
             <span>Invited as {roleName(invitation.role)} · {invitation.status}</span></span>
@@ -166,11 +168,13 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
       </ul>
     </div>
 
-    {access.requests.some(request => request.status === "pending") && <div className="quire-share__group">
-      <h3>Access requests (<span role="status" aria-label="Pending access requests">{access.requests.filter(request => request.status === "pending").length}</span>)</h3><ul className="quire-review__list">
-        {access.requests.filter(request => request.status === "pending").map(request =>
+    {pendingRequests.length > 0 && <div className="quire-share__group">
+      <h3>Access requests (<span role="status" aria-label="Pending access requests">{pendingRequests.length}</span>)</h3><ul className="quire-review__list">
+        {pendingRequests.map(request =>
           <li key={request.id} className="quire-share__request">
-            <div><strong>{roleName(request.role)} requested</strong><p>{request.message}</p></div>
+            <div><strong>{request.requester?.name ?? "Unavailable account"} · {roleName(request.role)} requested</strong>
+              {request.requester && <p>{request.requester.primaryEmail}</p>}
+              <p>{request.message}</p></div>
             <Button size="small" disabled={busy !== null} busy={busy === `decline-${request.id}`}
               onClick={() => void mutate(`decline-${request.id}`, async () => {
               editorValue(await client.call(endpoints.accessDecide, {
@@ -179,7 +183,7 @@ export function ShareAccessLists({ props, access, busy, mutate, onTransfer }: {
                 headers: { ...workspace.requestHeaders, "idempotency-key": crypto.randomUUID() },
               }));
             }, "Access request declined.")}>Decline</Button>
-            <Button size="small" variant="primary" disabled={busy !== null} busy={busy === `accept-${request.id}`}
+            <Button size="small" variant="primary" disabled={busy !== null || !request.requester} busy={busy === `accept-${request.id}`}
               onClick={() => void mutate(`accept-${request.id}`, async () => {
               editorValue(await client.call(endpoints.accessDecide, {
                 params: { p: workspace.scope.projectId, id: request.id }, query: {},

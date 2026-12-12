@@ -104,6 +104,11 @@ test("requires a matching verified email before consuming an invitation token", 
   expect(wrong.status).toBe(403);
   expect(accepted.status).toBe(200);
   expect((await fixture.service.role(outsider.user.id, project.id))).toBe("viewer");
+  const revoke = await fixture.request(`/api/projects/${project.id}/invitations/${item.id}`, {
+    method: "DELETE", headers: owner.headers, body: JSON.stringify({ expectedVersion: item.version + 1 }),
+  });
+  expect(revoke.status).toBe(409);
+  expect(await fixture.runtime.db.get("SELECT status FROM invitations WHERE id=?", [item.id])).toEqual({ status: "accepted" });
 });
 
 test("rejects forged cross-project scope when an editor creates a file", async () => {

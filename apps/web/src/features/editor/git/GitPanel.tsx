@@ -27,11 +27,16 @@ export function GitPanel(props: GitPanelProps) {
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("changes");
   const [branchDialog, setBranchDialog] = useState(false);
   const [tokenDialog, setTokenDialog] = useState(false);
+  const [commitMessage, setCommitMessage] = useState("");
   const [mergeFrom, setMergeFrom] = useState("");
   const [online, setOnline] = useState(navigator.onLine);
   const [compileFirst, setCompileFirst] = useState(false);
   const compileRequired = props.preferences?.compileBeforeCommit === true;
   const status = git.status;
+  const { onStatus } = props;
+  useEffect(() => {
+    if (status) onStatus?.(status);
+  }, [status, onStatus]);
   const writable = props.workspace.access.capabilities.edit && online;
   const changedPath = selectedPath && status?.files.some(file => file.path === selectedPath)
     ? selectedPath : status?.files[0]?.path ?? null;
@@ -69,14 +74,15 @@ export function GitPanel(props: GitPanelProps) {
     </nav>
     <aside className="git-sidebar" aria-label="Source control">
       {!writable && <div className="git-permission" role="note">
-        {online ? "Viewer access: Git writes are disabled." : "Offline: reconnect before changing Git state."}
+        {online ? `${props.workspace.access.effectiveRole === "reviewer" ? "Reviewer" : "Viewer"} access: Git writes are disabled.` : "Offline: reconnect before changing Git state."}
       </div>}
       <section className="git-section">
         <label className="git-label" htmlFor="git-branch">Branch</label>
         <div className="git-control-row"><select id="git-branch" value={status.branch}
           onChange={event => { void git.switchBranch(event.currentTarget.value); }}>
           {git.branches.map(branch => <option key={branch.name} value={branch.name}>{branch.name}</option>)}
-        </select><IconButton icon="plus" label="New branch" disabled={!writable} onClick={() => setBranchDialog(true)} /></div>
+        </select><IconButton icon="plus" label="New branch" disabled={!writable || git.busy}
+          onClick={() => { git.clearOutcome(); setBranchDialog(true); }} /></div>
         <p>{status.upstream
           ? <>{status.ahead} ahead · {status.behind} behind <code>{status.upstream}</code></>
           : <>{status.branch === props.workspace.project.defaultBranch ? "Default branch" : "Local branch"} · <code>{shortOid(status.head)}</code></>}</p>
@@ -102,17 +108,15 @@ export function GitPanel(props: GitPanelProps) {
       </section>
       <form className="git-commit" onSubmit={event => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        const message = form.get("message");
-        void git.commit({
-          message: typeof message === "string" ? message : "",
-          compileFirst: compileRequired || compileFirst,
+        void git.commit({ message: commitMessage, compileFirst: compileRequired || compileFirst }).then(committed => {
+          if (committed) setCommitMessage(current => current === commitMessage ? "" : current);
         });
       }}>
         <label className="git-label" htmlFor="git-message">Commit message</label>
-        <textarea id="git-message" name="message" rows={4} required placeholder="Describe the staged source" />
+        <textarea id="git-message" name="message" rows={4} required placeholder="Describe the staged source"
+          disabled={!writable} value={commitMessage} onChange={event => setCommitMessage(event.currentTarget.value)} />
         <label className="git-check"><input type="checkbox" name="compileFirst"
-          checked={compileRequired || compileFirst} disabled={compileRequired}
+          checked={compileRequired || compileFirst} disabled={!writable || compileRequired}
           onChange={event => setCompileFirst(event.currentTarget.checked)} />Compile staged tree before commit</label>
         {compileRequired && <p className="git-muted">Required by your saved compile-before-commit preference.</p>}
         <Button type="submit" variant="primary" busy={git.busy}
@@ -150,9 +154,9 @@ export function GitPanel(props: GitPanelProps) {
         <h2>Clone with Git</h2>
         <label htmlFor="git-clone-url">HTTPS clone URL</label>
         <div className="git-control-row"><input id="git-clone-url" readOnly value={cloneUrl(props.workspace.scope.projectId)} />
-          <IconButton size="small" icon="copy" label="Copy" onClick={() => { void navigator.clipboard.writeText(cloneUrl(props.workspace.scope.projectId)); }} /></div>
+          <IconButton size="small" icon="copy" label="Copy" onClick={() => { void git.copy(cloneUrl(props.workspace.scope.projectId), "Clone URL"); }} /></div>
         <p>User <code>git</code>, access token as password.</p>
-        <Button size="small" onClick={() => setTokenDialog(true)}><Icon name="key" size={14} />Create access token</Button>
+        <Button size="small" disabled={git.busy || !online} onClick={() => { git.clearOutcome(); setTokenDialog(true); }}><Icon name="key" size={14} />Create access token</Button>
       </section>
     </aside>
     {git.conflict ? <ConflictPanel conflict={git.conflict} busy={git.busy}
@@ -174,29 +178,31 @@ export function GitPanel(props: GitPanelProps) {
           <small>{branch.current ? "current" : `${branch.ahead} ahead · ${branch.behind} behind`}</small></span>
         {!branch.current && <Button size="small" onClick={() => { void git.switchBranch(branch.name); }}>Open</Button>}</li>)}</ul></section>
       <section className="git-merge"><h2>Merge branch</h2>
-        <select aria-label="Merge branch" value={mergeFrom} onChange={event => setMergeFrom(event.currentTarget.value)}>
+        <select aria-label="Merge branch" disabled={!writable || git.busy || !!git.conflict} value={mergeFrom} onChange={event => setMergeFrom(event.currentTarget.value)}>
           <option value="">Choose branch</option>{mergeBranches.map(branch =>
             <option key={branch.name} value={branch.name}>{branch.name}</option>)}</select>
-        <Button disabled={!writable || !mergeFrom || git.busy} onClick={() => { void git.merge(mergeFrom); }}>Merge into {status.branch}</Button>
+        <Button disabled={!writable || !mergeFrom || git.busy || !!git.conflict} onClick={() => { void git.merge(mergeFrom); }}>Merge into {status.branch}</Button>
       </section>
     </aside>
-    {(git.error || git.message) && <div className="git-notices">
+    {!branchDialog && !tokenDialog && (git.error || git.message) && <div className="git-notices">
       {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
       {git.message && <div className="git-notice" role="status">{git.message}</div>}
     </div>}
-    <Modal open={branchDialog} onClose={() => setBranchDialog(false)} title="Create branch"
-      footer={<Button onClick={() => setBranchDialog(false)}>Cancel</Button>}>
+    <Modal open={branchDialog} onClose={() => { git.clearOutcome(); setBranchDialog(false); }} title="Create branch"
+      footer={<Button onClick={() => { git.clearOutcome(); setBranchDialog(false); }}>Cancel</Button>}>
       <form id="git-branch-form" className="git-dialog-form" onSubmit={event => {
         event.preventDefault(); const name = new FormData(event.currentTarget).get("name");
         if (typeof name === "string") void git.createBranch(name).then(created => {
           if (created) setBranchDialog(false);
         });
       }}><label>Branch name<input name="name" required placeholder="draft/method-rewrite" /></label>
+        {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
         <Button type="submit" variant="primary" busy={git.busy}>Create branch</Button></form>
     </Modal>
-    <Modal open={tokenDialog} onClose={() => { setTokenDialog(false); git.clearToken(); }} title="Git access token">
+    <Modal open={tokenDialog} onClose={() => { setTokenDialog(false); git.clearToken(); git.clearOutcome(); }} title="Git access token">
       {git.tokenSecret ? <div className="git-token"><p>Copy this token now. It is returned once.</p>
-        <output aria-label="New Git token">{git.tokenSecret}</output><Button onClick={() => { void navigator.clipboard.writeText(git.tokenSecret); }}>Copy token</Button></div>
+        <output aria-label="New Git token">{git.tokenSecret}</output><Button onClick={() => { void git.copy(git.tokenSecret, "Token"); }}>Copy token</Button>
+        {git.message && <div role="status">{git.message}</div>}</div>
         : <form className="git-dialog-form" onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           const name = form.get("name"), expiry = form.get("expiry");
@@ -206,6 +212,7 @@ export function GitPanel(props: GitPanelProps) {
         }}><label>Token name<input name="name" required defaultValue="Editor clone" /></label>
           <label>Expires at<input name="expiry" type="datetime-local" required defaultValue={expiresAt()} /></label>
           <Button type="submit" variant="primary" busy={git.busy}>Create token</Button></form>}
+      {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
     </Modal>
   </section>;
 }

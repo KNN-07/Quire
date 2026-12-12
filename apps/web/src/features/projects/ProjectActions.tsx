@@ -18,6 +18,7 @@ export function ProjectActions({ project, tags, client, onClose, onChanged, navi
   const [selectedTags, setSelectedTags] = useState<readonly Tag[]>(tags.filter(tag => project.tagIds.includes(tag.id)));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const copyName = name.trim() === project.name ? `Copy of ${project.name}` : name.trim();
   async function act(action: "rename" | "copy" | "delete" | "leave" | "tags") {
     setBusy(true); setError("");
     try {
@@ -27,7 +28,7 @@ export function ProjectActions({ project, tags, client, onClose, onChanged, navi
           value(await client.call(endpoints.projectPatch, { params: { p: latest.id }, query: {}, body: { name, expectedVersion: latest.version }, headers: {} }));
           onChanged(); onClose(); return;
         case "copy": {
-          const copy = value(await client.call(endpoints.projectCopy, { params: { p: latest.id }, query: {}, body: { name, expectedVersion: latest.version }, headers: mutationHeaders() }));
+          const copy = value(await client.call(endpoints.projectCopy, { params: { p: latest.id }, query: {}, body: { name: copyName, expectedVersion: latest.version }, headers: mutationHeaders() }));
           onChanged(); navigate(`/projects/${copy.id}/edit`); return;
         }
         case "delete":
@@ -52,11 +53,12 @@ export function ProjectActions({ project, tags, client, onClose, onChanged, navi
     }
     finally { setBusy(false); }
   }
-  const canRename = ["owner", "editor"].includes(project.role);
+  const canRename = project.role === "owner";
   return <Modal open title="Project actions" onClose={onClose}>
     <div className="p-stack p-actions-dialog">
       <fieldset className="p-section"><legend>{canRename ? "Rename or copy" : "Make a copy"}</legend>
-        <Field label="Project title" value={name} onChange={event => setName(event.target.value)} />
+        <Field label="Project title" value={name} onChange={event => setName(event.target.value)}
+          hint={name.trim() === project.name ? `A copy will be named “${copyName}”.` : undefined} />
         <div className="p-dialog-actions">{canRename && <Button disabled={busy || !name.trim() || name === project.name} onClick={() => void act("rename")}>Rename</Button>}<Button disabled={busy || !name.trim()} onClick={() => void act("copy")}>Make a copy</Button></div>
       </fieldset>
       <fieldset className="p-section"><legend>Project tags</legend>

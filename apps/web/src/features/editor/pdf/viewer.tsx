@@ -10,7 +10,7 @@ export type PdfViewerProps = {
   readonly compact?: boolean;
   readonly data: ArtifactData;
   readonly browser: boolean;
-  readonly location: PdfLocation | null;
+  readonly location: PdfLocation | Pick<PdfLocation, "page"> | null;
   readonly onReverse?: (location: PdfLocation) => Promise<void>;
   readonly onError: (error: Error) => void;
 };
@@ -25,6 +25,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
   const viewport = useRef<PageViewport | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  const highlight = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const report = useRef(onError);
   report.current = onError;
@@ -57,6 +58,9 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
     if (location) { setPage(location.page); setZoom("fit"); }
   }, [location]);
   useLayoutEffect(() => {
+    if (marker) highlight.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [marker]);
+  useLayoutEffect(() => {
     const node = canvas.current;
     if (!pdf || !node || width <= 0 || browser) return undefined;
     let active = true;
@@ -79,7 +83,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
       await render.promise;
       if (active) {
         setRendered(true);
-        if (location?.page === page) setMarker(viewportPoint(view, location));
+        if (location?.page === page && "xPt" in location) setMarker(viewportPoint(view, location));
       }
     }).catch(error => {
       if (!(error instanceof Error)) throw error;
@@ -128,7 +132,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
             }} onKeyDown={event => {
               if (event.key === "Enter") { event.preventDefault(); reverse(0, 0); }
             }} />
-          {marker && <span className="q-pdf-marker" aria-label="Source location"
+          {marker && <span ref={highlight} className="q-pdf-marker" aria-label="Source location"
             style={{ left: marker.x, top: marker.y }} />}
         </div>
         <p className="q-sr-only">{text}</p>

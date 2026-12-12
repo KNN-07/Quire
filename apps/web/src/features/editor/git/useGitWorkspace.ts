@@ -15,10 +15,14 @@ import {
 
 type RenderedState = {
   readonly target: CompareTarget;
+  readonly sourceKey: string;
   readonly operation: Operation;
   readonly previewUrl: string | null;
   readonly artifactId: string | null;
 };
+function comparisonSource(scope: string, status: GitStatus, version: number | null, target: CompareTarget) {
+  return JSON.stringify([scope, status.head, version, target === "staged" ? status.staged : null]);
+}
 type WorkspaceState = {
   readonly status: GitStatus | null;
   readonly version: number | null;
@@ -103,9 +107,13 @@ export function useGitWorkspace(props: GitPanelProps) {
   const setOutcome = useCallback((tone: Outcome["tone"], text: string) =>
     publishOutcome(outcomeScope, text ? { tone, text } : null), [outcomeScope]);
   const error = outcome?.tone === "error" ? outcome.text : loadError;
-  const message = outcome?.tone === "status" ? outcome.text : "";
   const [conflict, setConflict] = useState<GitConflict | null>(null);
-  const [rendered, setRendered] = useState<RenderedState | null>(null);
+  const message = outcome?.tone === "status" ? outcome.text
+    : conflict ? "Resolve every conflicted file before completing the merge." : "";
+  const [comparison, setRendered] = useState<RenderedState | null>(null);
+  const rendered = comparison && state.status
+    && comparison.sourceKey === comparisonSource(outcomeScope, state.status, state.version, comparison.target)
+    ? comparison : null;
   const [tokenSecret, setTokenSecret] = useState("");
 
   const load = useCallback(async (signal?: AbortSignal) => {
@@ -165,8 +173,11 @@ export function useGitWorkspace(props: GitPanelProps) {
     return () => controller.abort();
   }, [load]);
   useEffect(() => () => {
-    if (rendered?.previewUrl) URL.revokeObjectURL(rendered.previewUrl);
-  }, [rendered?.previewUrl]);
+    if (comparison?.previewUrl) URL.revokeObjectURL(comparison.previewUrl);
+  }, [comparison?.previewUrl]);
+  useEffect(() => {
+    if (comparison && !rendered) setRendered(null);
+  }, [comparison, rendered]);
 
   const run = useCallback(async (action: () => Promise<string | void>) => {
     setBusy(true); setLoadError(""); setOutcome("status", "");
@@ -187,7 +198,7 @@ export function useGitWorkspace(props: GitPanelProps) {
       }
       return true;
     } catch (cause) {
-      if (cause instanceof Error) setOutcome("error", cause.message);
+      if (cause instanceof Error) setOutcome("error", cause.message || "The Git request failed. Check your input and try again.");
       else throw cause;
       return false;
     } finally {
@@ -204,6 +215,15 @@ export function useGitWorkspace(props: GitPanelProps) {
 
   return {
     ...state, loading, busy, error, message, conflict, rendered, tokenSecret,
+    clearOutcome: () => setOutcome("status", ""),
+    copy: async (value: string, description: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        setOutcome("status", `${description} copied.`);
+      } catch {
+        setOutcome("error", "Clipboard unavailable. Select and copy the value manually.");
+      }
+    },
     reload: () => run(async () => { await load(); return "Git status refreshed."; }),
     switchBranch: (branch: string) => run(async () => {
       await props.navigation.changeBranch(branch);
@@ -252,7 +272,7 @@ export function useGitWorkspace(props: GitPanelProps) {
       });
       if (result.kind === "conflict") {
         setConflict(result.conflict);
-        return "Resolve every conflicted file before completing the merge.";
+        return undefined;
       }
       setConflict(null);
       await props.refreshWorkspace();
@@ -274,10 +294,8 @@ export function useGitWorkspace(props: GitPanelProps) {
         context: { client: props.client, workspace: props.workspace },
         status: current.status, version: current.version, target,
       });
-      setRendered(previous => {
-        if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
-        return { target, operation, previewUrl: null, artifactId: null };
-      });
+      setRendered({ target, operation, previewUrl: null, artifactId: null,
+        sourceKey: comparisonSource(outcomeScope, current.status, current.version, target) });
       return "Rendered comparison started.";
     }),
     refreshRendered: () => run(async () => {
@@ -293,13 +311,7 @@ export function useGitWorkspace(props: GitPanelProps) {
           : `Rendered comparison ${result.operation.status}.`;
       }
       const previewUrl = URL.createObjectURL(new Blob([result.preview], { type: "image/png" }));
-      setRendered(previous => {
-        if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
-        return {
-          target: rendered.target, operation: result.operation,
-          previewUrl, artifactId: result.artifactId,
-        };
-      });
+      setRendered({ ...rendered, operation: result.operation, previewUrl, artifactId: result.artifactId });
       return "Rendered comparison ready.";
     }),
     downloadRendered: () => run(async () => {
@@ -313,7 +325,7 @@ export function useGitWorkspace(props: GitPanelProps) {
       setTokenSecret(await createGitToken({
         context: { client: props.client, workspace: props.workspace }, ...input,
       }));
-      return "Git token created. Copy it now.";
+      return "Git token created.";
     }),
     clearToken: () => setTokenSecret(""),
     remoteAction: (action: GitRemoteAction) => run(async () => {
@@ -330,6 +342,6 @@ export function useGitWorkspace(props: GitPanelProps) {
         throw cause;
       }
     }),
-    clearConflict: () => setConflict(null),
+    clearConflict: () => { setConflict(null); setOutcome("status", ""); },
   };
 }

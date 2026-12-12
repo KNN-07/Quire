@@ -25,6 +25,7 @@ export type EditorToolsProps = ToolsPanelProps & PreferencesCallbacks & {
 export function ToolsPanel(props: EditorToolsProps) {
   const [internal, setInternal] = useState<ToolPanel>("files");
   const panel = props.panel ?? internal;
+  const signedIn = props.workspace.access.actorId !== null;
   let content;
   switch (panel) {
     case "files": content = <FilesPanel {...props} presentation={props.filesPresentation ?? "standalone"} />; break;
@@ -44,8 +45,8 @@ export function ToolsPanel(props: EditorToolsProps) {
     }}>
       <option value="files">Files</option><option value="search">Project search</option><option value="symbols">Symbols</option>
       <option value="bibliography">Bibliography & library</option><option value="figure">Insert figure</option>
-      <option value="settings">Project settings</option><option value="preferences">Interface preferences</option>
-      <option value="providers">Provider configuration</option><option value="python">Browser Python</option>
+      <option value="settings" disabled={!signedIn}>Project settings</option><option value="preferences" disabled={!signedIn}>Interface preferences</option>
+      <option value="providers" disabled={!signedIn}>Provider configuration</option><option value="python">Browser Python</option>
     </select></label>
     <div className="editor-tools__body">{content}</div>
   </aside>;

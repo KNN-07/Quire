@@ -32,6 +32,7 @@
     "format:check": "oxfmt --check",
     "test": "bun test",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "test:e2e:walkthrough": "bun test tests/ui-product/account/settings.browser.test.ts tests/ui-product/projects/copy.browser.test.ts tests/ui-editor/assembly/authoring-controls.browser.test.ts tests/ui-editor/review/live-share.browser.test.ts tests/ui-editor/review/selection.browser.test.ts tests/ui-editor/git/authoring.browser.test.ts tests/ui-editor/pdf/docker.browser.test.ts",
     "verify:matrix": "bun packages/runtime/src/verification.ts matrix",
     "ops:restore-drill": "bun packages/runtime/src/verification.ts restore",
     "test:scale": "bun test tests/integration/portable/assembly.test.ts tests/integration/portable/seed.test.ts tests/integration/portable/transfer-preflight.test.ts"

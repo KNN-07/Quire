@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Icon, IconButton } from "../../../ui";
 import type { SourceEdit, SourceSelection, VisualPanelProps } from "../shared";
-import { needsAccessRefresh } from "../shared";
+import { commandEdits, needsAccessRefresh } from "../shared";
 import { applyVisualEdits, parseDocument, selectionEdit, sourceRevision } from "./commands";
 import { VisualEditError } from "./model";
 import { tsvTable } from "./structures";
@@ -58,27 +58,30 @@ export function VisualPanel(props: VisualPanelProps) {
     dom?.addEventListener("selectionchange", changed);
     return () => dom?.removeEventListener("selectionchange", changed);
   }, [onSelectionChange, parsed.source]);
+  const bodyStart = preamble.at(-1)?.to ?? 0;
+  const commandSelection = selection.head === 0 && selection.anchor === 0
+    ? { anchor: bodyStart, head: bodyStart } : selection;
   useEffect(() => {
     const focusAt = (head: number, anchor = head) => focusSource(root.current, { anchor, head }, parsed.source);
     onHandle({
-      focus: () => focusAt(selection.head, selection.anchor),
+      focus: () => { if (!pendingFocus.current) focusAt(selection.head, selection.anchor); },
       select: next => { onSelectionChange(next); focusAt(next.head, next.anchor); },
       reveal: location => {
         if (location.fileId !== document.file.id) return;
         const lines = parsed.source.split("\n").slice(0, location.line - 1);
         focusAt(lines.reduce((sum, line) => sum + line.length + 1, 0) + location.column - 1);
       },
-      replaceSelection: text => {
-        try { applyVisualEdits(document, parsed, [selectionEdit(selection, text)]); }
-        catch (failure) { if (!(failure instanceof Error)) throw failure; setError(failure.message); }
+      replaceSelection: (text, packageInsertion) => {
+        const { edits, caret } = commandEdits(parsed.source, commandSelection, text, packageInsertion);
+        applyVisualEdits(document, parsed, edits);
+        setError(null);
+        pendingFocus.current = { anchor: caret, head: caret };
+        onSelectionChange(pendingFocus.current);
       },
     });
     return () => onHandle(null);
   }, [document, onHandle, parsed, selection, onSelectionChange]);
   useEffect(() => () => abort.current?.abort(), [document]);
-  const bodyStart = preamble.at(-1)?.to ?? 0;
-  const commandSelection = selection.head === 0 && selection.anchor === 0
-    ? { anchor: bodyStart, head: bodyStart } : selection;
   const wrap = (open: string, placeholder: string, close = "}") => {
     const selected = parsed.source.slice(Math.min(commandSelection.anchor, commandSelection.head),
       Math.max(commandSelection.anchor, commandSelection.head)) || placeholder;

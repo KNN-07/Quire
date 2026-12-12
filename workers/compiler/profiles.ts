@@ -6,6 +6,9 @@ import { profileFor } from "../../services/operations/environments/model";
 import { runProfile } from "../../services/operations/environments/execution";
 import { build } from "./build";
 import type { BuildInput } from "./build";
+import { sandbox } from "./sandbox";
+import type { SandboxInput } from "./sandbox";
+import { dockerSandbox } from "./docker";
 
 export function assertEnvironmentIdentity(expected: Environment, actual: Environment): void {
   if (!expected.available || !actual.available || expected.backend !== actual.backend
@@ -49,4 +52,10 @@ export async function workerEnvironments(configured: readonly Environment[] | un
 
 export function buildEnvironment(input: BuildInput & { readonly environment: Environment }) {
   return input.environment.backend === "docker" ? runProfile(input) : build(input);
+}
+
+/** PDF tools must run under the same toolchain and execution policy as the compile. */
+export function runPdfTool(environment: Environment | { readonly backend: "bwrap" }, input: SandboxInput) {
+  if (environment.backend === "bwrap") return sandbox(input);
+  return dockerSandbox({ ...input, image: environment.rootOrImageDigest, installationProfile: profileFor(environment) });
 }

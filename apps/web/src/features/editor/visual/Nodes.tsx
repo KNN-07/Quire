@@ -65,8 +65,8 @@ export function Nodes(props: NodeProps) {
         aria-label="Table cells" tabIndex={0}><table style={{
           minInlineSize: `calc(var(--q-space-15) * ${shape.rows[0]?.length ?? 1})`,
         }}><caption>Table</caption><tbody>
-        {shape.rows.map((row, index) => <tr key={index}>{row.map(cell => <td key={cell.from}>
-          <SourceField context={props} range={cell} label={`Row ${index + 1} column ${row.indexOf(cell) + 1}`} literal />
+        {shape.rows.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>
+          <SourceField context={props} range={cell} label={`Row ${index + 1} column ${column + 1}`} literal tableCell />
         </td>)}</tr>)}
       </tbody></table></div>
       <label>Column alignment (l, c, r)

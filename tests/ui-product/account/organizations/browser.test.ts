@@ -76,6 +76,7 @@ test("native organization settings admit existing accounts, enforce roles, edit 
     await submit(page, "POST", `${path}/members`, () => page.getByRole("button", { name: "Add account", exact: true }).click(), 200);
     const sam = page.getByRole("form", { name: `Member ${ids.sam}`, exact: true });
     await sam.getByRole("checkbox", { name: "Licensed seat", exact: true }).waitFor();
+    expect(await sam.getByText("Sam", { exact: true }).isVisible()).toBe(true);
     await sam.getByRole("checkbox", { name: "Licensed seat", exact: true }).check();
     const members = editorValue(resultSchema(endpoints.membersList.output).parse(await (await owner.context.request.get(`${path}/members?limit=200`)).json())).items;
     const samMember = members.find(member => member.userId === ids.sam);

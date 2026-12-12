@@ -9,12 +9,13 @@ import "./projects.css";
 type AccountMenuProps = Pick<ProjectsPageProps, "client" | "navigate" | "onSessionChange"> & {
   readonly name: string | undefined;
   readonly email: string | undefined;
+  readonly operator: boolean;
   readonly children: ReactNode;
 };
 
 const CLOSE_DELAY_MS = 150;
 
-export function AccountMenu({ client, navigate, onSessionChange, name, email, children }: AccountMenuProps) {
+export function AccountMenu({ client, navigate, onSessionChange, name, email, operator, children }: AccountMenuProps) {
   const [mode, setMode] = useState<"closed" | "hover" | "first" | "last">("closed");
   const open = mode !== "closed";
   const [busy, setBusy] = useState(false);
@@ -93,6 +94,9 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
         <button type="button" role="menuitem" tabIndex={-1} className="p-account-item" onClick={() => { setMode("closed"); navigate("/settings/profile"); }}>
           <Icon name="settings" size={16} />Settings
         </button>
+        {operator && <button type="button" role="menuitem" tabIndex={-1} className="p-account-item" onClick={() => { setMode("closed"); navigate("/admin"); }}>
+          <Icon name="server" size={16} />Server administration
+        </button>}
         <button type="button" role="menuitem" tabIndex={-1} className="p-account-item" disabled={busy} onClick={() => { void signOut(); }}>
           <Icon name="logout" size={16} />{busy ? "Logging out…" : "Log out"}
         </button>

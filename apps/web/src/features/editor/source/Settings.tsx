@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { SelectHTMLAttributes } from "react";
 import { endpoints, UserSchema } from "@quire/contracts";
 import type { SourcePanelProps } from "../shared";
@@ -10,23 +10,16 @@ function SourceSelect({ label, children, ...attributes }: Readonly<Omit<SelectHT
   const id = useId();
   return <div className="q-source-setting"><label htmlFor={id}>{label}</label><select {...attributes} id={id}>{children}</select></div>;
 }
-export function SourceSettings({ props, copy, onLanguage }: {
+export function SourceSettings({ props, copy, language, onLanguage }: {
   readonly props: SourcePanelProps;
   readonly copy: SourceCopy;
+  readonly language: SourceLanguage;
   readonly onLanguage: (language: SourceLanguage) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [language, setLanguage] = useState<SourceLanguage>("en");
   const wordsId = useId();
-  useEffect(() => {
-    const controller = new AbortController();
-    void props.client.call(endpoints.me, { params: {}, query: {}, body: undefined }, controller.signal)
-      .then(result => setLanguage(editorValue(result).user.interfaceLanguage))
-      .catch((cause: unknown) => { if (controller.signal.aborted) return; if (cause instanceof Error) setError(cause.message); else throw cause; });
-    return () => controller.abort();
-  }, [props.client]);
   const preferences = props.preferences;
   return <form className="q-source-stack" key={preferences.version} onSubmit={event => {
     event.preventDefault();
@@ -72,7 +65,8 @@ export function SourceSettings({ props, copy, onLanguage }: {
           const user = editorValue(await props.client.call(endpoints.profilePatch, {
             params: {}, query: {}, body: { expectedVersion: version, interfaceLanguage: next },
           }));
-          setLanguage(user.interfaceLanguage); onLanguage(user.interfaceLanguage);
+          onLanguage(user.interfaceLanguage);
+          await props.onSessionChange?.();
         })
         .catch((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; })
         .finally(() => setBusy(false));

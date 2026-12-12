@@ -7,6 +7,24 @@ const file = FileEntrySchema.parse({ id: fixtureIds.mainFile, path: "sections/sn
   kind: "file", mime: "text/plain", blob: null, bytes: 0, editable: true,
   version: { epoch: 0, revision: 0 }, link: null });
 
+test("explains an empty document and preserves its log excerpt after Unicode text", () => {
+  const log = "LaTeX – résumé\nNo pages of output.\n";
+  const [diagnostic] = parseDiagnostics({ jobId: fixtureIds.snapshot, log, files: [file] });
+  if (!diagnostic) throw new TypeError("Missing empty-document diagnostic");
+  expect(diagnostic.severity).toBe("error");
+  expect(diagnostic.message).toContain("Add visible content");
+  expect(log.slice(diagnostic.rawStart, diagnostic.rawEnd)).toBe("No pages of output.");
+});
+
+test("a citation warning in an included file points to the input line, never the folder or a path prefix", () => {
+  const folder = { ...file, kind: "folder" as const, path: "sections", editable: false };
+  const prefix = { ...file, id: fixtureIds.project, path: "sections/intro" };
+  const intro = { ...file, id: fixtureIds.branch, path: "sections/intro.tex" };
+  const log = "(./sections/intro.tex\nLaTeX Warning: Citation `missing' undefined on input line 3.\n)";
+  const [warning] = parseDiagnostics({ jobId: fixtureIds.snapshot, log, files: [folder, prefix, intro] });
+  expect(warning).toMatchObject({ severity: "warning", fileId: intro.id, line: 3 });
+});
+
 test("ignores PDF metadata timestamps when parsing a successful compiler log", () => {
   // Given: actual pdfinfo-style metadata appended to a successful tool log.
   const log = "Output written on output.pdf (1 page).\nCreationDate:    Tue Oct 27 01:13:37 2026 UTC\nModDate:         Tue Oct 27 01:13:37 2026 UTC\n";

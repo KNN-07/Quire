@@ -67,7 +67,9 @@ export function BibliographyPanel(props: ToolsPanelProps) {
           })}>Open bibliography</Button>}
         </div>
       </li>)}</ul>
-    {!state.busy && entries.length === 0 && <p>No citation keys yet. Add a local Library record below or open a .bib file to edit it.</p>}
+    <Feedback state={state} />
+    {!state.busy && entries.length === 0 && <p>No citation keys yet.{state.canWrite && " Add a local Library record below or open a .bib file to edit it."}</p>}
+    {workspace.access.actorId && <>
     <label>Copy entries into
       <select aria-label="Bibliography target" value={selectedTarget} onChange={event => setTarget(event.target.value)}>
         <option value="">{creationBlocked ? "Create an editable .bib file in Files" : editable.length === 0 ? "Create references.bib" : "Choose an editable bibliography"}</option>
@@ -76,12 +78,12 @@ export function BibliographyPanel(props: ToolsPanelProps) {
     </label>
     {editable.length > 1 && !selectedTarget && <p>Several editable bibliographies exist. Choose a target before copying.</p>}
     {creationBlocked && <p>references.bib is not an editable bibliography. Create a new .bib file in Files before copying Library entries.</p>}
-    <Feedback state={state} />
     <MendeleyBibliography {...props} key={`mendeley:${workspace.scope.projectId}:${workspace.scope.branch}`} />
     <RemoteReferencePanel {...props} key={`${workspace.scope.projectId}:${workspace.scope.branch}`}
       target={selectedTarget ? IdSchema.parse(selectedTarget) : null}
       targetRequired={creationBlocked || (editable.length > 1 && !selectedTarget)} />
     <LibraryPanel {...props} target={selectedTarget ? IdSchema.parse(selectedTarget) : null}
       targetRequired={creationBlocked || (editable.length > 1 && !selectedTarget)} />
+    </>}
   </section>;
 }

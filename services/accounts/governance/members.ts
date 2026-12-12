@@ -31,7 +31,9 @@ export function registerMembers(context: ModuleContext): void {
   const { clock } = context;
   route(context, endpoints.membersList, async ({ params, query }, principal, _request, bound) => {
     await authorize(bound, principal, { organizationId: params.o, level: "manager" });
-    return page((await bound.db.all("SELECT * FROM members WHERE organization_id=? AND id>? ORDER BY id LIMIT ?", [params.o, query.cursor ?? "", query.limit + 1])).map(membership), query.limit);
+    const rows = await bound.db.all<{ name: string }>(`SELECT m.*,u.name FROM members m JOIN users u ON u.id=m.user_id
+      WHERE m.organization_id=? AND m.id>? ORDER BY m.id LIMIT ?`, [params.o, query.cursor ?? "", query.limit + 1]);
+    return page(rows.map(row => ({ ...membership(row), name: row.name })), query.limit);
   });
   route(context, endpoints.memberCreate, async ({ params, body }, principal, _request, bound) => {
     const org = (await authorize(bound, principal, { organizationId: params.o, level: "manager" }));

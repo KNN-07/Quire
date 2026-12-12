@@ -30,9 +30,8 @@ Promise<ResponseOf<typeof endpoints.projectAccess>> {
     const token = request.headers.get("x-project-token") ?? new URL(request.url).searchParams.get("share");
     if (!token) fail("NOT_FOUND", 404, "Project not found");
     const hash = new Bun.CryptoHasher("sha256").update(token).digest("hex");
-    const link = z.object({ role: z.enum(["viewer", "editor"]) }).parse(
-      await service.context.db.get("SELECT role FROM share_tokens WHERE project_id=? AND token_hash=? AND revoked_at IS NULL",
-        [project.id, hash]));
+    const link = await service.one("SELECT role FROM share_tokens WHERE project_id=? AND token_hash=? AND revoked_at IS NULL",
+      [project.id, hash], z.object({ role: z.enum(["viewer", "editor"]) }));
     role = link.role;
     source = "link";
   }
@@ -44,7 +43,7 @@ Promise<ResponseOf<typeof endpoints.projectAccess>> {
     await writableAdmission(service.context, { projectId: project.id,
       actorCapacity: (await service.policy(project.ownerId, project.id)).writableMembers });
   return {
-    actorId, role, source, effectiveRole, benefits: benefitsOf(policy),
+    actorId, role, source, admitted, effectiveRole, benefits: benefitsOf(policy),
     capacityLimited: admitted && role !== effectiveRole,
     branchRevision: (await service.getBranch(scope)).revision,
     capabilities: {

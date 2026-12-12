@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { run } from "../../../services/core/git/process";
+import { authenticatedGit } from "./cli";
 import { gitFixture } from "./harness";
 
 test("T11 named transport bundle restores a separate repository without private checkpoints", async () => {
@@ -38,11 +39,10 @@ test("T11 named transport bundle restores a separate repository without private 
   expect(advertised.status, body).toBe(200);
   expect(body).toContain("refs/heads/main");
   const url = new URL(`/git/${project.id}.git`, fixture.server.url);
-  url.username = "git";
-  url.password = token.secretOnce;
+  const cli = authenticatedGit(token.secretOnce);
   const checkout = join(fixture.path, "checkout");
-  await run({ args: ["clone", url.toString(), checkout] });
-  await run({ args: ["-C", checkout, "fetch", "origin"] });
+  expect((await cli(["clone", url.toString(), checkout], fixture.path)).code).toBe(0);
+  expect((await cli(["fetch", "origin"], checkout)).code).toBe(0);
   expect((await run({ args: ["-C", checkout, "rev-parse", "HEAD"] })).text).toBe(before.head.replace("sha1:", ""));
 });
 
