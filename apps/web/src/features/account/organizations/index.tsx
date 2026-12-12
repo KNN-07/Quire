@@ -26,13 +26,13 @@ export function Organizations(props: SettingsProps) {
   }, [load, action.setError]);
   return <div className="account-stack organizations">
     <Panel title="Organizations">
-      <p>Organization roles are separate from installation operator access.</p>
+      <p className="account-muted">Organization roles are separate from installation operator access.</p>
       <Notice {...action} />
-      {!loaded && !action.error && <p role="status">Loading organizations...</p>}
+      {!loaded && !action.error && <p role="status">Loading organizations…</p>}
       {action.error && <Button onClick={() => { void action.run(() => load()); }}>Reload organizations</Button>}
       {loaded && organizations.length === 0 && <p>You do not belong to an organization yet.</p>}
       <div className="organizations-grid">{organizations.map(org => <button className="organization-card" key={org.id} aria-pressed={selected === org.id} onClick={() => setSelected(org.id)}>
-        <strong>{org.name}</strong><span>{org.kind === "team" ? "Team" : "Institution"}</span><span>{org.domains.join(", ") || "No verified domains configured"}</span>
+        <strong>{org.name}</strong><span>{org.kind === "team" ? "Team" : "Institution"}</span>{org.domains.length > 0 && <span>{org.domains.join(", ")}</span>}
       </button>)}</div>
       {cursor && <Button busy={action.busy} onClick={() => { void action.run(async () => {
         const page = unwrap(await props.client.call(endpoints.organizationsList, { ...listInput, query: { limit: 200, cursor } }));

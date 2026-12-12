@@ -166,8 +166,9 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
       </Button>
     </form>
     {suggestions === null ? <div className="quire-review__loading"><Spinner label="Loading proposals" /></div>
-      : visible.length === 0 ? <EmptyState icon="edit" title="No tracked proposals"
-        description={status === "all" ? "Select source text to propose a replacement." : `No ${status} proposals match this scope.`} />
+      : visible.length === 0 ? <EmptyState title={suggestions.length ? "No matching proposals" : "No tracked proposals"}
+        description={!workspace.access.benefits.trackChanges ? "Tracked proposals are unavailable for this project."
+          : suggestions.length ? "Try another file, author or status." : undefined} />
       : <>{pending.length > 0 && <div className="quire-suggestion__bulk">
         <span>{pending.length} pending edit{pending.length === 1 ? "" : "s"}</span>
         {workspace.access.capabilities.edit && <><Button size="small" disabled={deciding} onClick={() => void decide("reject", pending.map(item => item.edit.id))}>Reject all</Button>

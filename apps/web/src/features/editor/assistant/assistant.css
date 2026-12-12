@@ -51,10 +51,9 @@
 .qa-assistant__suggestions{display:flex;flex-direction:column;gap:var(--q-space-2)}
 .qa-assistant__suggestions>span{font-size:var(--q-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--q-secondary)}
 .qa-assistant__suggestions>div{display:flex;flex-wrap:wrap;gap:var(--q-space-2)}
-.qa-assistant .qa-assistant__suggestion{min-block-size:28px;padding:0 var(--q-space-4);border:1px solid var(--q-ai-border);border-radius:14px;background:var(--q-ai-wash);color:var(--q-ai)}
-.qa-assistant .qa-assistant__suggestion:hover:not(:disabled){background:var(--q-ai-wash);border-color:var(--q-ai)}
-/* Unavailable starters keep the chip shape but drop the AI tint, so they read as off rather than as another style. */
-.qa-assistant .qa-assistant__suggestion:disabled{border:1px dashed var(--q-control-border);background:transparent;color:var(--q-muted)}
+.qa-assistant .qa-assistant__suggestion{min-block-size:28px;padding:0 var(--q-space-4);border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-secondary)}
+.qa-assistant .qa-assistant__suggestion:hover:not(:disabled){background:var(--q-ai-wash);border-color:var(--q-ai-border);color:var(--q-ai)}
+.qa-assistant .qa-assistant__suggestion:disabled{border:1px solid var(--q-border);background:var(--q-inset);color:var(--q-tertiary)}
 .qa-assistant__code{padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-md);background:var(--q-inset)}
 
 /* Run card. */
@@ -80,7 +79,8 @@
 .qa-assistant__progress-footer>details[open]{flex-basis:100%}
 .qa-assistant__run summary code{display:inline-block;max-inline-size:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-size:var(--q-text-xs)}
 .qa-assistant__run[open] summary code{max-inline-size:none;white-space:normal}
-.qa-assistant__step-times summary,.qa-assistant__run summary{padding-block:var(--q-space-1)}
+.qa-assistant__step-times summary,.qa-assistant__run summary{padding:var(--q-space-1) var(--q-space-2);margin-inline:calc(-1 * var(--q-space-2));border-radius:var(--q-radius-sm)}
+.qa-assistant__progress-footer summary:hover{background:var(--q-ai-wash)}
 .qa-assistant__step-times dl{display:flex;flex-direction:column;gap:var(--q-space-3);margin:var(--q-space-2) 0}
 .qa-assistant__step-times dt{font-weight:500;color:var(--q-ink)}
 .qa-assistant__step-times dd{margin:0;overflow-wrap:anywhere}
@@ -145,10 +145,10 @@
 .qa-assistant__privacy label,.qa-assistant__settings label{font-size:var(--q-text-sm)}
 
 /* Pinned composer card. */
-.qa-assistant__composer{flex:none;display:flex;flex-direction:column;gap:var(--q-space-2);padding:0 var(--q-space-5) var(--q-space-5)}
+.qa-assistant__composer{flex:none;max-block-size:70%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--q-space-2);padding:0 var(--q-space-5) var(--q-space-5)}
 .qa-assistant__composer>.qa-assistant__fine{padding-inline:var(--q-space-2);font-size:var(--q-text-xs);color:var(--q-tertiary)}
 .qa-assistant__loading{flex:none;padding:var(--q-space-5);font-size:var(--q-text-sm);color:var(--q-secondary)}
-.qa-assistant__input{display:flex;flex-direction:column;gap:var(--q-space-2);padding:var(--q-space-3) var(--q-space-4);border:1px solid var(--q-control-border);border-radius:var(--q-radius-panel);background:var(--q-surface)}
+.qa-assistant__input{flex:none;display:flex;flex-direction:column;gap:var(--q-space-2);padding:var(--q-space-3) var(--q-space-4);border:1px solid var(--q-control-border);border-radius:var(--q-radius-panel);background:var(--q-surface)}
 .qa-assistant__input:focus-within{border-color:var(--q-ai);box-shadow:0 0 0 3px var(--q-ai-wash)}
 .qa-assistant .qa-assistant__input textarea{border:0;border-radius:0;min-block-size:44px;max-block-size:200px;padding:var(--q-space-1) 0;resize:none;font:var(--q-text-base)/1.5 var(--q-font-sans);field-sizing:content}
 .qa-assistant .qa-assistant__input textarea:focus-visible{outline:0}
@@ -189,9 +189,13 @@
   .qa-assistant input:not([type=checkbox]),.qa-assistant select,.qa-assistant summary,.qa-assistant .qa-assistant__check{min-block-size:var(--q-touch-target)}
   .qa-assistant .qa-assistant__icon,.qa-assistant .qa-assistant__submit{inline-size:var(--q-touch-target)}
 }
-/* Messages rise in as they arrive; suggestion chips lift on hover. */
 .qa-assistant__message{animation:q-fade-up var(--q-motion-slow) var(--q-ease-out)}
 .qa-assistant__message--user{transform-origin:bottom right;animation-name:q-pop}
-.qa-assistant .qa-assistant__suggestion:hover:not(:disabled){transform:translateY(-1px);box-shadow:var(--q-shadow)}
-.qa-assistant__composer>.qa-assistant__fine{display:flex;align-items:center;gap:var(--q-space-2)}
+.qa-assistant__composer>.qa-assistant__fine{flex:none;display:flex;align-items:center;gap:var(--q-space-2)}
 .qa-assistant__submit:not(:disabled):hover .q-icon{transform:translateY(-2px)}
+.qa-assistant__chip{overflow-wrap:anywhere}
+.qa-assistant__header+.qa-assistant__body:has(.qa-assistant__empty) .qa-assistant__messages{margin-block:auto}
+.qa-assistant__empty{padding-block:var(--q-space-5)}
+.qa-assistant__send:has(button:not(.qa-assistant__submit)){flex-wrap:wrap}
+.qa-assistant__send:has(button:not(.qa-assistant__submit)) .qa-assistant__search{flex-basis:110px}
+.qa-assistant__submit{margin-inline-start:auto}

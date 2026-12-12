@@ -1,5 +1,5 @@
 import { endpoints } from "@quire/contracts";
-import { Button, Field } from "../../ui";
+import { Button, Field, Icon } from "../../ui";
 import { Notice, unwrap, useAction, value } from "./shared";
 import type { AccountPageProps } from "./shared";
 
@@ -9,7 +9,7 @@ export function LdapSignIn({ client, onSessionChange, navigate, returnTo, onBack
 }) {
   const action = useAction();
   return <section className="account-stack" aria-label="Institutional directory sign-in">
-    <Button onClick={onBack} disabled={action.busy}>Back</Button>
+    <Button variant="ghost" onClick={onBack} disabled={action.busy}><Icon name="arrowLeft" />Back</Button>
     <h2>Sign in with your directory</h2>
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);

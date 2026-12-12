@@ -15,8 +15,7 @@ export function CompileQueue({ client, navigate }: {
     <div className="admin-row admin-page-heading"><h2>Compile queue</h2>
       <Button onClick={() => { setCursor(undefined); queue.refresh(); }}>Refresh queue</Button>
       <Button onClick={() => navigate("/admin/workers")}>Add worker</Button></div>
-    <p className="admin-muted">Persisted queued and running jobs, oldest first. Worker configuration opens separately;
-      this list does not measure worker health. Refresh to see state changes.</p>
+    <p className="admin-muted">Jobs appear oldest first. Refresh to see changes.</p>
     {queue.loading ? <Spinner label="Loading compile queue" /> : queue.error ? <p role="alert">{queue.error}</p>
       : queue.resource && <><div className="admin-resource">
         {queue.resource.data.items.length === 0 ? <p className="admin-muted">No queued or running jobs.</p> : <table className="admin-table">

@@ -34,7 +34,7 @@
     <main id="main">
       <section class="hero container" aria-labelledby="hero-title">
         <h1 id="hero-title">Write LaTeX together</h1>
-        <p class="hero-description">Edit the same paper in source or visual mode, preview the compiled PDF and track revisions in Git on your own server.</p>
+        <p class="hero-description">Write with co-authors in source or visual mode. Preview the compiled PDF and track revisions in Git on your own server.</p>
         <div class="actions">
           <a class="button primary" href="./docs.html#quick-start">Run it locally <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
           <a class="button secondary" href="https://github.com/KNN-07/Quire">Explore the source</a>
@@ -83,30 +83,30 @@
             <li>Label versions and restore earlier work</li>
           </ul>
         </div>
-        <div class="terminal" role="img" aria-label="A terminal session: clone the project, create a branch, edit, commit, and push the revision back.">
-          <div class="terminal-bar" aria-hidden="true"><b>Terminal</b></div>
-          <pre aria-hidden="true"><span class="prompt">$</span> git clone &lt;your-project-clone-url&gt;
+        <figure class="terminal">
+          <figcaption class="terminal-bar"><b>Use your project clone URL for PROJECT_URL</b></figcaption>
+          <pre tabindex="0"><span class="prompt">$</span> git clone "$PROJECT_URL" paper
+<span class="prompt">$</span> cd paper
 <span class="prompt">$</span> git switch -c revision
 <span class="comment"># edit your paper locally</span>
 <span class="prompt">$</span> git add main.tex
 <span class="prompt">$</span> git commit -m "Revise introduction"
 <span class="prompt">$</span> git push origin revision</pre>
-        </div>
+        </figure>
       </section>
 
       <section class="section ai-section" id="ai" aria-labelledby="ai-title">
         <div class="container two-column">
-          <div class="proposal" role="img" aria-label="A proposed edit to main.tex: one removed line and one added line, with Reject and Accept actions.">
-            <div class="proposal-head" aria-hidden="true"><strong>Review changes</strong><span>1 pending</span></div>
-            <div class="proposal-body" aria-hidden="true">
-              <p class="proposal-file">main.tex</p>
-              <pre><span class="removed">- We study compact latent dynamics for
-  sample-efficient control.</span>
-<span class="added">+ We learn a compact latent dynamics model
-  and plan in it.</span></pre>
-              <div class="proposal-actions"><span class="chip">Reject</span><span class="chip accept">Accept</span></div>
+          <figure class="proposal">
+            <figcaption class="proposal-head"><strong>Example edit</strong><span>main.tex</span></figcaption>
+            <div class="proposal-body">
+              <p>Shorten this sentence.</p>
+              <div class="proposal-diff">
+                <del>− We make use of a learned model.</del>
+                <ins>+ We use a learned model.</ins>
+              </div>
             </div>
-          </div>
+          </figure>
           <div class="section-copy">
             <h2 id="ai-title">Review edits from the AI assistant</h2>
             <p>Ask questions about selected files or request an edit.</p>
@@ -144,7 +144,7 @@
           </article>
           <article>
             <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
-            <h3>Version history</h3><p>Compare and restore accessible versions. Project policy can limit access to older unlabeled versions even when they are still stored.</p>
+            <h3>Version history</h3><p>Compare and restore versions available under your project policy. Label important milestones for later.</p>
           </article>
         </div>
       </section>
@@ -158,7 +158,7 @@
           </div>
           <div class="hosting-grid">
             <div><h3>Local profile</h3><p>SQLite, local blobs, and Git repositories on one machine.</p></div>
-            <div><h3>Portable profile</h3><p>PostgreSQL, Redis, and S3-compatible storage with separate compiler workers.</p></div>
+            <div><h3>Scale profile</h3><p>PostgreSQL, Redis, and S3-compatible storage with separate compiler workers.</p></div>
             <div><h3>Identity and policy</h3><p>Accounts, organizations, SAML, OIDC, LDAP, and role-based permissions.</p></div>
             <div><h3>Operations</h3><p>Documented setup, compiler readiness checks, signed backups, and recovery.</p></div>
           </div>
@@ -171,7 +171,7 @@
           <details open><summary>Can I bring an existing project?</summary><p>Yes. Import a project ZIP, or start from a blank project or a published template. You can export your source at any time.</p></details>
           <details><summary>Do I need an AI provider?</summary><p>No. Writing and compilation work without one. The assistant and other connected services use providers you configure.</p></details>
           <details><summary>What do I need to run Quire?</summary><p>The local setup uses Bun, Node.js, and Git. Native compilation also needs Linux with a TeX distribution and the documented isolation tools. The <a href="./docs.html#quick-start">quick start</a> lists the requirements and readiness checks.</p></details>
-          <details><summary>Is every planned feature available?</summary><p>Not yet. Quire is in active development, and some administration, accessibility, and integration work remains. The <a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">feature matrix</a> records what is available and what is not.</p></details>
+          <details><summary>Which features can I use today?</summary><p>Some administration, accessibility and integration work is still in progress. The <a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">feature matrix</a> records what is available and what is not.</p></details>
         </div>
       </section>
 

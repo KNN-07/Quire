@@ -80,8 +80,10 @@ export function ProjectSettings(props: ToolsPanelProps) {
           </option>)}
         </select></label>
         {!environments && <p>Loading installed environments.</p>}
-        {environment && admission && <p>Toolchain: {admission.probe}. Execution: {admission.execution.state === "admitted"
-          ? "signed execution admission" : admission.execution.state === "not-admitted" ? "signed admission required" : "unmanaged deployment"} · {environment.backend}{environment.experimental ? " · experimental" : ""}</p>}
+        {environment && admission && <p>{admission.selectable ? "Installed and ready"
+          : admission.probe === "unavailable" ? "This TeX environment is unavailable"
+          : admission.probe === "untrusted" ? "This TeX environment could not be verified"
+          : "This TeX environment needs operator approval"} · {environment.backend}{environment.experimental ? " · experimental" : ""}</p>}
         <label><input type="checkbox" checked={settings.draft} onChange={event => setSettings({ ...settings, draft: event.target.checked })} /> Draft mode (skip figure rendering)</label>
         <label><input type="checkbox" checked={settings.stopOnFirstError} onChange={event => setSettings({ ...settings, stopOnFirstError: event.target.checked })} /> Stop on first error</label>
         <Button type="submit" variant="primary" disabled={!admission?.selectable || !mainEligible || !environment?.engines.includes(settings.engine)}>Save project settings</Button>

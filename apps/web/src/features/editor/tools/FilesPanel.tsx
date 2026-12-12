@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { assertNever, IdSchema } from "@quire/contracts";
 import type { FileEntry } from "@quire/contracts";
@@ -7,6 +7,7 @@ import { Button, Field, Icon, Modal } from "../../../ui";
 import { createToolsActions, saveDownload } from "./actions";
 import { Feedback } from "./Feedback";
 import { FileTree } from "./FileTree";
+import { useEditorMenu } from "../use-editor-menu";
 import { useTool } from "./use-tool";
 
 type Mode = "none" | "file" | "folder" | "rename" | "delete" | "link";
@@ -14,10 +15,7 @@ export type FilesPanelProps = ToolsPanelProps & { readonly presentation?: "stand
 export function FilesPanel(props: FilesPanelProps) {
   const state = useTool(props);
   const actions = createToolsActions(props);
-  const menu = useRef<HTMLDetailsElement>(null);
-  const closeMenu = () => {
-    if (menu.current) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); }
-  };
+  const { close: closeMenu, disclosure } = useEditorMenu();
   const [selectedId, setSelectedId] = useState(props.document?.file.id ?? null);
   useEffect(() => { setSelectedId(props.document?.file.id ?? null); }, [props.document?.file.id]);
   const [mode, setMode] = useState<Mode>("none");
@@ -71,8 +69,8 @@ export function FilesPanel(props: FilesPanelProps) {
     mode === "rename" ? "Rename or move" : mode === "delete" ? `Delete ${selected?.kind ?? "file"}` : "Link file";
   const selectedActions = selected && <div className="editor-tools__stack">
     <p className="editor-tools__path">{selected.path}</p>
-    {selected.link && <p>Linked {selected.link.kind} file. Source is read only; rename or remove the link without changing its source.</p>}
-    {!selected.editable && !selected.link && selected.kind === "file" && <p>Binary or unsupported text. Download preserves the original bytes.</p>}
+    {selected.link && <p>This linked file is read only. Renaming or removing the link leaves the original intact.</p>}
+    {!selected.editable && !selected.link && selected.kind === "file" && <p>Download this file to open it outside Quire.</p>}
     <div className="editor-tools__cluster">
       {selected.link && <Button disabled={!state.canWrite} onClick={() => void state.run(async () => {
         await actions.refreshLink(selected); state.setMessage("Linked file refreshed from its authorized source.");
@@ -100,13 +98,8 @@ export function FilesPanel(props: FilesPanelProps) {
   </>;
   return <section aria-label="Files">
     <h2 className={props.presentation === "compact" ? "q-sr-only" : undefined}>Files</h2>
-    {props.presentation === "compact" ? <details ref={menu} className="editor-tools__file-actions" onKeyDown={event => {
-      if (event.key === "Escape") {
-        event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }}>
-      <summary aria-label="File actions" title="File actions"><Icon name="plus" /></summary><div className="editor-tools__file-menu">{creation}{selectedActions}</div>
+    {props.presentation === "compact" ? <details className="editor-tools__file-actions" {...disclosure}>
+      <summary aria-label="File actions" title="File actions"><Icon name="plus" /><span className="q-sr-only">File actions</span></summary><div className="editor-tools__file-menu">{creation}{selectedActions}</div>
     </details> : creation}
     <FileTree files={props.workspace.files} selected={selectedId} disabled={state.busy || !!state.blocked} onSelect={select} onOpen={open} />
     {props.presentation !== "compact" && selectedActions}
@@ -118,13 +111,13 @@ export function FilesPanel(props: FilesPanelProps) {
         {mode === "file" && <label>Initial source<textarea value={text} onChange={event => setText(event.target.value)} /></label>}
         {mode === "link" && <>
           <label>Link source<select aria-label="Link source" value={linkKind} onChange={event => setLinkKind(event.target.value === "project" ? "project" : "url")}>
-            <option value="project">Project file</option><option value="url">URL (requires external-link adapter)</option>
+            <option value="project">Project file</option><option value="url">URL</option>
           </select></label>
           {linkKind === "url" ? <Field label="Source URL" type="url" required value={url} onChange={event => setUrl(event.target.value)} /> : <>
             <Field label="Source project ID" required value={projectId} onChange={event => setProjectId(event.target.value)} />
             <Field label="Source file ID" required value={fileId} onChange={event => setFileId(event.target.value)} />
           </>}
-          <p>The server checks source access and allowed URLs. Linked files are read only.</p>
+          <p>Linked files are read only. {linkKind === "url" ? "Your installation must allow imports from this URL." : "You need access to the source project."}</p>
         </>}
         <Feedback state={state} />
         <div className="editor-tools__cluster">

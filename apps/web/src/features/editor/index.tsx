@@ -50,6 +50,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const [working, setWorking] = useState(false);
   const [mode, setMode] = useState<EditorAuthoringMode>("source");
   const [panes, setPanes] = useState<EditorPanes>("both");
+  const [paneRequest, setPaneRequest] = useState<{ readonly pane: "authoring" | "secondary" } | null>(null);
   const [tool, setTool] = useState<ToolPanel>("files");
   const [toolsOpen, setToolsOpen] = useState(() => matchMedia("(min-width:1024px)").matches);
   const [assistantOpen, setAssistantOpen] = useState(() => matchMedia("(min-width:1280px)").matches);
@@ -132,12 +133,15 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
       await controller.openFile(fileId); setSelection({ anchor: 0, head: 0 });
       setPanes(current => current === "secondary" ? "both" : current);
+      setPaneRequest({ pane: "authoring" });
       if (!["edit", "logs", "review"].includes(route.page)) await go("edit");
     },
     changeBranch: branch => go("edit", branch),
     revealPdf: location => {
       if (!viewer.current) throw new EditorApiError("PDF_LOADING", "The PDF viewer is still connecting");
       viewer.current.reveal(location);
+      setPanes(current => current === "authoring" ? "both" : current);
+      setPaneRequest({ pane: "secondary" });
     },
     async revealSource(location) {
       if (!controller) throw new EditorApiError("EDITOR_LOADING", "The editor is still connecting");
@@ -149,6 +153,7 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
       const at = prefix.reduce((sum, line) => sum + line.length + 1, 0) + location.column - 1;
       setSelection({ anchor: at, head: at });
       setPanes(current => current === "secondary" ? "both" : current);
+      setPaneRequest({ pane: "authoring" });
       if (value.kind === "ready" && activeAuthoring.current?.document === value.document) {
         activeAuthoring.current.handle.reveal(location); pendingLocation.current = null;
       }
@@ -230,7 +235,9 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
     cancel: () => { void run(async () => { if (!compile) throw new EditorApiError("COMPILER_LOADING", "Compilation is still connecting"); await compile.cancel(); }); },
     sourceToPdf: () => { void run(async () => {
       if (!viewer.current || !location) throw new EditorApiError("NO_PREVIEW", "Compile a PDF and select a source location first");
-      await viewer.current.forward(location); setPanes(current => current === "authoring" ? "both" : current);
+      await viewer.current.forward(location);
+      setPanes(current => current === "authoring" ? "both" : current);
+      setPaneRequest({ pane: "secondary" });
     }); },
   };
   const changeMode = (next: EditorAuthoringMode) => {
@@ -244,9 +251,9 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
   const header = <><EditorHeader model={model} actions={actions} metadata={metadata} />
     {error && <p className="qe-message" role="alert">{error}</p>}
     <EditorRecovery retained={loaded.retained} discard={key => { void run(async () => controller.discardRecovery(key)); }} copy={text => { void run(() => navigator.clipboard.writeText(text)); }} /></>;
-  return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} authoring={visibleMode} panes={panes} onPanesChange={setPanes}
-    toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) setAssistantOpen(false); setToolsOpen(value); }}
-    assistantOpen={assistantOpen} sideLabel={side === "chat" ? "Project chat" : "Assistant"} onAssistantOpenChange={value => { if (value) setToolsOpen(false); setAssistantOpen(value); }}
+  return <><EditorWorkspaceFrame userId={loaded.userId} page={route.page} authoring={visibleMode} panes={panes} onPanesChange={setPanes} paneRequest={paneRequest}
+    toolsOpen={toolsOpen} onToolsOpenChange={value => { if (value) { setAssistantOpen(false); setTool("files"); } setToolsOpen(value); }}
+    assistantOpen={assistantOpen} sideLabel={side === "chat" ? "Project chat" : "Assistant"} onAssistantOpenChange={value => { if (value) { setToolsOpen(false); setSide("assistant"); } setAssistantOpen(value); }}
     rail={<EditorRail model={model} actions={actions} metadata={metadata} />}
     slots={{ header, tools: <ToolsPanel {...common} client={toolsClient} filesPresentation="compact" authoring={trackingEnabled ? null : authoring} panel={tool} onPanelChange={setTool} onPreferencesChange={onPreferencesChange} onSessionChange={props.onSessionChange} />,
       source: source ? <div className="qe-source">
@@ -255,9 +262,9 @@ function EditorSession(props: EditorPageProps & SessionExpiryProps & { readonly 
         {visibleMode === "visual" ? <VisualPanel {...source} /> : <SourcePanel {...source} presentation="embedded" onToolsHandle={setSourceTools} onTrackingChange={setSourceTracking}
           onLanguageAction={request => {
             setDiagnosticFix(null); setThreadContext(null); setLanguageAction(request);
-            setToolsOpen(false); setAssistantOpen(true);
+            setToolsOpen(false); setSide("assistant"); setAssistantOpen(true);
           }} />}</div> : <p className="qe-message">No editable text file is selected. Open Files to create or select one.</p>,
-      pdf: <PdfPanel {...common} presentation="embedded" preferences={preferences} onController={setCompile} onCompileStateChange={setCompilation} onViewer={value => { viewer.current = value; }} view={route.page === "logs" ? "logs" : route.page === "pdf-diff" ? "diff" : "pdf"}
+      pdf: <PdfPanel {...common} presentation="embedded" environmentMissing={metadata.loaded && !metadata.error && !metadata.environment} preferences={preferences} onController={setCompile} onCompileStateChange={setCompilation} onViewer={value => { viewer.current = value; }} view={route.page === "logs" ? "logs" : route.page === "pdf-diff" ? "diff" : "pdf"}
         {...preferences.errorAssist && !trackingEnabled ? { onFixDiagnostic: (request: DiagnosticFixRequest) => {
           setThreadContext(null); setDiagnosticFix(request); void run(() => go("agent"));
         } } : {}} />,

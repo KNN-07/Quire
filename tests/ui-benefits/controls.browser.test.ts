@@ -17,9 +17,9 @@ test("edits explicit operator grants, retains tombstone versions and rejects sta
   await waitForRenderedText(page, "Grant configured");
   // When: an operator reviews and confirms a deployment grant with finite limits.
   await page.getByLabel("Compile seconds", { exact: true }).fill("60");
-  await page.getByLabel("Unlimited collaborators (null)").uncheck();
+  await page.getByLabel("Unlimited collaborators").uncheck();
   await page.getByLabel("Writable collaborators", { exact: true }).fill("1");
-  await page.getByLabel("Unlimited history (null)").uncheck();
+  await page.getByLabel("Unlimited history").uncheck();
   await page.getByLabel("History days", { exact: true }).fill("7");
   await page.getByLabel("Allow tracked proposals").uncheck();
   await page.getByRole("button", { name: "Review grant change" }).click();
@@ -75,8 +75,8 @@ test("edits explicit operator grants, retains tombstone versions and rejects sta
   await waitForRenderedText(page, "No grant contribution");
   // When: an explicit user contribution is saved and then withdrawn.
   await page.getByLabel("Compile seconds", { exact: true }).fill("120");
-  await page.getByLabel("Unlimited collaborators (null)").check();
-  await page.getByLabel("Unlimited history (null)").check();
+  await page.getByLabel("Unlimited collaborators").check();
+  await page.getByLabel("Unlimited history").check();
   await page.getByLabel("Allow tracked proposals").check();
   await page.getByRole("button", { name: "Review grant change" }).click();
   await page.getByLabel("I reviewed this scope, version and grant change.").check();
@@ -205,7 +205,7 @@ test("refreshes live capacity, selects actual membership IDs and preserves assig
   expect(await ownerPage.getByRole("button", { name: "Save writable selection" }).isDisabled()).toBe(true);
   await ownerPage.screenshot({ path: "docs/evidence/p4-benefits-controls/selection-stale.png", fullPage: true });
   await ownerPage.getByRole("button", { name: "Reload access" }).click();
-  await waitForRenderedText(ownerPage, "0 selected of 1 places");
+  await waitForRenderedText(ownerPage, "0 selected of 1 place");
   // When: the owner selects the assigned Editor instead.
   await ownerPage.getByLabel("Writable access for Mai Tran").check();
   const editorSelected = ownerPage.waitForResponse(response => response.request().method() === "PUT"

@@ -157,7 +157,7 @@ test("native template ZIP GitHub and Git creation retain explicit choices and re
         expect(await page.getByRole("textbox", { name: `Source: ${mainPath}`, exact: true }).count()).toBe(1);
         if (kind === "zip") {
           expect(persistedSource.text).toBe(chosen);
-          await page.getByText("PDF options", { exact: true }).click();
+          await page.getByLabel("PDF options", { exact: true }).click();
           using completed = nextApplicationEvent(app, event => event.topic === "job.changed"
             && event.aggregateId === project.id && ["succeeded", "failed"].includes(event.payload.status), 90_000);
           const compileResponse = page.waitForResponse(entry => entry.request().method() === "POST"

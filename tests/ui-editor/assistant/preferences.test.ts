@@ -120,7 +120,7 @@ test.each(["private", "shared"] as const)("accepts retained Agent review after %
   // When the user accepts that separately retained Agent review.
   await assistantSettings(browser.page, false);
   await browser.page.getByRole("button", { name: "Accept all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Accepted 1 edits");
+  await waitForRenderedText(browser.page, "Accepted 1 edit");
   // Then the governed source edit persists despite chat clear.
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(`% retained review\n${original.text}`);
   expect(browser.errors).toEqual([]);

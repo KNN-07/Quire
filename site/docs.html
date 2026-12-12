@@ -28,7 +28,7 @@
     <main id="main">
       <section class="page-hero container">
         <h1>Run and operate Quire</h1>
-        <p class="hero-description left">Start a local workspace in a few commands, then follow the runbooks for deployment, integrations, and recovery.</p>
+        <p class="hero-description left">Set up a local workspace, then follow the guides for deployment, integrations and recovery.</p>
       </section>
       <div class="container docs-layout">
         <nav class="docs-nav" aria-label="On this page"><p>On this page</p><a href="#quick-start">Quick start</a><a href="#configuration">Configuration</a><a href="#compilation">Compilation</a><a href="#deployment">Deployment</a><a href="#integrations">Integrations</a><a href="#operations">Operations</a><a href="#development">Development</a><a href="#status">Project status</a></nav>
@@ -49,8 +49,8 @@ bun run dev</code></pre></div>
           </section>
           <section id="configuration">
             <h2>Configuration</h2>
-            <p>Copy <code>.env.example</code> and adjust it. These are the settings most installations change.</p>
-            <div class="table-wrap"><table><thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead><tbody><tr><th scope="row"><code>QUIRE_DATA_DIR</code></th><td><code>.data</code></td><td>Where the database, blobs, and repositories live. Use the same directory for migration, seeding, startup, and diagnostics.</td></tr><tr><th scope="row"><code>QUIRE_HOST</code></th><td><code>127.0.0.1</code></td><td>Address the API listens on.</td></tr><tr><th scope="row"><code>QUIRE_PORT</code></th><td><code>3001</code></td><td>Port the API listens on.</td></tr><tr><th scope="row"><code>QUIRE_PUBLIC_URL</code></th><td><code>http://localhost:5173</code></td><td>The origin people open in a browser. Sign-in and origin checks depend on it.</td></tr><tr><th scope="row"><code>QUIRE_PROFILE</code></th><td><code>local</code></td><td><code>local</code> for SQLite and disk, <code>scale</code> for PostgreSQL, Redis, and S3.</td></tr><tr><th scope="row"><code>QUIRE_COMPILER_BACKEND</code></th><td><code>bwrap</code></td><td><code>bwrap</code> or <code>docker</code>.</td></tr><tr><th scope="row"><code>QUIRE_MAX_REQUEST_BYTES</code></th><td><code>67108864</code></td><td>Largest request the server accepts. Upload quotas are separate.</td></tr><tr><th scope="row"><code>QUIRE_SECRET_KEY</code></th><td>generated locally</td><td>64 lowercase hex characters. Required in production.</td></tr><tr><th scope="row"><code>QUIRE_SEED_PASSWORD</code></th><td>generated once</td><td>Initial password for the development accounts.</td></tr></tbody></table></div>
+            <p>Copy <code>.env.example</code> to <code>.env</code> and adjust the settings for your installation.</p>
+            <div class="table-wrap" role="region" aria-label="Configuration settings" tabindex="0"><table><thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead><tbody><tr><th scope="row"><code>QUIRE_DATA_DIR</code></th><td><code>.data</code></td><td>Where the database, blobs, and repositories live. Use the same directory for migration, seeding, startup, and diagnostics.</td></tr><tr><th scope="row"><code>QUIRE_HOST</code></th><td><code>127.0.0.1</code></td><td>Address the API listens on.</td></tr><tr><th scope="row"><code>QUIRE_PORT</code></th><td><code>3001</code></td><td>Port the API listens on.</td></tr><tr><th scope="row"><code>QUIRE_PUBLIC_URL</code></th><td><code>http://localhost:5173</code></td><td>The origin people open in a browser. Sign-in and origin checks depend on it.</td></tr><tr><th scope="row"><code>QUIRE_PROFILE</code></th><td><code>local</code></td><td><code>local</code> for SQLite and disk, <code>scale</code> for PostgreSQL, Redis, and S3.</td></tr><tr><th scope="row"><code>QUIRE_COMPILER_BACKEND</code></th><td><code>bwrap</code></td><td><code>bwrap</code> or <code>docker</code>.</td></tr><tr><th scope="row"><code>QUIRE_MAX_REQUEST_BYTES</code></th><td><code>67108864</code></td><td>Largest request the server accepts. Upload quotas are separate.</td></tr><tr><th scope="row"><code>QUIRE_SECRET_KEY</code></th><td>generated locally</td><td>64 lowercase hex characters. Required in production.</td></tr><tr><th scope="row"><code>QUIRE_SEED_PASSWORD</code></th><td>generated once</td><td>Initial password for the development accounts.</td></tr></tbody></table></div>
           </section>
           <section id="compilation">
             <h2>Compilation</h2>
@@ -59,12 +59,12 @@ bun run dev</code></pre></div>
           </section>
           <section id="deployment">
             <h2>Deployment</h2>
-            <p>The development command is not a production installation. Pick a profile and follow its guide. The <a href="./self-hosting.html">self-hosting page</a> has the install commands for each.</p>
+            <p>For production, choose a deployment profile and follow its guide. The <a href="./self-hosting.html">self-hosting page</a> has the install commands for each.</p>
             <ul class="guide-list"><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/deployment.md"><strong>Deployment</strong><span>Configuration, startup, Compose, Helm, and offline bundles.</span></a></li><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/installation.md"><strong>Managed installations</strong><span>Provisioning, signed releases, status, rollback, and recovery.</span></a></li><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/updates.md"><strong>Signed updates</strong><span>Release verification and controlled updates.</span></a></li></ul>
           </section>
           <section id="integrations">
             <h2>Integrations</h2>
-            <p>Every integration is optional and unconfigured until an operator sets it up: an AI provider, SAML, OIDC or LDAP sign-in, reference providers, remote Git hosts, Dropbox, outbound mail, and billing. ReadCube and Dimensions are not available.</p>
+            <p>Your operator can enable AI, SAML, OIDC or LDAP sign-in, reference search, remote Git hosts, Dropbox, outbound mail and billing. These connections are optional. ReadCube and Dimensions are not available.</p>
             <ul class="guide-list"><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/adapters.md"><strong>Adapter configuration</strong><span>Configuring and testing each provider.</span></a></li><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/ssh.md"><strong>SSH Git bridge</strong><span>Git over SSH for project repositories.</span></a></li><li><a href="https://github.com/KNN-07/Quire/blob/main/docs/runbooks/creation-and-import.md"><strong>Project creation and import</strong><span>Templates, ZIP, and Git import choices.</span></a></li></ul>
           </section>
           <section id="operations">

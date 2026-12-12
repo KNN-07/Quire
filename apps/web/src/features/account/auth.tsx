@@ -20,11 +20,13 @@ function authResult<T>(result: Result<T>): T {
   return unwrap(result);
 }
 
-function AuthShell({ signup = false, children }: { readonly signup?: boolean; readonly children: ReactNode }) {
-  return <div className={`account-auth${signup ? " account-signup" : ""}`}>
+const setupSteps = [["create", "Create your account"], ["verify", "Verify your email"], ["start", "Pick a starting point"]] as const;
+function AuthShell({ step, children }: { readonly step?: string; readonly children: ReactNode }) {
+  return <div className={`account-auth${step ? " account-signup" : ""}`}>
     <header className="account-intro">
       <a href="/" aria-label="Quire home"><BrandMark /></a>
-      {signup && <ol aria-label="Account setup"><li>Create your account</li><li>Verify your email</li><li>Pick a starting point</li></ol>}
+      {step && <ol aria-label="Account setup">{setupSteps.map(([id, label]) =>
+        <li key={id} aria-current={step === id ? "step" : undefined}>{label}</li>)}</ol>}
     </header>
     <main className="account-auth__body"><div className="account-auth__form account-stack">{children}</div></main>
   </div>;
@@ -44,11 +46,11 @@ export function SignIn(props: AccountPageProps) {
   const [signedInOnEntry] = useState(props.signedIn === true && !reauth);
   useEffect(() => { if (signedInOnEntry) navigate(returnTo); }, [signedInOnEntry]);
   if (signedInOnEntry) return null;
-  return <AuthShell><div>{reauth ? <><h1>Sign in again</h1><p className="account-muted">This action needs a recent sign-in. Confirm your account to continue.</p></>
-    : <><h1>Sign in</h1><p className="account-muted">New here? <a href={authPath("/sign-up", requested)}>Create an account</a></p></>}</div>
+  return <AuthShell><div>{reauth ? <><h1>Sign in again</h1><p className="account-muted">This action needs a recent sign-in.</p></>
+    : <><h1>Sign in</h1><p className="account-muted">New to Quire? <a href={authPath("/sign-up", requested)}>Create an account</a></p></>}</div>
     <ProviderOptions client={props.client} availability={availability} returnTo={returnTo} onSessionChange={props.onSessionChange}
-      navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery /><div className="account-divider">or with email</div>
-    {availability.options && !availability.options.passwordEnabled && <p className="account-muted">Password sign-in is disabled by this server. Use an enabled identity provider.</p>}
+      navigate={navigate} externalReturn={() => beginShareOAuth(props.path, returnTo)} organizationDiscovery />
+    {availability.options && !availability.options.passwordEnabled && <p className="account-muted">Password sign-in is disabled on this server.</p>}
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void action.run(async () => {
@@ -59,7 +61,7 @@ export function SignIn(props: AccountPageProps) {
       <fieldset disabled={action.busy || !availability.options?.passwordEnabled}><Field label="Email" name="email" type="email" required autoComplete="email" placeholder="you@university.edu" />
         <div className="account-password">
           <Field label="Password" name="password" type="password" required autoComplete="current-password" />
-          <a href="/reset-password" className="account-forgot" aria-label="Forgot your password?">Forgot?</a>
+          <a href="/reset-password" className="account-forgot">Reset password</a>
         </div>
         <Notice {...action} />
         <Button type="submit" variant="dark" busy={action.busy} className="account-submit">Sign in</Button>
@@ -69,10 +71,12 @@ export function SignIn(props: AccountPageProps) {
   </AuthShell>;
 }
 export function SignUp(props: AccountPageProps) {
-  const params = new URL(props.path, location.origin).searchParams;
+  const url = new URL(props.path, location.origin);
+  const params = url.searchParams;
   const returnTo = useAuthReturn(props.path);
   const signInPath = authPath("/sign-in?onboarding=1", returnTo);
-  const explicitStep = params.get("step") === "start" ? "start" : params.has("token") || params.get("step") === "verify" ? "verify"
+  const explicitStep = url.pathname === "/verify-email" || params.has("token") || params.get("step") === "verify" ? "verify"
+    : params.get("step") === "start" ? "start"
     : params.get("step") === "create" ? "create" : null;
   const [resumedStep, setResumedStep] = useState<string>(onboardingScreen);
   const step = explicitStep ?? resumedStep;
@@ -86,13 +90,13 @@ export function SignUp(props: AccountPageProps) {
     }).catch((cause: unknown) => { if (!controller.signal.aborted && cause instanceof Error) action.setError(cause.message); });
     return () => controller.abort();
   }, [explicitStep, props.client]);
-  return <AuthShell signup>
+  return <AuthShell step={step}>
     {step === "start" ? <StartingPoint {...props} returnTo={returnTo} /> : step === "signin" ? <>
-      <h1>Continue to sign in</h1><p>Sign in with your verified account to resume your starting point.</p>
+      <h1>Continue setup</h1><p>Sign in to choose your first project.</p>
       <a href={signInPath}>Continue to sign in</a>
       <a href={authPath("/sign-up?step=create", returnTo)} onClick={() => rememberOnboardingScreen("create")}>Create a different account</a>
     </> : step === "verify" ? <>
-      <h1>Verify your email</h1><p>If registration can proceed, open the verification link in your email, or enter its token below.</p>
+      <h1>Verify your email</h1><p>If you receive a verification email, open the link or enter the token below.</p>
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         void action.run(async () => {
@@ -106,13 +110,13 @@ export function SignUp(props: AccountPageProps) {
       </form>
       <a href={signInPath}>Continue to sign in</a>
       <a href={authPath("/sign-up?step=create", returnTo)} onClick={() => rememberOnboardingScreen("create")}>Use a different email</a>
-      <p className="account-muted">If the email hasn’t arrived, ask your server administrator to check mail delivery.</p>
+      <p className="account-muted">No email? Ask your server administrator to check mail delivery.</p>
     </> : <>
-      <div><h1>Create your account</h1><p>Already have one? <a href={authPath("/sign-in", returnTo)}>Sign in</a></p></div>
+      <div><h1>Create your account</h1><p>Already have an account? <a href={authPath("/sign-in", returnTo)}>Sign in</a></p></div>
       {billingReturnPath(returnTo, location.origin) && <p>Verify your email and sign in to continue to your selected plan. Creating a project is optional.</p>}
-      <ProviderOptions client={props.client} availability={availability} returnTo="/sign-up?step=start" onSessionChange={props.onSessionChange} navigate={props.navigate} /><div className="account-divider">or with email</div>
-      {availability.options && !availability.options.registrationEnabled && <p>Account registration is disabled by this server.</p>}
-      {availability.options && !availability.options.passwordEnabled && <p>Password registration is disabled. Choose an enabled identity provider.</p>}
+      <ProviderOptions client={props.client} availability={availability} returnTo="/sign-up?step=start" onSessionChange={props.onSessionChange} navigate={props.navigate} />
+      {availability.options && (!availability.options.registrationEnabled ? <p>Account registration is disabled on this server.</p>
+        : !availability.options.passwordEnabled && <p>Password registration is disabled on this server.</p>)}
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         void action.run(async () => {
@@ -139,7 +143,7 @@ export function ResetPassword(props: AccountPageProps) {
   const availability = useAuthOptions(props.client);
   return <main className="account-reset"><a href="/" aria-label="Quire home"><BrandMark /></a><section className="account-reset__card account-stack">
     <h1>{state === "confirm" ? "Choose a new password" : state === "sent" ? "Check your inbox" : state === "done" ? "Password updated" : "Forgot your password?"}</h1>
-    {state === "request" ? <><p>Enter your email and we’ll send a link to choose a new password.</p>
+    {state === "request" ? <><p>Enter your email to get a password reset link.</p>
       <form className="account-form" onSubmit={event => {
         event.preventDefault(); const form = new FormData(event.currentTarget);
         void action.run(async () => { authResult(await props.client.call(endpoints.passwordReset, { params: {}, query: {}, body: { email: value(form, "email") } })); setState("sent"); });
@@ -156,9 +160,9 @@ export function ResetPassword(props: AccountPageProps) {
         <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" minLength={12} required disabled={!availability.options?.passwordEnabled} />
         <Notice {...action} /><Button type="submit" variant="primary" busy={action.busy} disabled={!availability.options?.passwordEnabled}>Save new password</Button>
       </form>
-      : state === "sent" ? <><p>If an account exists for that email, a reset link has been requested. Open the link from your email to continue.</p><Button onClick={() => setState("request")}>Use a different email</Button></>
+      : state === "sent" ? <><p>If you have an account with that email, check your inbox for a reset link.</p><Button onClick={() => setState("request")}>Use a different email</Button></>
       : <p>You can sign in with your new password now.</p>}
-    {!availability.options && !availability.error && <p role="status">Loading password availability…</p>}
+    {!availability.options && !availability.error && <p role="status">Checking password reset options…</p>}
     {availability.error && <Notice error={availability.error} message="" />}
     {availability.options && !availability.options.passwordEnabled && <p>Password authentication is disabled. Reset your password with your configured identity provider.</p>}
     <a href="/sign-in">Back to sign in</a>

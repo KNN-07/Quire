@@ -24,14 +24,14 @@ async function captureGovernedReview() {
   if (generated.text !== original.text) throw new TypeError("Generation changed source");
   await capture(browser.page, "review-pending");
   await browser.page.getByRole("button", { name: "Accept all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Accepted 1 edits");
+  await waitForRenderedText(browser.page, "Accepted 1 edit");
   const accepted = await app.core.readDocument(scope, original.file.id);
   if (accepted.text !== `% governed review\n${original.text}`) throw new TypeError("Accepted source missing");
   await capture(browser.page, "review-accepted");
   await browser.page.getByRole("button", { name: "Undo all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Undone 1 edits");
+  await waitForRenderedText(browser.page, "Undone 1 edit");
   await browser.page.reload({ waitUntil: "domcontentloaded" });
-  await waitForRenderedText(browser.page, "rejected");
+  await browser.page.locator('[data-edit-status="rejected"]').getByText("rejected", { exact: true }).waitFor();
   const undone = await app.core.readDocument(scope, original.file.id);
   if (undone.text !== original.text) throw new TypeError("Undo did not persist");
   await capture(browser.page, "review-undone");

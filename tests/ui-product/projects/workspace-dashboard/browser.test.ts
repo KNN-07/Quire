@@ -158,3 +158,51 @@ async function rowsEqual(page: Page, names: readonly string[]) {
     check();
   }), names);
 }
+
+test("narrow project lists keep selection, tag filters and search recovery usable", async () => {
+  await using app = await connectionApplication();
+  await using browser = await startEditorBrowser();
+  await using owner = await authenticatedContext(browser, app, { viewport: { width: 320, height: 700 }, hasTouch: true });
+  const page = await owner.context.newPage();
+  const projects = await openProjects(page);
+  const title = projects.items[0]?.name;
+  if (!title) throw new Error("Expected a seeded project");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const filters = button("Project filters");
+  const dialog = page.getByRole("dialog");
+  const all = page.getByRole("checkbox", { name: "Select all projects on this page", exact: true });
+  await all.check();
+  await button("Clear selection").click();
+  expect(await all.isChecked()).toBe(false);
+  await filters.click();
+  await dialog.getByRole("button", { name: "New tag" }).click();
+  await dialog.getByLabel("Tag name").fill("Reading");
+  const color = dialog.getByLabel("Tag color (HEX or RGB)");
+  await color.fill("rgb(300, 1, 2)");
+  await button("Save tag").click();
+  await dialog.getByRole("alert").waitFor();
+  await color.fill("rgb(14, 110, 102)");
+  expect(await dialog.getByLabel("Pick a tag color").inputValue()).toBe("#0e6e66");
+  await button("Save tag").click();
+  await dialog.waitFor({ state: "hidden" });
+  await filters.click();
+  await projectResponse(page, () => dialog.getByRole("button", { name: "Reading", exact: true }).click(),
+    url => url.searchParams.has("tag"));
+  await button("Clear tag filter").waitFor();
+  await filters.click();
+  await dialog.getByRole("button", { name: "Edit tag Reading" }).click();
+  await button("Delete tag").click();
+  await button(title).waitFor();
+  expect(await button("Clear tag filter").count()).toBe(0);
+  const search = page.getByLabel("Search projects and templates");
+  await search.fill("missing-project-name");
+  await button("Clear filters").click();
+  await button(title).waitFor();
+  expect(await search.inputValue()).toBe("");
+  for (const width of [320, 390, 768, 810, 1024]) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(await page.locator(".p-table-wrap").evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+  await page.close();
+}, 120_000);

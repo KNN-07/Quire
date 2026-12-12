@@ -206,7 +206,7 @@ test("real reviewer source typing stays private, persists proposals, and owner R
     await copyDenied.observed;
     expect(await entry.getByRole("button", { name: "Cite in project", exact: true }).isDisabled()).toBe(true);
     await other.getByLabel("Editor tool", { exact: true }).selectOption("files");
-    await other.getByText("File actions", { exact: true }).click();
+    await other.getByLabel("File actions", { exact: true }).click();
     const uploadDenied = await surfaceSignal(other, '.editor-tools [role="alert"]');
     await other.getByLabel("Upload files", { exact: true }).setInputFiles({
       name: "p31-blocked-upload.tex", mimeType: "text/plain", buffer: Buffer.from("must not be uploaded"),

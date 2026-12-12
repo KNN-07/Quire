@@ -33,7 +33,7 @@ test("saved future sharing choice isolates private history and branch default re
   await openAssistant(page);
   await assistantSettings(page, true);
   expect(await page.getByRole("combobox", { name: "Future conversation choice", exact: true }).inputValue()).toBe("shared");
-  expect(await page.getByRole("status", { name: "Message visibility" }).innerText()).toContain("private");
+  expect(await page.getByRole("status", { name: "Message visibility" }).innerText()).toContain("Private to you");
   expect(provider.received).toHaveLength(1);
   expect(await app.application.runtime.db.all("SELECT id FROM ai_conversations")).toHaveLength(0);
   await matrix(setup, "future-shared-private-current", ".qa-assistant select");
@@ -71,7 +71,9 @@ test("saved future sharing choice isolates private history and branch default re
     expect(visible.messages).toEqual(shared.messages);
   } finally { await otherContext.close(); }
   await savePreferences(page, { shared: false, branch: false });
-  expect(await page.getByRole("status", { name: "Message visibility" }).innerText()).toContain(conversation.id);
+  const visibility = page.getByRole("status", { name: "Message visibility" });
+  expect(await visibility.innerText()).toContain("Shared with collaborators");
+  expect(await visibility.locator("[title]").getAttribute("title")).toContain(conversation.id);
   await assistantSettings(page, true);
   await page.getByRole("combobox", { name: "Future conversation choice", exact: true }).selectOption("private");
   await page.getByRole("button", { name: "Use private session", exact: true }).click();

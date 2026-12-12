@@ -18,7 +18,7 @@ export function IdentityAccess({ client, config, onChange }: {
     <fieldset><legend>Recovery operator</legend>
       <Field label="Find operator" value={q} onChange={event => { setQuery(event.currentTarget.value); setCursor(undefined); }} />
       {operators.error ? <p role="alert">{operators.error}</p> : operators.loading ? <Spinner label="Loading operators" /> : <>
-        <label className="admin-label">Break-glass account<select value={config.breakGlassUserId}
+        <label className="admin-label">Recovery account<select value={config.breakGlassUserId}
           onChange={event => onChange({ ...config, breakGlassUserId: IdSchema.parse(event.currentTarget.value) })}>
           {!operators.resource?.data.items.some(user => user.id === config.breakGlassUserId) &&
             <option value={config.breakGlassUserId}>Current recovery account</option>}
@@ -27,7 +27,7 @@ export function IdentityAccess({ client, config, onChange }: {
         <div className="admin-row">{cursor && <Button type="button" onClick={() => setCursor(undefined)}>First operators</Button>}
           {operators.resource?.data.nextCursor && <Button type="button" onClick={() => setCursor(operators.resource?.data.nextCursor ?? undefined)}>More operators</Button>}</div>
       </>}
-      <p>The server must verify that this account has a working password before enforcing SSO.</p>
+      <p>The recovery account needs a working password before you require SSO.</p>
     </fieldset>
     <fieldset><legend>Group mappings</legend>
       {config.mappings.map((mapping, index) => <div className="admin-settings-grid" key={index}>

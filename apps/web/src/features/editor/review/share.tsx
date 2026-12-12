@@ -87,19 +87,19 @@ export function SharePanel(props: ReviewPanelProps) {
   if (!workspace.access.capabilities.manageAccess) {
     if (workspace.access.actorId === null) {
       return <EmptyState icon="lock" title="Sign in to request access"
-        description="Anonymous link readers cannot request a named Reviewer or Editor role." />;
+        description="Sign in to ask the owner for review or editing access." />;
     }
     if (workspace.access.role === "editor") {
       return <section className="quire-review__section" aria-label="Project access">
         <h2>Project access</h2>
-        <p>You already have Editor access. Only the owner can manage project sharing.</p>
+        <p>Only the owner can manage project sharing.</p>
         <AccessRoleSummary workspace={workspace} />
       </section>;
     }
     return <section className="quire-review__section" aria-labelledby="access-request-title">
       <header className="quire-review__section-header">
         <div><h2 id="access-request-title">Request more access</h2>
-          <p>Your current role is {workspace.access.role}. A request grants nothing until the owner accepts it.</p></div>
+          <p>Your current role is {workspace.access.role}. The owner must approve your new role.</p></div>
       </header>
       <AccessRoleSummary workspace={workspace} />
       <form className="quire-review__form" onSubmit={event => {
@@ -218,7 +218,7 @@ export function SharePanel(props: ReviewPanelProps) {
 
     <Modal open={transferUser !== null} onClose={() => setTransferUser(null)}
       title="Transfer project ownership"
-      description={transferUser ? `${transferUser.name} will become the owner. Your own role will be recalculated by the server.` : undefined}
+      description={transferUser ? `${transferUser.name} will become the owner and manage project sharing.` : undefined}
       footer={<><Button onClick={() => setTransferUser(null)}>Cancel</Button>
         <Button variant="danger" busy={busy === "transfer"} onClick={() => {
           if (!transferUser) return;
@@ -233,7 +233,7 @@ export function SharePanel(props: ReviewPanelProps) {
             setSuccess(`Ownership transferred to ${transferUser.name}.`);
           });
         }}>Transfer ownership</Button></>}>
-      <p>This changes who can manage sharing and project policy. It does not delete history.</p>
+      <p>You will lose owner permissions. Your new role determines what you can edit.</p>
     </Modal>
   </section>;
 }

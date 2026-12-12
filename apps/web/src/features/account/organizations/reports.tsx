@@ -12,18 +12,18 @@ export function OrganizationReports({ client, organization, admin }: SettingsPro
   const action = useAction();
   return <div className="account-stack">
     <h3>Usage metrics</h3>
-    <p>Native counts for the selected UTC interval. Storage counts files created in that interval, not all current storage.</p>
+    <p>Storage includes only files created during the selected period.</p>
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void action.run(async () => {
         setMetrics(unwrap(await client.call(endpoints.organizationMetrics, { params: { o: organization.id }, query: { from: new Date(value(form, "from")).toISOString(), to: new Date(value(form, "to")).toISOString() }, body: undefined })));
       });
     }}>
-      <Field label="From (UTC)" name="from" type="date" required defaultValue={new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)} />
-      <Field label="To (UTC, inclusive day start)" name="to" type="date" required defaultValue={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} />
+      <div className="account-fields"><Field label="From (UTC)" name="from" type="date" required defaultValue={new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10)} />
+      <Field label="To (UTC, inclusive day start)" name="to" type="date" required defaultValue={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} /></div>
       <Button type="submit" busy={action.busy}>Load metrics</Button>
     </form>
-    {metrics && <dl className="organization-metrics">{([["Active users", metrics.activeUsers], ["Active projects", metrics.activeProjects], ["Compiles", metrics.compileCount], ["Compile time (ms)", metrics.compileMs], ["Storage created (bytes)", metrics.storageBytes], ["AI uses", metrics.aiUses]] as const).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>}
+    {metrics && <dl className="organization-metrics">{([["Active users", metrics.activeUsers], ["Active projects", metrics.activeProjects], ["Compiles", metrics.compileCount], ["Compile time (ms)", metrics.compileMs], ["Storage created (bytes)", metrics.storageBytes], ["AI uses", metrics.aiUses]] as const).map(([label, count]) => <div key={label}><dt>{label}</dt><dd>{count.toLocaleString()}</dd></div>)}</dl>}
     {admin && <>
       <h3>Audit history</h3>
       <div className="account-actions"><Button busy={action.busy} onClick={() => { void action.run(async () => {

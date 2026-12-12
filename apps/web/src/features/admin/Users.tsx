@@ -96,10 +96,11 @@ export function Users({ client }: { readonly client: AdminClient }) {
               <td data-label="Actions"><Button size="small" onClick={() => setSelected(user)}>Manage<span className="q-sr-only"> {user.name}</span></Button></td>
             </tr>)}</tbody>
           </table></div>}
-    <div className="admin-row admin-user-footer"><p>{users.length} users on this page</p>
+    {!loading && !error && (cursor || nextCursor) && <div className="admin-row admin-user-footer">
+      <p>{users.length} {users.length === 1 ? "user" : "users"} on this page</p>
       {cursor && <Button onClick={() => setCursor(undefined)}>First page</Button>}
-      {nextCursor && !loading && <Button onClick={() => setCursor(nextCursor)}>Next page</Button>}
-    </div>
+      {nextCursor && <Button onClick={() => setCursor(nextCursor)}>Next page</Button>}
+    </div>}
     {inviting && <InviteUser client={client} onClose={() => setInviting(false)} onComplete={completed} />}
     {selected && <ManageUser key={`${selected.id}-${selected.version}`} client={client} user={selected}
       onClose={() => setSelected(null)} onComplete={completed} />}

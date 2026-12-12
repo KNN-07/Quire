@@ -13,6 +13,7 @@ export function Profile(props: SettingsProps) {
   const [avatarError, setAvatarError] = useState("");
   const [photoName, setPhotoName] = useState("");
   const [photoChosen, setPhotoChosen] = useState(false);
+  const [photoInput, setPhotoInput] = useState(0);
   const emailAction = useAction();
   const version = props.userVersion;
   return <><Panel title="Profile">
@@ -33,12 +34,12 @@ export function Profile(props: SettingsProps) {
       <div className="account-photo__controls">
         <div className="account-row">
           <label className="q-button q-button--neutral q-button--regular account-file">
-            <input className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/*" required onChange={event => { const file = event.currentTarget.files?.[0]; setPhotoName(file?.name ?? ""); setPhotoChosen(file !== undefined); }} />{user.avatarBlob ? "Change photo…" : "Choose photo…"}</label>
+            <input key={photoInput} disabled={action.busy} className="q-sr-only" aria-label="Profile photo" name="photo" type="file" accept="image/*" required onChange={event => { const file = event.currentTarget.files?.[0]; setPhotoName(file?.name ?? ""); setPhotoChosen(file !== undefined); }} />{user.avatarBlob ? "Change photo…" : "Choose photo…"}</label>
           {photoChosen && <Button type="submit" variant={photoName ? "primary" : "neutral"} disabled={version === null} busy={action.busy}>Upload photo</Button>}
-          {user.avatarBlob && <Button variant="danger" disabled={version === null} onClick={() => { void action.run(async () => {
+          {user.avatarBlob && <Button variant="danger" disabled={version === null || action.busy} onClick={() => { void action.run(async () => {
             if (version === null) return;
             unwrap(await props.client.call(endpoints.avatarDelete, { params: {}, query: {}, body: { expectedVersion: version } }));
-            await props.refresh(); action.setMessage("Profile photo removed.");
+            await props.refresh(); setPhotoInput(previous => previous + 1); setPhotoChosen(false); setPhotoName(""); setAvatarError(""); action.setMessage("Profile photo removed.");
           }); }}>Remove photo</Button>}
         </div>
         {photoName && <span className="account-muted account-photo__hint">Selected {photoName}. Upload it to save.</span>}
@@ -67,17 +68,16 @@ export function Profile(props: SettingsProps) {
         <SaveBar busy={action.busy} cancel={() => setGeneration(generation + 1)} />
       </fieldset>
     </form>
-    {version === null && <p role="alert">The server did not return an account version. Profile mutations are disabled.</p>}
+    {version === null && <p role="alert">Reload your profile before saving changes.</p>}
     <Notice {...action} />
     {action.error && <Button onClick={() => { void action.run(async () => { await props.refresh(); action.setMessage("Latest profile loaded. Review your changes before saving again."); }); }}>Reload current profile</Button>}
   </Panel>
-  <Panel title="Email addresses">
-    <p className="account-muted">Addresses verified for this account.</p>
-    <h3 className="q-sr-only">Verified emails</h3><ul className="account-list">{user.verifiedEmails.map(email => <li key={email}><div className="account-row"><span>{email}</span>{email === user.primaryEmail && <span className="account-badge">Primary</span>}{email !== user.primaryEmail && <Button disabled={version === null} busy={emailAction.busy} onClick={() => { void emailAction.run(async () => {
+  <Panel title="Verified email addresses">
+    <ul className="account-list">{user.verifiedEmails.map(email => <li key={email}><div className="account-row"><span>{email}</span>{email === user.primaryEmail && <span className="account-badge">Primary</span>}{email !== user.primaryEmail && <Button aria-label={`Remove ${email}`} disabled={version === null} busy={emailAction.busy} onClick={() => { void emailAction.run(async () => {
       if (version === null) return;
       unwrap(await props.client.call(endpoints.emailDelete, { params: {}, query: {}, body: { email, expectedVersion: version } }));
       await props.refresh(); emailAction.setMessage("Email removed.");
-    }); }}>Remove {email}</Button>}</div></li>)}</ul>
+    }); }}>Remove</Button>}</div></li>)}</ul>
     <form className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void emailAction.run(async () => {

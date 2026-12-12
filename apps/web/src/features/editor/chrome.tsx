@@ -3,6 +3,7 @@ import { z } from "zod";
 import { IdSchema, assertNever, endpoints } from "@quire/contracts";
 import type { Environment, GitStatus, Id } from "@quire/contracts";
 import { BrandMark, Button, Icon, Modal } from "../../ui";
+import { useEditorMenu } from "./use-editor-menu";
 import { editorValue } from "./shared";
 import type { CompileState, DocumentSnapshot, EditorClient, EditorDocument, EditorRoute, EditorWorkspace, SourceLocation } from "./shared";
 import type { ToolPanel } from "./tools";
@@ -122,50 +123,48 @@ export function EditorSourceChrome({ document, tools, readOnly, mode, onModeChan
   readonly document: EditorDocument; readonly tools: SourceToolsHandle | null; readonly readOnly: boolean;
   readonly mode: EditorAuthoringMode; readonly onModeChange: (mode: EditorAuthoringMode) => void;
 }) {
+  const menu = useEditorMenu();
   return <header className="qe-source-header"><strong title={document.file.path}>{document.file.path}</strong>
     <div className="qe-authoring-modes" role="group" aria-label="Editor mode">
       {authoringModes.map(entry => <button type="button" key={entry.mode} aria-pressed={mode === entry.mode}
         onClick={() => onModeChange(entry.mode)}>{entry.label}</button>)}
     </div>
-    <details className="qe-project-menu" onKeyDown={event => {
-      if (event.key === "Escape") { event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
-    }}><summary className="q-button q-icon-button" aria-label="Source actions" title="Source actions"><Icon name="more" /></summary><nav aria-label="Source actions">
-      {sourceTools.map(({ tool, label }) => <Button size="small" variant="ghost" key={tool} disabled={!tools} onClick={event => {
-        event.currentTarget.closest("details")?.removeAttribute("open"); tools?.open(tool);
+    {mode === "source" && <details className="qe-project-menu" {...menu.disclosure}><summary className="q-button q-icon-button" aria-label="Source actions" title="Source actions"><Icon name="more" /></summary><nav aria-label="Source actions">
+      {sourceTools.map(({ tool, label }) => <Button size="small" variant="ghost" key={tool} disabled={!tools} onClick={() => {
+        menu.close(); tools?.open(tool);
       }}>{label}</Button>)}
       <hr />
       {sourceFormats.map(({ command, label }) => <Button size="small" variant="ghost" key={command}
-        disabled={!tools || (tools.readOnly ?? readOnly) && command !== "complete" && command !== "line"} onClick={event => {
-          event.currentTarget.closest("details")?.removeAttribute("open"); tools?.format(command);
+        disabled={!tools || (tools.readOnly ?? readOnly) && command !== "complete" && command !== "line"} onClick={() => {
+          menu.close(); tools?.format(command);
         }}>{label}</Button>)}
-    </nav></details>
+    </nav></details>}
   </header>;
 }
 type ChromeProps = { readonly model: EditorChromeModel; readonly actions: EditorChromeActions; readonly metadata: Metadata };
 export function EditorHeader({ model, actions, metadata }: ChromeProps) {
   const { workspace, document, userId, userName } = model.session;
+  const menu = useEditorMenu();
   const peers = usePeers(document, { id: userId, name: userName });
   const pending = model.compilation.job?.status === "queued" || model.compilation.job?.status === "running";
   const persistence = model.snapshot?.persistence;
   const blocked = persistence?.kind === "offline" || persistence?.kind === "recovery" || persistence?.kind === "closed";
   useEffect(() => { window.document.title = `${pageLabels[model.page]} · ${workspace.project.name} · Quire`; }, [model.page, workspace.project.name]);
   return <header className="q-header qe-project-header"><BrandMark /><h1 className="q-sr-only">{pageLabels[model.page]}</h1>
-    <nav className="qe-breadcrumb" aria-label="Breadcrumb"><Button variant="ghost" onClick={actions.projects}>Projects</Button><span aria-hidden="true">/</span><strong className="qe-title">{workspace.project.name}</strong>{model.page !== "edit" && <><span aria-hidden="true">/</span><strong>{pageLabels[model.page]}</strong></>}</nav>
+    <nav className="qe-breadcrumb" aria-label="Breadcrumb"><Button variant="ghost" onClick={actions.projects}>Projects</Button><span aria-hidden="true">/</span><strong className="qe-title" title={workspace.project.name}>{workspace.project.name}</strong>{model.page !== "edit" && <><span aria-hidden="true">/</span><strong>{pageLabels[model.page]}</strong></>}</nav>
     {workspace.access.capabilities.join && <Button variant="primary" disabled={model.working || blocked} onClick={actions.join}>Join project to edit</Button>}
     {["edit", "review", "logs", "pdf-diff"].includes(model.page) && <Button className="qe-compile" variant={pending || workspace.access.capabilities.join ? "neutral" : "primary"} title={pending ? "Cancel compilation" : "Recompile (Ctrl/Cmd+Enter)"} disabled={!model.compilerAvailable || !workspace.access.capabilities.compile || blocked || model.working}
-      onClick={pending ? actions.cancel : actions.compile}><Glyph name="play" small /><span className="qe-label">{pending ? "Cancel compile" : "Recompile"}</span></Button>}
-    <Button className="qe-branch" title={`Branch ${workspace.scope.branch}`} onClick={() => actions.navigate("git")}><Glyph name="git" small /><span className="qe-label">{workspace.scope.branch}{metadata.git?.upstream && ` ↑${metadata.git.ahead} ↓${metadata.git.behind}`}</span></Button>
+      onClick={pending ? actions.cancel : actions.compile}>{pending ? <Icon name="close" size={16} /> : <Glyph name="play" small />}<span className="qe-label">{pending ? "Cancel compile" : "Recompile"}</span></Button>}
+    <Button className="qe-branch" title={`Branch ${workspace.scope.branch}`} onClick={() => actions.navigate("git")}><Glyph name="git" small /><span className="qe-label qe-branch-name">{workspace.scope.branch}{metadata.git?.upstream && ` ↑${metadata.git.ahead} ↓${metadata.git.behind}`}</span></Button>
     {peers.length > 0 && <div className="qe-avatars" aria-label={`${peers.length} connected collaborators`}>{peers.slice(0, 2).map((peer, index) =>
       <button type="button" key={peer.id} className={`qe-avatar qe-avatar--${index}`} aria-label={peer.name} title={peer.name} onClick={actions.share}>{peer.name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part.slice(0, 1)).join("")}</button>)}
       {peers.length > 2 && <Button size="small" title="Connected collaborators" onClick={actions.share}>+{peers.length - 2}</Button>}</div>}
     <Button title="Share" onClick={actions.share}><Icon name="share" /><span className="qe-label">Share</span></Button>
     {model.page !== "edit" && <Button title="Back to editor" onClick={() => actions.navigate("edit")}><Icon name="arrowLeft" /><span className="qe-label">Back to editor</span></Button>}
-    <details className="qe-project-menu qe-views-menu" onKeyDown={event => {
-      if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
-    }}><summary className="q-button" title="Views"><Icon name="layers" /><span className="qe-label">Views</span><Icon name="chevronDown" size={14} className="qe-menu-caret" /></summary><nav aria-label="Project views">
+    <details className="qe-project-menu qe-views-menu" {...menu.disclosure}><summary className="q-button" title="Views"><Icon name="layers" /><span className="qe-label">Views</span><Icon name="chevronDown" size={14} className="qe-menu-caret" /></summary><nav aria-label="Project views">
       {viewOrder.map(page =>
-        <Button key={page} variant="ghost" aria-current={model.page === page ? "page" : undefined} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); actions.navigate(page); }}>{pageLabels[page]}</Button>)}
-      <Button variant="ghost" disabled={!workspace.access.capabilities.chat} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); actions.chat(); }}>Project chat</Button>
+        <Button key={page} variant="ghost" aria-current={model.page === page ? "page" : undefined} onClick={() => { menu.close(); actions.navigate(page); }}>{pageLabels[page]}</Button>)}
+      <Button variant="ghost" disabled={!workspace.access.capabilities.chat} onClick={() => { menu.close(); actions.chat(); }}>Project chat</Button>
       <hr />
       <Button variant="ghost" onClick={actions.projects}>All projects</Button>
     </nav></details>
@@ -209,9 +208,9 @@ export function EditorStatus({ model, actions, metadata }: ChromeProps) {
   return <>
     <span className={`qe-compile-status qe-compile-status--${status ?? "none"}`}>{compileLabel}</span>
     <span className="qe-status-environment" data-environment-state={environmentState} title={environmentState === "missing" ? "This project's compiler environment is not available on this installation" : undefined}>{engines[model.session.workspace.project.settings.engine]} · {metadata.environment?.label ?? environmentLabels[environmentState]}</span>
-    <Button size="small" variant="ghost" onClick={() => actions.navigate("logs")}>{job ? `${job.diagnostics.length} diagnostics` : "Compile logs"}</Button>
+    <Button size="small" variant="ghost" onClick={() => actions.navigate("logs")}>{job ? `${job.diagnostics.length} ${job.diagnostics.length === 1 ? "diagnostic" : "diagnostics"}` : "Compile logs"}</Button>
     <span className="qe-status-spacer" />
-    {location && <Button className="qe-status-location" size="small" variant="ghost" disabled={!compilation.preview} onClick={actions.sourceToPdf} title="Jump from source to PDF">Ln {location.line}, Col {location.column}</Button>}
+    {location && <Button className="qe-status-location" size="small" variant="ghost" disabled={!compilation.preview || model.page !== "edit" && model.page !== "logs"} onClick={actions.sourceToPdf} title="Jump from source to PDF">Ln {location.line}, Col {location.column}</Button>}
     <span className="qe-status-encoding">UTF-8</span>
     <span className="qe-status-save" role="status" aria-live="polite" data-save-state={snapshot?.persistence.kind} data-save-revision={snapshot?.persistence.kind === "saved" ? snapshot.persistence.revision : undefined}>
       {snapshot?.persistence.kind === "saved" ? model.sourceTracking ? "Shared source saved · tracking on" : "Shared source saved" : snapshot?.readOnlyReason ?? (snapshot?.persistence.kind === "saving" ? "Saving changes" : "Opening source")}</span>

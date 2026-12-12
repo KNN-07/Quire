@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { z } from "zod";
 import { endpoints } from "@quire/contracts";
 import type { createClient } from "@quire/contracts";
-import { Button, Field } from "../../ui";
+import { Button, Field, Icon } from "../../ui";
 import { Notice, unwrap, useAction, value } from "./shared";
 
 type Discovery = z.infer<typeof endpoints.authDiscover.output>;
@@ -15,7 +15,7 @@ export function OrganizationSignIn({ client, onBack, onSelect }: {
   const [result, setResult] = useState<Discovery | null>(null);
   const action = useAction();
   return <section className="account-stack" aria-label="Organization sign-in">
-    <Button onClick={onBack} disabled={action.busy}>Back</Button>
+    <Button variant="ghost" onClick={onBack} disabled={action.busy}><Icon name="arrowLeft" />Back</Button>
     <h2>Find your organization</h2>
     <form className="account-form" onSubmit={event => {
       event.preventDefault();
@@ -29,9 +29,8 @@ export function OrganizationSignIn({ client, onBack, onSelect }: {
     }}>
       <fieldset disabled={action.busy}>
         <Field label="Organization email domain" name="domain" required
-          placeholder="university.edu" autoCapitalize="none" autoCorrect="off"
+          placeholder="example.edu" hint="Use the part after @ in your email address." autoCapitalize="none" autoCorrect="off"
           onChange={() => { setResult(null); action.setError(""); }} />
-        <p className="account-muted">Enter the domain after @ in your organization email address.</p>
         <Notice {...action} />
         <Button type="submit" variant="dark" busy={action.busy}>Find organization</Button>
       </fieldset>

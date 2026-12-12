@@ -23,7 +23,7 @@ test("rejects generated proposals without modifying durable source", async () =>
   await capture(browser.page, "pending");
   // When the user rejects all proposals.
   await browser.page.getByRole("button", { name: "Reject all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Rejected 1 edits");
+  await waitForRenderedText(browser.page, "Rejected 1 edit");
   // Then generation and rejection have left durable source unchanged.
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
   expect(app.provider.contexts.at(-1)?.files.map(file => file.id)).toEqual([original.file.id]);
@@ -33,7 +33,7 @@ test("rejects generated proposals without modifying durable source", async () =>
   await regenerated.done;
   await browser.page.getByRole("button", { name: "Refresh", exact: true }).click();
   await browser.page.getByRole("button", { name: "Reject all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Rejected 1 edits");
+  await waitForRenderedText(browser.page, "Rejected 1 edit");
   // Asking for a rewrite in plain text keeps the next message read-only.
   app.provider.respond({ text: "Here is a suggested rewrite.", citations: [], patches: [] });
   await browser.page.getByLabel("Message the assistant").fill("Rewrite the comment");
@@ -57,9 +57,9 @@ test("accepts a reviewed edit durably across reload", async () => {
   const original = await app.core.readDocument(scope, app.project.settings.mainFileId);
   // When a real governed acceptance completes and the browser reloads.
   await browser.page.getByRole("button", { name: "Accept", exact: true }).click();
-  await waitForRenderedText(browser.page, "Accepted 1 edits");
+  await waitForRenderedText(browser.page, "Accepted 1 edit");
   await browser.page.reload({ waitUntil: "domcontentloaded" });
-  await waitForRenderedText(browser.page, "accepted");
+  await browser.page.locator('[data-edit-status="accepted"]').getByText("accepted", { exact: true }).waitFor();
   // Then the accepted text is retained by the server and fresh transport.
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(`% accepted\n${original.text}`);
   expect(await browser.page.getByLabel("Source", { exact: true }).inputValue()).toBe(`% accepted\n${original.text}`);
@@ -79,12 +79,12 @@ test("undoes accepted source durably across reload without another inference cha
   const original = await app.core.readDocument(scope, app.project.settings.mainFileId);
   await generate(browser.page, app);
   await browser.page.getByRole("button", { name: "Accept all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Accepted 1 edits");
+  await waitForRenderedText(browser.page, "Accepted 1 edit");
   // When the user undoes the accepted edit and reloads.
   await browser.page.getByRole("button", { name: "Undo all", exact: true }).click();
-  await waitForRenderedText(browser.page, "Undone 1 edits");
+  await waitForRenderedText(browser.page, "Undone 1 edit");
   await browser.page.reload({ waitUntil: "domcontentloaded" });
-  await waitForRenderedText(browser.page, "rejected");
+  await browser.page.locator('[data-edit-status="rejected"]').getByText("rejected", { exact: true }).waitFor();
   // Then the inverse persisted and only generation consumed a use.
   expect((await app.core.readDocument(scope, original.file.id)).text).toBe(original.text);
   expect(await browser.page.getByLabel("Source", { exact: true }).inputValue()).toBe(original.text);

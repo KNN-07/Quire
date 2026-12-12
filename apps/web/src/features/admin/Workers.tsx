@@ -60,7 +60,7 @@ export function Workers({ client }: { readonly client: AdminClient }) {
     <div className="admin-row admin-page-heading"><h1 id="admin-workers-title">Compile workers</h1>
       <Button onClick={workers.refresh}>Refresh</Button>
       <Button variant="primary" disabled={!pools.length} onClick={() => setAdding(true)}>Add worker</Button></div>
-    <p className="admin-muted">Manage the workers that build project PDFs. Draining finishes the current job before accepting no further work.</p>
+    <p className="admin-muted">Draining a worker lets it finish its current job and stops new assignments.</p>
     {message && <p role="status" className="admin-message">{message}</p>}
     {workers.error ? <p role="alert">{workers.error}</p> : workers.loading ? <Spinner label="Loading workers" />
       : workers.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">

@@ -55,7 +55,7 @@ export async function interactionEvidence(setup: StepsFixture) {
         await page.keyboard.press("Escape");
         await tools.waitFor({ state: "hidden" });
       }
-      const trigger = page.locator(".qe-rail").getByRole("button", { name: "Assistant", exact: true });
+      const trigger = page.getByRole("navigation", { name: "Workspace panes" }).getByRole("button", { name: "Assistant", exact: true });
       await trigger.evaluate(node => {
         node.addEventListener("click", () => node.setAttribute("data-p68-click", "observed"), { once: true });
       });

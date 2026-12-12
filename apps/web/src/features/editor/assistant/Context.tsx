@@ -33,11 +33,11 @@ export function AssistantContext({ state, choice, change, projectSearch = false,
   const paths = choice.files.map(id => state.workspace.files.find(file => file.id === id)?.path ?? id);
   const diagnostic = state.diagnostics.find(item => item.id === choice.diagnostic);
   return <details className="qa-assistant__context" open={state.diagnosticFix ? true : undefined}>
-    <summary><span className="qa-assistant__context-toggle"><Icon name="plus" />Context · {fileCount} files{choice.range ? ` · UTF-16 ${from}–${to}` : ""}</span>
+    <summary><span className="qa-assistant__context-toggle"><Icon name="plus" />Context · {fileCount} {fileCount === 1 ? "file" : "files"}{choice.range ? ` · UTF-16 ${from}–${to}` : ""}</span>
       {choice.range && state.document && <span className="qa-assistant__chip">@{state.document.file.path} · L{lineOf(state.document.source.toJSON(), from)}</span>}
       {paths.map(path => <span className="qa-assistant__chip" key={path}>@{path}</span>)}
       {diagnostic && choice.diagnosticConsent && <span className="qa-assistant__chip">compile log</span>}
-      {choice.imageConsent && choice.images.length > 0 && <span className="qa-assistant__chip">{choice.images.length} images</span>}
+      {choice.imageConsent && choice.images.length > 0 && <span className="qa-assistant__chip">{choice.images.length} {choice.images.length === 1 ? "image" : "images"}</span>}
       {projectSearch && <span className="qa-assistant__chip">project search</span>}
     </summary>
     <div className="qa-assistant__context-panel">
@@ -90,7 +90,7 @@ export function AssistantContext({ state, choice, change, projectSearch = false,
           state.setNotice(`Attached ${file.name} · ${image.bytes} bytes`);
         });
       }} /></label>
-    <p className="qa-assistant__fine">{choice.images.length} images attached. Uncheck image consent to remove them from the next request.</p>
+    <p className="qa-assistant__fine">{choice.images.length} {choice.images.length === 1 ? "image" : "images"} attached. Uncheck image consent to remove them from the next request.</p>
     </div>
   </details>;
 }

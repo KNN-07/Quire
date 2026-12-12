@@ -201,10 +201,9 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
           <Button size="small" type="submit" busy={busy === "add-label"}>Add label</Button></form>}
       </div>
 
-      {!selected.accessible ? <PanelMessage>Source for this version is outside your configured history window.
-        Its metadata remains visible, but download, comparison and restore are denied.</PanelMessage>
+      {!selected.accessible ? <PanelMessage>This version is outside your history window. You can see its details but cannot download, compare or restore it.</PanelMessage>
         : !compareFrom ? <EmptyState icon="clock" title="No earlier checkpoint to compare"
-          description="This is the only accessible version in the current timeline." />
+          description="Save another version to compare changes." />
         : !compareFrom.accessible ? <PanelMessage>The previous version is outside your history window.
           Select an accessible version to compare.</PanelMessage>
         : comparison === null ? <div className="quire-review__loading"><Spinner label="Comparing versions" /></div>
@@ -224,8 +223,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
               {deleted && <strong>Deleted now</strong>}</button>;
           })}</nav>
           <h3>Recorded file changes</h3>
-          {changesError ? <PanelMessage tone="error">{changesError} Recorded transitions are unavailable.
-            No inaccessible intermediate source is shown.</PanelMessage>
+          {changesError ? <PanelMessage tone="error">{changesError} Could not load the changes between these versions.</PanelMessage>
             : changes === null ? <Spinner label="Loading recorded changes" />
             : <><label className="quire-review__compact-label">Recorded actor<select aria-label="Recorded actor" value={actor}
               onChange={event => setActor(event.currentTarget.value)}><option value="">All recorded actors</option>
@@ -241,7 +239,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
                 <p>Applied by {authorNames.get(change.actorId)} · {historyReasonLabels[change.reason]} · {localTime(change.createdAt)}</p>
                 {change.beforePath !== change.afterPath && <p>{change.beforePath ?? "File absent"} → {change.afterPath ?? "File absent"}</p>}
                 {(change.beforePath !== null && change.before === null) || (change.afterPath !== null && change.after === null)
-                  ? <PanelMessage>File metadata or binary content changed; no text attribution is available.</PanelMessage>
+                  ? <PanelMessage>The file details or binary content changed. There is no text to compare.</PanelMessage>
                   : <ChangePreview before={change.before ?? ""} after={change.after ?? ""} />}
                 {workspace.files.some(file => file.id === change.fileId) && <Button size="small"
                   onClick={() => void run("navigate", async () => {
@@ -252,11 +250,11 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
                         column: (preceding.at(-1)?.length ?? 0) + 1 });
                     } else await navigation.openFile(change.fileId);
                   })}>Open current source</Button>}
-                {!workspace.files.some(file => file.id === change.fileId) && <PanelMessage>Deleted now; historical coordinates are not live anchors.</PanelMessage>}
+                {!workspace.files.some(file => file.id === change.fileId) && <PanelMessage>Deleted now. There is no current source to open.</PanelMessage>}
               </article>)}</>}
           {comparison.files.length === 0 && <EmptyState icon="check2" title="No file differences"
-            description="The selected endpoints contain the same file paths and bytes; intermediate recorded changes may still exist." />}
-          <details><summary>Endpoint before/after comparison</summary>
+            description="Both versions have the same files and contents. Changes in between may still appear above." />}
+          <details><summary>Compare file contents</summary>
           {comparison.hunks.filter(hunk => !selectedFile || hunk.fileId === selectedFile).map(hunk => <article key={hunk.id}>
             <header><strong>{hunk.path}</strong><span>−{hunk.oldLines} +{hunk.newLines}</span></header>
             <div><section><h4>Before</h4><pre>{hunk.before || "File absent"}</pre></section>

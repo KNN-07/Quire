@@ -73,9 +73,15 @@ test("native configured LDAP form uses real TLS credentials, session refresh and
       page.on("pageerror", error => pageErrors.push(error.message));
       page.on("request", request => requests.push(new URL(request.url()).pathname));
       await save(false);
+      const options = page.waitForResponse(response => new URL(response.url()).pathname === endpoints.authOptions.path);
       await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
-      await waitForRenderedText(page, "Federation is disabled");
-      expect(await page.getByRole("button", { name: directoryButton, exact: true }).isDisabled()).toBe(true);
+      const result = resultSchema(endpoints.authOptions.output).parse(await (await options).json());
+      if ("error" in result) throw new Error(result.error.message);
+      const directoryOption = result.data.providers.find(item => item.id === "ldap");
+      expect(directoryOption?.capability.enabled).toBe(false);
+      expect(directoryOption?.capability.reason).toContain("Federation is disabled");
+      await page.getByLabel("Email", { exact: true }).waitFor();
+      expect(await page.getByRole("button", { name: directoryButton, exact: true }).count()).toBe(0);
       await capture(page, "disabled");
 
       await save(true);
@@ -195,7 +201,7 @@ test("native configured LDAP form uses real TLS credentials, session refresh and
       await context.clearCookies();
       await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
       await waitForRenderedText(page, "Continue with Institutional SAML");
-      expect(await page.getByRole("button", { name: directoryButton, exact: true }).isDisabled()).toBe(true);
+      expect(await page.getByRole("button", { name: directoryButton, exact: true }).count()).toBe(0);
       const samlStart = page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/saml/start");
       await page.getByRole("button", { name: "Continue with Institutional SAML", exact: true }).click();
       const saml = await samlStart;

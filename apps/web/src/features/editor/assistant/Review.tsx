@@ -37,7 +37,7 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
     }
     state.setNotice(next.proposals.some(proposal => proposal.edits.some(edit => edit.status === "conflict"))
       ? "Conflict: source was not changed. Reopen the source and regenerate from its current text."
-      : `${decision === "undo" ? "Undone" : decision === "accept" ? "Accepted" : "Rejected"} ${editIds.length} edits`);
+      : `${decision === "undo" ? "Undone" : decision === "accept" ? "Accepted" : "Rejected"} ${editIds.length} ${editIds.length === 1 ? "edit" : "edits"}`);
   }
   if (!edits.length) return null;
   return <section aria-label="Proposed changes" className="qa-assistant__review">
@@ -49,8 +49,7 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
         {accepted.length > 0 && <Button size="small" disabled={disabled} onClick={() => void state.execute(() => decide("undo", accepted.map(edit => edit.id)))}>Undo all</Button>}
       </div>
     </header>
-    <p className="qa-assistant__fine">Accept into {branch.trim() ? <>new branch <code>{branch.trim()}</code></> : <>current branch <code>{state.run?.scope.branch}</code></>}.
-      {" "}Nothing is created or changed until you accept.</p>
+    {pending.length > 0 && <p className="qa-assistant__fine">Accept into {branch.trim() ? <>new branch <code>{branch.trim()}</code></> : <>current branch <code>{state.run?.scope.branch}</code></>}.</p>}
     {state.tracking && <p className="qa-assistant__fine">Switch to Editing before accepting or rejecting proposed edits.</p>}
     {edits.map(edit => {
       const file = state.workspace.files.find(item => item.id === edit.fileId);
@@ -69,17 +68,17 @@ export function AssistantReview({ state }: { readonly state: AssistantState }) {
           {(edit.before || !edit.after) && <div className="qa-assistant__before"><span className="q-sr-only">Before</span><span aria-hidden="true">−</span><pre>{edit.before || "(empty)"}</pre></div>}
           {(edit.after || !edit.before) && <div className="qa-assistant__after"><span className="q-sr-only">After</span><span aria-hidden="true">+</span><pre>{edit.after || "(empty)"}</pre></div>}
         </div>
-        {edit.status === "conflict" && <p role="alert" className="qa-assistant__fine qa-assistant__error">This edit conflicts with current source. Regenerate; source remains unchanged.</p>}
+        {edit.status === "conflict" && <p role="alert" className="qa-assistant__fine qa-assistant__error">The source changed. Regenerate this edit to review it again.</p>}
       </article>;
     })}
-    <details open className="qa-assistant__git"><summary>Git options</summary>
+    {pending.length > 0 && <details open className="qa-assistant__git"><summary>Git options</summary>
       <label className="qa-assistant__check"><input type="checkbox" checked={commit}
         onChange={event => setCommit(event.target.checked)} />Commit accepted changes</label>
       <label>New branch (optional, ai/ prefix)<input value={branch} placeholder="ai/revise-abstract"
         onChange={event => setBranch(event.target.value)} /></label>
-      <p className="qa-assistant__fine">Branches and commits are created only on acceptance; dirty source must be committed first.{" "}
+      <p className="qa-assistant__fine">Commit outstanding changes before creating a branch or commit.{" "}
         <Button size="small" variant="ghost" className="qa-assistant__link" disabled={disabled || !pending.length} onClick={() => setBranch("")}>Use current branch for this run</Button></p>
-    </details>
+    </details>}
     {state.run?.tool === "error-fix" && accepted.length > 0 && <Button variant="ai" disabled={disabled || !state.compile}
       onClick={() => void state.execute(async () => {
         if (!state.compile) return;

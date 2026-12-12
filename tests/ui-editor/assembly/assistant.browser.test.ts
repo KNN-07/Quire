@@ -71,7 +71,7 @@ test("consents to an actual compiler diagnostic and applies an ErrorFix before r
   expect((await projectDocument(context, scope)).text).toBe(broken);
   // When actual review acceptance publishes a fresh source epoch and ErrorFix recompiles it.
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
-  await waitForRenderedText(page, "Accepted 1 edits");
+  await waitForRenderedText(page, "Accepted 1 edit");
   const fixed = await projectDocument(context, scope);
   expect(fixed.text).toBe(broken.replace("\\AssemblyUndefinedControl", "% reviewed compiler fix"));
   const fresh = await surfaceSignal(page, sourceSelector);

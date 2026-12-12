@@ -14,7 +14,7 @@ export function useComposer(state: AssistantState) {
   const [tool, setToolValue] = useState<AiTool>(state.diagnosticFix ? "error-fix" : "chat");
   const [prompt, setPrompt] = useState(state.diagnosticFix ? "Fix only the selected compiler diagnostic. Propose changes for review."
     : state.threadContext ? "Help me address this review thread." : "");
-  const [sent, setSent] = useState("");
+  const [sent, setSent] = useState<{ runId: string; text: string }>();
   const [threadConsent, setThreadConsent] = useState(false);
   const [projectSearch, setProjectSearch] = useState(false);
   const [language, setLanguage] = useState("");
@@ -44,12 +44,18 @@ export function useComposer(state: AssistantState) {
   const eligible = (value: AiTool) => !isLanguageTool(value) || Boolean(state.preferences?.languageEnabled)
     && (value !== "inline-completion" || Boolean(state.preferences?.inlineCompletion))
     && languageSelectionEligible(value, languageSelection);
-  const canRegenerate = Boolean(sent.trim() && state.run && (state.run.mode === "ask" || editable));
+  // A reopened panel has no local copy of the original prompt. Only retry a new
+  // draft when the user has explicitly chosen the same request mode.
+  const sameMode = state.run?.mode === (proposeEdits ? "agent" : "ask");
+  const retryDraft = !sent && sameMode && state.run?.status === "failed" && state.run.tool === tool;
+  const retryText = sent && sent.runId === state.run?.id ? sent.text : retryDraft ? prompt : "";
+  const canRegenerate = Boolean(retryText.trim() && state.run && (state.run.mode === "ask" || editable)
+    && (state.run.conversationId ?? null) === (state.conversation?.id ?? null));
   async function generate(action: "send" | "regenerate" = "send") {
     const regenerate = action === "regenerate";
     if (regenerate && !canRegenerate) return;
     const mode = (regenerate ? state.run?.mode === "agent" : proposeEdits) ? "agent" : "ask";
-    const text = regenerate ? sent : prompt;
+    const text = regenerate ? retryText : prompt;
     if (state.threadContext && !threadConsent) throw new TypeError("Consent to the displayed review thread before sending it.");
     if (state.threadContext) {
       const current = await state.client.callWithMetadata(endpoints.threadGet, {
@@ -104,7 +110,7 @@ export function useComposer(state: AssistantState) {
       },
     }, state.signal));
     state.updateRun(created);
-    setSent(text);
+    setSent({ runId: created.id, text });
     if (!regenerate) {
       setProposalSelected(false);
       // Diagnostic and review-thread instructions stay with their attached context for a retry.
@@ -130,7 +136,7 @@ export function useComposer(state: AssistantState) {
   return {
     proposeEdits, setProposalSelected, tool, setTool, prompt, setPrompt, threadConsent, setThreadConsent, projectSearch, setProjectSearch,
     language, setLanguage, choice, setChoice, input, running, pending, generate, cancel, suggest, eligible, captured,
-    canRegenerate,
+    canRegenerate, retryDraft,
   };
 }
 export type ComposerState = ReturnType<typeof useComposer>;
@@ -186,9 +192,7 @@ export function AssistantComposer({ state, composer }: { readonly state: Assista
       <AssistantContext state={composer.captured ? { ...state, selection: { anchor: composer.captured.from, head: composer.captured.to } } : state}
         choice={{ ...composer.choice, range: composer.choice.range || isContextualLanguageTool(tool) }}
         requiredRange={isContextualLanguageTool(tool)} change={composer.setChoice} projectSearch={composer.projectSearch} />
-      {composer.projectSearch && <p className="qa-assistant__fine">Project search may send readable text excerpts from other files in this branch to the configured provider.
-        Quire checks your access for each search. Discovered excerpts are read-only context;
-        proposed edits remain limited to your explicitly selected files and ranges.</p>}
+      {composer.projectSearch && <p className="qa-assistant__fine">The provider may receive excerpts from other files you can read on this branch. Only files and ranges you select can receive proposed edits.</p>}
       {tool === "translate" && <label className="qa-assistant__inline-field">Target language<input value={composer.language}
         onChange={event => composer.setLanguage(event.target.value)} /></label>}
       {tool === "inline-completion" && !state.preferences?.inlineCompletion && <p className="qa-assistant__fine">Enable inline completion in AI preferences first.</p>}

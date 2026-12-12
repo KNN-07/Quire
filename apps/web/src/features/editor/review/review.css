@@ -241,12 +241,12 @@
 .quire-share__menu>.q-button{justify-content:flex-start;gap:var(--q-space-3)}
 .quire-share__menu>.q-button[aria-checked="true"]{font-weight:600}
 .quire-share__menu>hr{inline-size:100%;margin:var(--q-space-2) 0;border:0;border-block-start:1px solid var(--q-border)}
-.quire-share__menu-check{display:inline-flex;flex:none;inline-size:14px;color:var(--q-text-brand)}
+.quire-share__menu-check{display:inline-flex;flex:none;inline-size:14px;color:var(--q-brand)}
 .quire-share__menu>.quire-share__menu-danger{color:var(--q-error)}
 .quire-share__link{display:grid;gap:var(--q-space-3);border:0;border-radius:0;background:none}
 .quire-share__link-row{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:var(--q-space-5)}
 .quire-share__link-icon{display:grid;place-items:center;inline-size:32px;block-size:32px;border-radius:999px;background:var(--q-wash);color:var(--q-secondary)}
-.quire-share__link-icon[data-open]{background:var(--q-selected);color:var(--q-text-brand)}
+.quire-share__link-icon[data-open]{background:var(--q-selected);color:var(--q-brand)}
 .quire-share__link-text{display:grid;gap:0;justify-items:start;min-inline-size:0}
 .quire-review .quire-share__link-text select{min-block-size:28px;max-inline-size:100%;margin-inline-start:calc(-1 * var(--q-space-3));padding:0 var(--q-space-7) 0 var(--q-space-3);border-color:transparent;background-color:transparent;font-weight:500}
 .quire-review .quire-share__link-text select:hover:not(:disabled){background-color:var(--q-wash)}
@@ -274,3 +274,8 @@
   .quire-history__labels form label{flex:1;min-inline-size:0}
   .quire-history__labels form input{flex:1;min-inline-size:0}
 }
+
+.qe-workspace[data-page="review"] .quire-review__section>.q-empty{gap:var(--q-space-1);padding:var(--q-space-4) var(--q-space-3)}
+.qe-workspace[data-page="review"] .quire-review__section>.q-empty>.q-empty__title{font-size:var(--q-text-base);color:var(--q-secondary)}
+.qe-workspace[data-page="review"] .quire-review__section>.q-empty>.q-empty__description{font-size:var(--q-text-sm)}
+.qe-workspace[data-page="review"] .quire-suggestion__diff{grid-template-columns:minmax(0,1fr);gap:2px}

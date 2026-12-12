@@ -30,18 +30,20 @@ function MaintenanceForm({ client, policy, refresh }: {
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
+  const changed = closed !== policy.closed || message !== policy.message;
   return <section className="admin-policy"><h2>Editor maintenance</h2>
     <p>Editing is currently {policy.closed ? "closed" : "open"}. Source reads and downloads remain available during maintenance.</p>
-    <form className="admin-form" onSubmit={event => { event.preventDefault(); setConfirm(true); }}>
+    <form className="admin-form" onSubmit={event => { event.preventDefault(); if (changed) { setError(""); setConfirm(true); } }}>
       <label className="admin-check"><input type="checkbox" checked={closed} onChange={event => setClosed(event.currentTarget.checked)} />Close editing temporarily</label>
       <Field label="Message for collaborators" value={message} onChange={event => setMessage(event.currentTarget.value)} />
-      <Button type="submit">Review maintenance change</Button>
+      <Button type="submit" disabled={!changed || busy}>Review maintenance change</Button>
     </form>
-    <Modal open={confirm} title={closed ? "Close editing" : "Reopen editing"} onClose={() => { if (!busy) setConfirm(false); }}
+    <Modal open={confirm} title={closed === policy.closed ? "Update maintenance message" : closed ? "Close editing" : "Reopen editing"} onClose={() => { if (!busy) setConfirm(false); }}
       footer={<><Button disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button>
         <Button busy={busy} variant={closed ? "danger" : "primary"} onClick={() => void save()}>Confirm change</Button></>}>
-      <p>{closed ? "Stop source changes and new compilation requests across this instance." : "Allow authorized collaborators to edit and compile again."}</p>
-      <p>{message}</p>{error && <p role="alert">{error}</p>}
+      <p>{closed === policy.closed ? `Editing will remain ${closed ? "closed" : "open"}.`
+        : closed ? "Stop source changes and new compilation requests across this instance." : "Allow authorized collaborators to edit and compile again."}</p>
+      <p>{message || "No maintenance message."}</p>{error && <p role="alert">{error}</p>}
     </Modal>
   </section>;
 }

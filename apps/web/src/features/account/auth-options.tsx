@@ -50,18 +50,23 @@ export function ProviderOptions({ client, availability, returnTo, onSessionChang
       params: { provider }, query: { returnTo: externalReturn?.() ?? returnTo }, body: undefined,
     }).href);
   }
+  const providers = options?.providers.filter(provider => provider.capability.enabled) ?? [];
+  const emailAvailable = options?.passwordEnabled && (organizationDiscovery || options.registrationEnabled);
+  const divider = emailAvailable && (organizationDiscovery || providers.length > 0) && <div className="account-divider">or with email</div>;
   if (screen === "ldap") {
-    return <LdapSignIn client={client} onSessionChange={onSessionChange} navigate={navigate} returnTo={returnTo} onBack={() => setScreen("providers")} />;
+    return <><LdapSignIn client={client} onSessionChange={onSessionChange} navigate={navigate} returnTo={returnTo} onBack={() => setScreen("providers")} />{divider}</>;
   }
   if (screen === "organization") {
-    return <OrganizationSignIn client={client} onBack={() => setScreen("providers")} onSelect={selectProvider} />;
+    return <><OrganizationSignIn client={client} onBack={() => setScreen("providers")} onSelect={selectProvider} />{divider}</>;
   }
-  return <>{organizationDiscovery && <Button variant="primary" className="account-sso" onClick={() => setScreen("organization")}><Icon name="building" />Sign in with your organization</Button>}
+  return <>
+    {organizationDiscovery && <Button variant="primary" className="account-sso" onClick={() => setScreen("organization")}><Icon name="building" />Sign in with your organization</Button>}
     {error ? <><Notice error={error} message="" /><Button onClick={() => {
-    void availability.reload().catch((cause: unknown) => { if (cause instanceof Error) availability.setError(cause.message); else throw cause; });
-  }}>Reload sign-in options</Button></> : !options ? <p role="status">Loading sign-in options…</p> : options.providers.length === 0 ? <p className="account-muted">No external sign-in providers are configured.</p> : <>
-    <div className="account-provider-grid">
-      {options.providers.filter(provider => provider.capability.enabled).map(provider => <Button key={provider.id} onClick={() => selectProvider(provider.id)}><Icon name={providerIcon(provider.id)} />Continue with {provider.label}</Button>)}
-    </div>
-  </>}</>;
+      void availability.reload().catch((cause: unknown) => { if (cause instanceof Error) availability.setError(cause.message); else throw cause; });
+    }}>Reload sign-in options</Button></> : !options ? <p role="status">Loading sign-in options…</p> : providers.length > 0 &&
+      <div className="account-provider-grid">
+        {providers.map(provider => <Button key={provider.id} onClick={() => selectProvider(provider.id)}><Icon name={providerIcon(provider.id)} />Continue with {provider.label}</Button>)}
+      </div>}
+    {divider}
+  </>;
 }

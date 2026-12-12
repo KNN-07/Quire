@@ -30,7 +30,7 @@
         <div class="container two-column top">
           <div class="section-copy">
             <h1>Self-host Quire</h1>
-            <p>The editor, Git, identity, and optional AI integrations, on servers you manage. There is no license key and no commercial feature gate. Each capability still needs its runtime dependencies.</p>
+            <p>Run the editor and Git on your own servers. Connect an identity provider or AI model if you need one. No license key is required.</p>
             <div class="actions start"><a class="button light-button" href="#install">Install Quire Server <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a><a class="button ghost-light" href="#requirements">Read the requirements</a></div>
           </div>
           <div class="terminal"><div class="terminal-bar" aria-hidden="true"><b>Native install</b></div><pre tabindex="0"><code>bun install --frozen-lockfile
@@ -44,11 +44,11 @@ PREFIX=&quot;$HOME/quire-server&quot;
       </section>
 
       <section class="section container" id="install" aria-labelledby="install-title">
-        <div class="section-heading"><h2 id="install-title">Three ways to install</h2><p>All three start from a source checkout and start the runtime without enrolling an operator. Arrange production operator access separately; normal signup does not grant it.</p></div>
+        <div class="section-heading"><h2 id="install-title">Three ways to install</h2><p>Each method uses a source checkout. Set up operator access separately. Creating an account does not grant administrator permissions.</p></div>
         <div class="stack">
           <article class="panel">
             <h3>Native</h3>
-            <p>One machine, using the local profile: SQLite, local blobs, and Git repositories. Run the commands from the repository root. The destination must not already exist, and installation does not overwrite data or enable a system service.</p>
+            <p>The local profile keeps SQLite, project files and Git repositories on one machine. Run these commands from the repository root and choose a new destination directory. The installer leaves existing data untouched and does not enable a system service.</p>
             <div class="terminal"><div class="terminal-bar" aria-hidden="true"><b>Terminal</b></div><pre tabindex="0"><code>bun install --frozen-lockfile
 BUN=&quot;$PWD/node_modules/.bin/bun&quot;
 &quot;$BUN&quot; run build
@@ -89,15 +89,15 @@ helm install quire-owned deploy/helm \
         <div class="container two-column top">
           <div class="section-copy">
             <h2 id="req-title">What runs on your server</h2>
-            <p>The default profile is one API and real-time coordinator, a built web client, and a separate isolated compile worker.</p>
+            <p>In the local profile, one service handles the API and real-time editing. A separate, isolated worker compiles documents.</p>
             <dl class="spec">
               <dt>Runtime</dt><dd>Bun 1.4.4, Git, and Linux for isolated compilation. Building the web client also needs Node.js <code>^20.19.0</code> or <code>&gt;=22.12.0</code>.</dd>
               <dt>Compilation</dt><dd>TeX Live, latexmk, and a verified Bubblewrap or Docker sandbox with its resource-containment prerequisites.</dd>
               <dt>Storage</dt><dd>Persistent directories for SQLite, blobs, and repositories, or the PostgreSQL, Redis, and S3 scale profile.</dd>
-              <dt>Hardware</dt><dd>There is no measured production sizing recommendation yet. Compile budgets are configurable. The default job memory budget is 1 GiB.</dd>
+              <dt>Hardware</dt><dd>Each compile job has a 1 GiB memory budget by default. Adjust it for your workload. Production sizing has not been measured.</dd>
             </dl>
           </div>
-          <div class="card-grid"><article><h3>Web and API</h3><p>The browser interface and the Bun HTTP coordinator.</p></article><article><h3>Real-time sync</h3><p>Authorized collaborative document transport.</p></article><article><h3>Git repositories</h3><p>Repository objects and working checkpoints for each project.</p></article><article><h3>Compile workers</h3><p>An installed TeX distribution running in verified isolation.</p></article><article><h3>AI gateway</h3><p>Optional. One endpoint and model that you configure.</p></article><article><h3>Identity provider</h3><p>Optional. SAML, OIDC, or LDAP with your own configuration.</p></article></div>
+          <div class="card-grid"><article><h3>Web and API</h3><p>The browser interface and the Bun HTTP coordinator.</p></article><article><h3>Real-time sync</h3><p>Shares edits with project collaborators.</p></article><article><h3>Git repositories</h3><p>Repository objects and working checkpoints for each project.</p></article><article><h3>Compile workers</h3><p>An installed TeX distribution running in verified isolation.</p></article><article><h3>AI gateway</h3><p>Optional. One endpoint and model that you configure.</p></article><article><h3>Identity provider</h3><p>Optional. SAML, OIDC, or LDAP with your own configuration.</p></article></div>
         </div>
       </section>
 

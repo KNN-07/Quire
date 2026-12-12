@@ -8,7 +8,7 @@ import { AdminPage } from "./features/admin";
 import { MarketingPage } from "./features/marketing";
 import { EditorPage } from "./features/editor";
 import { parseEditorRoute } from "./features/editor/shared/api";
-import { Button, Spinner } from "./ui";
+import { BrandMark, Button, Spinner } from "./ui";
 import { createSession } from "./session";
 import type { SessionSnapshot } from "./session";
 
@@ -139,7 +139,7 @@ export function AppRouter() {
   const marketing = ["/", "/pricing", "/self-hosting", "/institutions", "/terms", "/privacy", "/security"].includes(pathname) || pathname.startsWith("/institutions/");
   if (marketing) return <MarketingPage {...props} />;
   if (!ready || checkingShare) return <main><Spinner label="Loading session" /></main>;
-  if (error) return <main><h1>Session unavailable</h1><p role="alert">{error}</p><Button onClick={() => { void onSessionChange().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Session unavailable")); }}>Retry session</Button></main>;
+  if (error) return <main className="q-route-state"><BrandMark /><h1>Session unavailable</h1><p role="alert">{error}</p><Button onClick={() => { void onSessionChange().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Session unavailable")); }}>Retry session</Button></main>;
   if (redirectToSignIn && !preserveEditor) return null;
   if (account) return <AccountPage {...props} />;
   if (pathname === "/projects") return <ProjectsPage {...props} />;
@@ -147,5 +147,7 @@ export function AppRouter() {
   if (editor) {
     return <EditorPage {...props} finishSessionExpiry={preserveEditor ? signIn : undefined} />;
   }
-  return <main><h1>Page not found</h1><Button onClick={() => navigate("/")}>Go home</Button></main>;
+  return <main className="q-route-state"><BrandMark /><h1>Page not found</h1>
+    <p>Check the address or ask the person who shared the link for a new one.</p>
+    <Button variant="primary" onClick={() => navigate(snapshot ? "/projects" : "/")}>{snapshot ? "Go to projects" : "Go home"}</Button></main>;
 }

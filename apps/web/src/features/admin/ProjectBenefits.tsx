@@ -72,7 +72,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
 
   return <section className="project-benefits" aria-labelledby="project-benefits-title">
     <h1 id="project-benefits-title">Project benefits</h1>
-    <p>Operator grants set owner project benefits. Restrictions still apply. Prices and plan names do not grant benefits automatically.</p>
+    <p>Grants set project benefits for owners. A plan name or price alone does not grant benefits.</p>
     <form className="project-benefits__scope" onSubmit={event => {
       event.preventDefault(); void load({ kind, key });
     }}>
@@ -99,7 +99,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
     {loaded && <div className="admin-resource">
       <h2>{loaded.scope.kind === "deployment" ? "Deployment baseline" : loaded.scope.kind === "user" ? "User grant" : "Plan grant"}</h2>
       <p><strong>{loaded.scope.key}</strong> · Version {loaded.grant.version} · {loaded.grant.benefits === null ? "No grant contribution" : "Grant configured"}</p>
-      {loaded.grant.benefits === null && <p>Set all four values to add a contribution. Withdrawing a grant is different from unlimited capacity or history.</p>}
+      {loaded.grant.benefits === null && <p>Set all four values to create a grant. Withdrawing a grant removes its benefits.</p>}
       <form key={`${loaded.scope.kind}/${loaded.scope.key}/${loaded.grant.version}`} className="admin-form"
         onSubmit={event => {
           event.preventDefault();
@@ -118,7 +118,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
           setStaged(parsed.data.body.benefits); setReviewed(false); setConfirm(true); setError("");
         }}>
         <fieldset disabled={busy || stale || fresh}>
-          <legend>Explicit benefit values</legend>
+          <legend>Benefits</legend>
           {numericFields.map(field => <BenefitNumber key={field.name} field={field}
             value={loaded.grant.benefits?.[field.name]} />)}
           <label className="admin-check"><input type="checkbox" name="trackChanges"
@@ -163,7 +163,7 @@ function BenefitNumber({ field, value }: {
       defaultValue={value ?? ""} />
     {field.name !== "compileSeconds" && <label className="admin-check">
       <input type="checkbox" name={`${field.name}Unlimited`} checked={unlimited}
-        onChange={event => setUnlimited(event.currentTarget.checked)} />Unlimited {field.name === "historyDays" ? "history" : "collaborators"} (null)
+        onChange={event => setUnlimited(event.currentTarget.checked)} />Unlimited {field.name === "historyDays" ? "history" : "collaborators"}
     </label>}
   </div>;
 }

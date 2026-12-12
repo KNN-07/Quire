@@ -3,6 +3,7 @@ import { Button, Icon, Spinner, Tabs } from "../../../ui";
 import type { CompileJob, CompileSettings } from "@quire/contracts";
 import { EditorApiError } from "../shared";
 import type { CompileState, PdfLocation, PdfPanelProps, SourceLocation } from "../shared";
+import { useEditorMenu } from "../use-editor-menu";
 import { useArtifact } from "./artifact";
 import { PdfCompileController } from "./controller";
 import { CompileLogs } from "./logs";
@@ -19,6 +20,7 @@ export type PdfPanelHandle = {
 };
 export type PdfPanelOptions = PdfPanelProps & {
   readonly presentation?: "standalone" | "embedded";
+  readonly environmentMissing?: boolean;
   readonly view?: "pdf" | "logs" | "diff";
   readonly onViewer?: (handle: PdfPanelHandle | null) => void;
   readonly sourceLocation?: SourceLocation;
@@ -43,11 +45,11 @@ export function PdfPanel(props: PdfPanelOptions) {
   const [tab, setTab] = useState(props.view ?? "pdf");
   const callbacks = useRef(props);
   callbacks.current = props;
-  const live = useRef({ controller, settings, loading });
-  live.current = { controller, settings, loading };
+  const live = useRef({ controller, settings });
+  live.current = { controller, settings };
   const recompile = useCallback(async (): Promise<CompileJob> => {
     const current = live.current;
-    if (!current.controller || current.loading) throw new EditorApiError("COMPILER_NOT_READY", "Wait for compilation discovery");
+    if (!current.controller) throw new EditorApiError("COMPILER_NOT_READY", "Wait for the compiler to connect");
     const { workspace } = callbacks.current;
     return current.controller.compile({ scope: workspace.scope, expectedRevision: workspace.access.branchRevision,
       settings: current.settings, clean: false });
@@ -59,8 +61,11 @@ export function PdfPanel(props: PdfPanelOptions) {
     const next = new PdfCompileController({ client: props.client, get workspace() { return callbacks.current.workspace; },
       document: props.document, onError: cause => { if (active) onError(cause); } });
     setController(next);
-    callbacks.current.onController(next);
-    void next.ready.then(() => { if (active) setLoading(false); }).catch(cause => {
+    void next.ready.then(() => {
+      if (!active) return;
+      callbacks.current.onController(next);
+      setLoading(false);
+    }).catch(cause => {
       if (!(cause instanceof Error)) throw cause;
       if (active) { setError(cause.message); setLoading(false); }
     });
@@ -85,11 +90,11 @@ export function PdfPanel(props: PdfPanelOptions) {
     const targets = await forwardSync({ client: props.client, workspace: props.workspace, jobId: previewJobId }, source);
     const target = targets[0];
     if (!target) throw new EditorApiError("NO_SYNCTEX_MATCH", "No PDF location matches this source line");
-    setLocation(target);
+    setLocation(target); setTab("pdf");
   }, [props.client, props.workspace, previewJobId]);
   useEffect(() => {
     const handle: PdfPanelHandle = {
-      reveal: setLocation,
+      reveal: target => { setLocation(target); setTab("pdf"); },
       forward,
       recompile,
     };
@@ -122,6 +127,7 @@ export function PdfPanel(props: PdfPanelOptions) {
     onChange={event => setBrowser(event.target.value === "browser")}>
     <option value="builtin">Built-in PDF.js</option><option value="browser">Browser</option>
   </select></label>;
+  const options = useEditorMenu();
   const embedded = props.presentation === "embedded";
   // Embedded panels share the editor header's Recompile control, so the options popover holds settings only.
   const controls = <div className="q-pdf-toolbar">
@@ -151,21 +157,26 @@ export function PdfPanel(props: PdfPanelOptions) {
         })}>Clear generated cache</Button>
     </div>;
   const quietStatus = !loading && !stale && !offline && !notice && (props.presentation === "embedded" && state.job?.status === "succeeded" || !state.job);
+  const emptyPreview = () => {
+    if (artifactError) return <strong>Could not load the PDF</strong>;
+    if (artifact || loading || busy) return <Spinner label={busy ? "Compiling" : "Loading compiled PDF"} />;
+    if (failed) return <><strong>No PDF available</strong><span>Open Logs to check the last compilation.</span></>;
+    return <><strong>No PDF yet</strong>
+      {props.environmentMissing ? <span>The compiler is unavailable. Check the TeX environment in project settings.</span>
+        : !props.workspace.access.capabilities.compile ? <span>Ask a collaborator with compile access to build the PDF.</span>
+        : !offline && <><span>Recompile to preview your document.</span>{embedded && <kbd>Ctrl/Cmd+Enter</kbd>}</>}
+    </>;
+  };
   return <section className="q-pdf-panel" aria-label="Compilation and PDF" data-presentation={props.presentation ?? "standalone"}>
-    {embedded ? <details className="q-pdf-options" onKeyDown={event => {
-      if (event.key === "Escape") {
-        event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }}><summary aria-label="PDF options" title="PDF options"><Icon name="sliders" /></summary>{controls}</details> : controls}
+    {embedded ? <details className="q-pdf-options" {...options.disclosure}><summary aria-label="PDF options" title="PDF options"><Icon name="sliders" /><span className="q-sr-only">PDF options</span></summary>{controls}</details> : controls}
     <div className={`q-pdf-status${quietStatus ? " q-sr-only" : ""}`} role="status" aria-live="polite"
       data-compile-status={state.job?.status ?? "uncompiled"} data-preview-stale={stale}>
-      {loading ? "Discovering compilation…" : state.job ?
+      {loading ? "Checking for a compiled PDF…" : state.job ?
         `Compile ${state.job.status} · revision ${state.job.snapshot.revision}${state.job.elapsedMs === null ? "" : ` · ${(state.job.elapsedMs / 1000).toFixed(2)} s`}${state.job.failureCode ? ` · ${state.job.failureCode}` : ""}` :
-        "No compilation yet. Recompile to create a PDF."}
-      {state.preview && <p>{failed ? "Compilation did not succeed. PDF remains the last successful build." :
-        stale ? "PDF is stale: it does not represent current saved source." : "PDF matches the latest successful compilation."}
-        {" "}PDF source revision {state.preview.snapshot.revision}.</p>}
+        "No compilation yet."}
+      {state.preview && <p>{failed ? "Showing the last successful PDF." :
+        stale ? "The PDF is out of date." : "PDF is up to date."}
+        {" "}Source revision {state.preview.snapshot.revision}.</p>}
       {offline && <p>Reconnect and save source before compiling.</p>}
       {notice && <p>{notice}</p>}
     </div>
@@ -185,7 +196,7 @@ export function PdfPanel(props: PdfPanelOptions) {
         }}>Source to PDF</Button>}
         </div>}
         {data ? <PdfViewer compact={props.presentation === "embedded"} data={data} browser={browser} location={location} onReverse={reverse} onError={onError} /> :
-          <div className="q-pdf-body q-pdf-empty"><p>{artifact ? <><Spinner label="Loading compiled PDF" />Loading compiled PDF…</> : <><Icon name="pdf" size={28} /><strong>No PDF yet</strong><span>Recompile to build it</span><kbd>Ctrl/Cmd+Enter</kbd></>}</p></div>}
+          <div className="q-pdf-body q-pdf-empty"><p>{emptyPreview()}</p></div>}
       </div> },
       { value: "logs", label: "Logs", content: tab === "logs" ? <div className="q-pdf-content"><CompileLogs client={props.client}
         workspace={props.workspace} job={state.job} navigation={props.navigation} onError={onError} onFixDiagnostic={props.onFixDiagnostic} /></div> : null },

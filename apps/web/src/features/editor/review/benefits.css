@@ -1,6 +1,12 @@
 .quire-benefits{display:grid;gap:var(--q-space-5);min-inline-size:0;padding-block:var(--q-space-7);border-block-start:1px solid var(--q-border);font-size:var(--q-text-form)}
 .quire-benefits h3,.quire-benefits p{margin:0}
-.quire-benefits__form{display:grid;gap:var(--q-space-5)}
+.quire-benefits__form{display:grid;gap:var(--q-space-3)}
+.quire-benefits__limits{display:flex;flex-wrap:wrap;gap:var(--q-space-3) var(--q-space-8);margin:0;padding:var(--q-space-3) var(--q-space-5);background:var(--q-inset);border-radius:var(--q-radius-sm);font-size:var(--q-text-sm)}
+.quire-benefits__limits>div{flex:1 1 auto}
+.quire-benefits__limits dt,.quire-benefits__hint{color:var(--q-secondary)}
+.quire-benefits__limits dd{margin:0;font-weight:500}
+.quire-benefits__form[data-automatic=true]{display:flex;flex-wrap:wrap;align-items:center}
+.quire-benefits__form>.quire-benefits__mode{flex:1 1 auto}
 .quire-benefits__members{list-style:none;margin:0;padding:0}
 .quire-benefits__members>li{padding-block:var(--q-space-3);border-block-end:1px solid var(--q-border)}
 .quire-review .quire-benefits__member{display:flex;gap:var(--q-space-5);align-items:center;min-block-size:var(--q-touch-target)}
@@ -12,7 +18,6 @@
 .quire-benefits__actions{display:flex;flex-wrap:wrap;gap:var(--q-space-5)}
 .quire-benefits select{max-inline-size:100%}
 @media(max-width:700px){
-  .quire-benefits{font-size:var(--q-text-dialog)}
   .quire-benefits select,.quire-benefits .q-button{font-size:inherit;min-block-size:var(--q-touch-target)}
 }
 
@@ -22,7 +27,7 @@
 .quire-benefits__header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--q-space-3)}
 .quire-benefits__count{padding:2px var(--q-space-4);border-radius:999px;background:var(--q-wash);color:var(--q-secondary);font-size:var(--q-text-sm);font-weight:500}
 .quire-review .quire-benefits__mode{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--q-space-3);font-size:var(--q-text-sm)}
-.quire-review .quire-benefits__mode select{inline-size:auto;min-inline-size:13rem;min-block-size:32px;padding-block:0;font-size:var(--q-text-sm);font-weight:400}
+.quire-review .quire-benefits__mode select{inline-size:auto;min-inline-size:min(100%,13rem);min-block-size:32px;padding-block:0;font-size:var(--q-text-sm);font-weight:400}
 .quire-benefits__members{border:1px solid var(--q-border);border-radius:var(--q-radius-md);overflow:hidden}
 .quire-benefits__members:empty{display:none}
 .quire-benefits__members>li{padding:0}

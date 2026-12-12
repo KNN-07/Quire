@@ -40,8 +40,10 @@ export function ConflictPanel({ conflict, busy, onCancel, onResolve }: Props) {
             </label>
           </div>
           {choice === "text" && <label className="git-conflicts__editor">Resolved source
-            <textarea value={texts[file.path] ?? ""} onChange={event =>
-              setTexts(current => ({ ...current, [file.path]: event.currentTarget.value }))} />
+            <textarea value={texts[file.path] ?? ""} onChange={event => {
+              const text = event.currentTarget.value;
+              setTexts(current => ({ ...current, [file.path]: text }));
+            }} />
           </label>}
           {file.binary && <p>Binary conflict: choose one side or delete the file.</p>}
         </article>;

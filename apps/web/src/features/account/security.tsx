@@ -72,7 +72,7 @@ export function Security(props: SettingsProps) {
       }); }}>Refresh export status</Button>}
     </div>}
     <h3>Delete account</h3>
-    <p className="account-muted" title="Each organization must retain another active administrator. Retained project history and operator backups are not securely erased.">Transfer or delete your owned projects first, including archived and trashed ones. Organization subscriptions are not canceled.</p>
+    <p className="account-muted">Transfer or delete all projects you own, including archived and trashed projects. Each organization needs another active administrator.</p>
     {props.account.user.managedBy !== null && <p>Your organization controls deletion while your account is managed.</p>}
     <Button variant="danger" disabled={props.account.user.managedBy !== null} onClick={() => setConfirmDelete(true)}>Delete account…</Button>
     <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete your account">
@@ -85,8 +85,8 @@ export function Security(props: SettingsProps) {
           await props.onSessionChange(); props.navigate("/sign-in");
         });
       }}>
-        <p>This removes account access and credentials. Existing owned projects must be transferred or deleted first.
-          Organization billing is not canceled. Enter {props.account.user.primaryEmail} to confirm.</p>
+        <p>Deleting your account removes access and credentials. Organization subscriptions continue. Project history and operator backups may still contain your data.</p>
+        <p>Enter <strong>{props.account.user.primaryEmail}</strong> to confirm.</p>
         <Field label="Confirmation email" name="confirmation" required autoComplete="off" />
         <Field label="Current password" name="password" type="password" autoComplete="current-password" />
         <Notice {...action} /><div className="account-actions"><Button onClick={() => setConfirmDelete(false)}>Cancel</Button><Button type="submit" variant="danger" busy={action.busy} onKeyDown={event => { if (event.key === "Enter") event.stopPropagation(); }}>Permanently delete account</Button></div>

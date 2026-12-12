@@ -79,7 +79,7 @@ export function GitPanel(props: GitPanelProps) {
         </select><IconButton icon="plus" label="New branch" disabled={!writable} onClick={() => setBranchDialog(true)} /></div>
         <p>{status.upstream
           ? <>{status.ahead} ahead · {status.behind} behind <code>{status.upstream}</code></>
-          : <>Default branch · <code>{shortOid(status.head)}</code></>}</p>
+          : <>{status.branch === props.workspace.project.defaultBranch ? "Default branch" : "Local branch"} · <code>{shortOid(status.head)}</code></>}</p>
       </section>
       <section className="git-section">
         <div className="git-section__heading"><h2>Changes · {status.files.length}</h2>
@@ -94,7 +94,7 @@ export function GitPanel(props: GitPanelProps) {
               <div><input type="checkbox" checked={staged} disabled={!writable || git.busy}
                 aria-label={`${staged ? "Unstage" : "Stage"} ${file.path}`}
                 onChange={() => { void git.stage(fileHunks.map(hunk => hunk.id), !staged); }} />
-                <button type="button" onClick={() => { setSelectedPath(file.path); setMobilePanel("diff"); }}>
+                <button type="button" title={file.path} aria-pressed={file.path === changedPath} onClick={() => { setSelectedPath(file.path); setMobilePanel("diff"); }}>
                   <span>{file.path}</span><small>{file.status}</small>
                 </button></div>
             </li>;
@@ -122,7 +122,7 @@ export function GitPanel(props: GitPanelProps) {
         <h2>Remote</h2>
         {remote.kind === "unavailable" && <p className="git-muted" role="status">Remote link could not be loaded: {remote.reason}</p>}
         {remote.kind === "unlinked" && <p className="git-muted" title={remoteAvailability?.reason ?? undefined}>
-          This project is not linked to a remote repository. Projects imported or cloned from Git keep their remote here. <a href="/settings/git">Manage Git connections</a>
+          This project is not linked to a remote repository. <a href="/settings/git">Manage Git connections</a>
         </p>}
         {remote.kind === "foreign" && <p className="git-muted">
           Linked to a {providerName(remote.binding.provider)} repository through another member's connection. Only that member can pull or push.
@@ -158,7 +158,7 @@ export function GitPanel(props: GitPanelProps) {
     {git.conflict ? <ConflictPanel conflict={git.conflict} busy={git.busy}
       onCancel={git.clearConflict} onResolve={resolutions => { void git.resolve(resolutions); }} />
       : <DiffView head={status.head} hunks={hunks} layout={layout} target={target}
-        rendered={git.rendered} busy={git.busy} writable={writable}
+        rendered={git.rendered?.target === target ? git.rendered : null} hasStaged={status.staged.length > 0} busy={git.busy} writable={writable}
         onLayout={setLayout} onTarget={setTarget}
         onStage={(ids, staged) => { void git.stage(ids, staged); }}
         onDiscard={ids => { void git.discard(ids); }}
@@ -174,7 +174,7 @@ export function GitPanel(props: GitPanelProps) {
           <small>{branch.current ? "current" : `${branch.ahead} ahead · ${branch.behind} behind`}</small></span>
         {!branch.current && <Button size="small" onClick={() => { void git.switchBranch(branch.name); }}>Open</Button>}</li>)}</ul></section>
       <section className="git-merge"><h2>Merge branch</h2>
-        <select value={mergeFrom} onChange={event => setMergeFrom(event.currentTarget.value)}>
+        <select aria-label="Merge branch" value={mergeFrom} onChange={event => setMergeFrom(event.currentTarget.value)}>
           <option value="">Choose branch</option>{mergeBranches.map(branch =>
             <option key={branch.name} value={branch.name}>{branch.name}</option>)}</select>
         <Button disabled={!writable || !mergeFrom || git.busy} onClick={() => { void git.merge(mergeFrom); }}>Merge into {status.branch}</Button>

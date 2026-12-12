@@ -71,7 +71,7 @@ function Separator(props: SeparatorProps) {
     data-collapsed={props.collapsed} data-edge={props.edge}
     aria-label={`Resize ${label}`} title={props.collapsed ? `Drag to show ${props.collapsed === "authoring" ? "the editor" : "the PDF"}` : `Resize ${label}`}
     aria-orientation={horizontal ? "horizontal" : "vertical"}
-    aria-valuemin={props.minimum} aria-valuemax={props.maximum} aria-valuenow={Math.round(props.value)}
+    aria-valuemin={props.collapsed === "authoring" ? 0 : Math.round(props.minimum)} aria-valuemax={props.collapsed === "secondary" ? 100 : Math.round(props.maximum)} aria-valuenow={Math.round(props.value)}
     aria-valuetext={`${Math.round(props.value)} ${props.target === "split" || horizontal ? "percent" : "pixels"}`}
     onKeyDown={event => {
       let value;
@@ -158,6 +158,7 @@ export type WorkspaceProps = {
   readonly authoring: EditorAuthoringMode;
   readonly panes: EditorPanes;
   readonly onPanesChange: (panes: EditorPanes) => void;
+  readonly paneRequest?: { readonly pane: "authoring" | "secondary" } | null;
   readonly page: EditorRoute["page"];
   readonly userId: Id | null;
   readonly toolsOpen: boolean;
@@ -208,6 +209,9 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
   useEffect(() => {
     setPane(page === "edit" && panes === "secondary" || page === "review" || page === "logs" || page === "pdf-diff" ? "secondary" : "authoring");
   }, [panes, page]);
+  useEffect(() => {
+    if (props.paneRequest) setPane(props.paneRequest.pane);
+  }, [props.paneRequest]);
   const limits = (target: ResizeTarget): readonly [number, number] => {
     switch (target) {
       case "tree": return [180, 280];
@@ -269,7 +273,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
     let value = Math.min(maximum, Math.max(minimum, sizes[target]));
     if (collapsed) value = collapsed === "authoring" ? 0 : 100;
     return <Separator target={target} value={value} minimum={minimum} maximum={maximum} collapsed={collapsed}
-      edge={collapsed && hiddenSide} reversed={pairTarget(target) && leading(dock)}
+      edge={collapsed && hiddenSide} reversed={target === "assistant" || target === "review" || pairTarget(target) && leading(dock)}
       onResize={keyResize} onPointerResize={pointerResize} />;
   };
   const paired = page === "edit" || page === "review" || page === "logs" || page === "pdf-diff";

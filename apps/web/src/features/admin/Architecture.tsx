@@ -1,5 +1,6 @@
 import type { ResponseOf, endpoints } from "@quire/contracts";
 import { DataView } from "./DataView";
+import { CapabilityTable } from "./Overview";
 
 type Overview = ResponseOf<typeof endpoints.adminOverview>;
 export function Architecture({ overview }: { readonly overview: Overview }) {
@@ -44,6 +45,6 @@ export function Architecture({ overview }: { readonly overview: Overview }) {
     {nodes.length > 0 && <details className="admin-topology-table"><summary>Topology table</summary>
       <div className="admin-resource"><DataView value={overview.topology} /></div>
     </details>}
-    <h2>Reported capabilities</h2><div className="admin-resource"><DataView value={overview.capabilities} /></div>
+    <h2>Reported capabilities</h2><CapabilityTable capabilities={overview.capabilities} />
   </>;
 }

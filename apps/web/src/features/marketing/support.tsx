@@ -11,6 +11,7 @@ export function SupportForm({ client, operatorContact }: MarketingPageProps) {
   const key = useRef<string | null>(null);
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || receipt) return;
     const data = new FormData(event.currentTarget);
     const text = (name: string) => { const value = data.get(name); return typeof value === "string" ? value : ""; };
     setBusy(true); setError(""); setReceipt("");
@@ -29,19 +30,22 @@ export function SupportForm({ client, operatorContact }: MarketingPageProps) {
     } finally { setBusy(false); }
   }
   return <section id="support" className="qm-band"><div className="qm-wrap qm-section qm-split">
-    <div><h2>Want help running it?</h2><p className="qm-lead">Ask your operator about installation, identity configuration, or deployment support.</p>
-      {operatorContact ? <><a href={`mailto:${operatorContact.email}`}>{operatorContact.email}</a><p>{operatorContact.scope}</p></> : <p>Operator contact and support terms are not configured. Submitting an inquiry does not create a support agreement or response deadline.</p>}
-      <p>Describe your deployment and any offline requirements. Do not include passwords or API keys.</p>
+    <div><h2>Deployment support</h2><p className="qm-lead">Ask your operator about installation, identity configuration, or deployment support.</p>
+      {operatorContact ? <><a href={`mailto:${operatorContact.email}`}>{operatorContact.email}</a><p>{operatorContact.scope}</p></> : <p>This installation lists no support contact or response time. Sending a request does not create a support agreement.</p>}
+      <p>The server saves your inquiry even if no email recipient is set. Do not include passwords or API keys.</p>
     </div>
-    <form className="qm-support qm-card" onSubmit={event => void submit(event)} onChange={() => { key.current = null; }}>
-      <div className="qm-grid qm-two"><Field label="Name" name="name" required autoComplete="name" /><Field label="Work email" name="email" type="email" required autoComplete="email" /></div>
-      <Field label="Organization" name="organization" required autoComplete="organization" />
-      <div className="qm-grid qm-two"><Field label="Expected users" name="users" type="number" required min={1} step={1} defaultValue={1} /><label className="q-field"><span className="q-field__label">Deployment runtime</span><select name="runtime" defaultValue="native"><option value="native">Native Bun</option><option value="compose">Docker Compose</option><option value="helm">Kubernetes (Helm)</option><option value="other">Other / undecided</option></select></label></div>
-      <label className="qm-checkbox"><input type="checkbox" name="airGapped" />We need an offline / air-gapped deployment</label>
-      <label className="q-field"><span className="q-field__label">How can we help?</span><textarea name="message" required rows={4} /></label>
+    <form className="qm-support qm-card" onSubmit={event => void submit(event)} onChange={() => { key.current = null; setReceipt(""); setError(""); }}>
+      <fieldset disabled={busy}>
+        <legend className="q-sr-only">Deployment inquiry</legend>
+        <div className="qm-grid qm-two"><Field label="Name" name="name" maxLength={200} required autoComplete="name" /><Field label="Work email" name="email" type="email" maxLength={320} required autoComplete="email" /></div>
+        <Field label="Organization" name="organization" maxLength={300} required autoComplete="organization" />
+        <div className="qm-grid qm-two"><Field label="Expected users" name="users" type="number" required min={1} max={100000000} step={1} defaultValue={1} /><label className="q-field"><span className="q-field__label">Deployment runtime</span><select name="runtime" defaultValue="native"><option value="native">Native Bun</option><option value="compose">Docker Compose</option><option value="helm">Kubernetes (Helm)</option><option value="other">Other / undecided</option></select></label></div>
+        <label className="qm-checkbox"><input type="checkbox" name="airGapped" />We need an offline deployment</label>
+        <label className="q-field"><span className="q-field__label">How can we help?</span><textarea name="message" required maxLength={20000} rows={4} /></label>
+      </fieldset>
       {error && <p role="alert" className="qm-error">{error}</p>}
-      {receipt && <p role="status">Inquiry accepted by this server. Receipt: <code>{receipt}</code></p>}
-      <Button type="submit" variant="dark" busy={busy}>Send inquiry</Button>
+      {receipt && <p role="status">Inquiry queued. Receipt: <code>{receipt}</code></p>}
+      <Button type="submit" variant="dark" busy={busy} disabled={Boolean(receipt)}>Send inquiry</Button>
     </form>
   </div></section>;
 }

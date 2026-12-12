@@ -34,23 +34,28 @@ export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
   const project = usage?.project;
   return <section className="account-stack" aria-labelledby="billing-usage-title">
     <h3 id="billing-usage-title">Usage</h3>
-    <p>Your AI receipts are shared across projects for your account. They are separate from the selected organization’s subscription. Purchases do not reset daily usage.</p>
-    <label className="q-field"><span className="q-field__label">Project for applicable limits</span>
+    <p className="account-muted">Your daily AI usage covers all projects. Changing an organization’s subscription does not reset it.</p>
+    <div className="account-usage-controls"><label className="q-field"><span className="q-field__label">Project for applicable limits</span>
       <select className="q-input" value={projectId} onChange={event => setProjectId(event.target.value)}>
         <option value="">Choose a project</option>
         {projects.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
       </select>
     </label>
-    <Button onClick={() => setRefresh(value => value + 1)}>Refresh usage</Button>
+    <Button onClick={() => setRefresh(value => value + 1)}>Refresh usage</Button></div>
     {error ? <Notice error={error} message="" /> : !usage ? <p role="status">Loading usage…</p> : <>
-      <p>AI uses today ({usage.day} UTC): <strong>{usage.used + usage.reserved}{project?.aiDailyLimit !== null && project?.aiDailyLimit !== undefined ? ` of ${project.aiDailyLimit}` : ""}</strong></p>
-      <p>{usage.used} dispatched · {usage.reserved} reserved · {usage.refunded} refunded (not counted). Resets at {usage.resetsAt} (00:00 UTC).</p>
+      <div className="account-usage">
+        <p>AI uses today <strong>{usage.used + usage.reserved}{project?.aiDailyLimit !== null && project?.aiDailyLimit !== undefined ? ` of ${project.aiDailyLimit}` : ""}</strong></p>
+        <p className="account-muted">Resets at <time dateTime={usage.resetsAt}>00:00 UTC</time>.</p>
+        <details><summary>Usage breakdown</summary>
+          <p>{usage.used} dispatched · {usage.reserved} reserved · {usage.refunded} refunded and excluded from the total</p>
+        </details>
+      </div>
       {!project ? <p>Choose a project to see its limits.</p> : <>
-        <p>Limits for {project.name}. Project owner: {project.ownerId}.</p>
-        {project.aiUnavailable && <p>AI unavailable in this project: {project.aiUnavailable} Daily allowance unavailable.</p>}
-        <p>Writable collaborators: {project.effectiveMembers} effective, {project.assignedMembers} assigned; owner benefit limit: {project.writableMembers === null ? "Unlimited" : project.writableMembers}. The owner is excluded; viewers do not consume writable capacity.</p>
+        <h3>Limits for {project.name}</h3>
+        {project.aiUnavailable && <p>AI unavailable in this project: {project.aiUnavailable}</p>}
+        <p>Writable collaborators: {project.effectiveMembers} with write access, {project.assignedMembers} assigned · owner benefit limit: {project.writableMembers === null ? "Unlimited" : project.writableMembers}. The owner and viewers do not count toward this limit.</p>
         {project.selectionRequired && <p>The project owner must select writable collaborators before assigned members can write.</p>}
-        <p>Compile policy allowance for you in this project: {project.compileSeconds} seconds per job. Worker and execution caps can lower the actual timeout. This is not a daily compile budget.</p>
+        <p>Compile timeout: {project.compileSeconds} seconds per job. Worker and execution limits may shorten it.</p>
       </>}
     </>}
   </section>;

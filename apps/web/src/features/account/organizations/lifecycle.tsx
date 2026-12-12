@@ -32,11 +32,8 @@ export function ManagedLifecycle(props: Props) {
   const recipients = props.members.filter(member => member.canReceiveProjects);
   return <section className="organization-member account-stack" aria-labelledby="managed-lifecycle-title">
     <h3 id="managed-lifecycle-title">Automatic managed lifecycle</h3>
-    <p>Opt in to scheduled logical account deletion after an administrator explicitly starts a lapse.
-      This does not infer a lapse from billing or membership and does not securely erase stored data.</p>
-    <p>Both intervals are absolute days from the lapse timestamp, not consecutive waiting periods.
-      Defaults are soft deletion on day 60 and final account deletion on day 90.
-      Due stages run on the host scheduler's next tick; downtime can skip directly to final deletion.</p>
+    <p>Only an administrator can start a lapse. Billing and membership changes never start one. Scheduled deletion does not securely erase stored data.</p>
+    <p>Both deadlines count from the start of the lapse. By default, soft deletion occurs on day 60 and final deletion on day 90. If the scheduler misses both deadlines, it can proceed directly to final deletion when it resumes.</p>
     <Notice {...action} />
     {schedule ? <>
       <p role="status">{!schedule.settings.enabled ? "Schedule disabled. No automatic transitions will run."

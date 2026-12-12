@@ -159,7 +159,7 @@ test("composed language settings, Unicode selection actions and caret completion
     expect((await projectDocument(context, scope)).text).toBe(original);
     await capture("review");
     await page.getByRole("button", { name: "Accept all", exact: true }).click();
-    await waitForRenderedText(page, "Accepted 1 edits");
+    await waitForRenderedText(page, "Accepted 1 edit");
     expect((await projectDocument(context, scope)).text).toBe(original.replace("naïve", "refined"));
     // Completion at an empty caret uses a zero-length editable range.
     await source.press("Control+End");
@@ -170,7 +170,7 @@ test("composed language settings, Unicode selection actions and caret completion
     expect(provider.contexts.at(-1)?.files[0]).toMatchObject({ from: beforeCompletion.length, to: beforeCompletion.length, text: "" });
     expect((await projectDocument(context, scope)).text).toBe(beforeCompletion);
     await page.getByRole("button", { name: "Accept all", exact: true }).click();
-    await waitForRenderedText(page, "Accepted 1 edits");
+    await waitForRenderedText(page, "Accepted 1 edit");
     expect((await projectDocument(context, scope)).text).toBe(`${beforeCompletion}stable.`);
     await openSettings();
     await page.getByLabel("Enable language tools", { exact: true }).uncheck();

@@ -15,11 +15,11 @@ const storageKey = "quire.onboarding.billing-return.v1";
 test("billing continuation shares same-origin validation and persists only canonical plan/period data", () => {
   const origin = "https://quire.example.test";
   expect(accountReturnPath("/projects?filter=mine#recent", origin)).toBe("/projects?filter=mine#recent");
-  for (const target of ["https://outside.invalid/settings/billing?plan=x&period=year", "//outside.invalid/a", "javascript:alert(1)"]) {
+  for (const target of [`${origin}/settings/billing?plan=x&period=year`, "https://outside.invalid/settings/billing?plan=x&period=year", "//outside.invalid/a", "javascript:alert(1)"]) {
     expect(accountReturnPath(target, origin)).toBeNull();
     expect(billingReturnPath(target, origin)).toBeNull();
   }
-  expect(billingReturnPath(`${origin}/settings/billing?plan=price_year&period=year&token=not-progress#not-progress`, origin))
+  expect(billingReturnPath("/settings/billing?plan=price_year&period=year&token=not-progress#not-progress", origin))
     .toBe("/settings/billing?plan=price_year&period=year");
   expect(billingReturnPath("/settings/billing?plan=price_month&period=month", origin))
     .toBe("/settings/billing?plan=price_month&period=month");

@@ -3,6 +3,13 @@ import { join } from "node:path";
 import { certificate } from "./signed-idp";
 
 export async function ldapFixture() {
+  // Rootless Docker maps the host owner of the private certificate directory to container UID 0.
+  const info = Bun.spawn(["docker", "info", "--format", "{{json .SecurityOptions}}"], { stdout: "pipe", stderr: "inherit" });
+  const [options, infoExit] = await Promise.all([new Response(info.stdout).text(), info.exited]);
+  if (infoExit !== 0) throw new Error("Could not determine the Docker user mapping");
+  const rootless = options.includes('"name=rootless"');
+  const uid = rootless ? 0 : process.getuid?.() ?? 1000;
+  const gid = rootless ? 0 : process.getgid?.() ?? 1000;
   const cert = await certificate();
   const name = `quire-p2x-federation-${crypto.randomUUID()}`;
   const path = cert.path;
@@ -26,8 +33,8 @@ directory /directory
 access to * by dn.exact="cn=admin,dc=example,dc=test" manage by self read by anonymous auth
 `);
   const child = Bun.spawn(["docker", "run", "--name", name, "--publish", "127.0.0.1::636",
-    "--user", `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
-    "--mount", `type=bind,src=${path},dst=/fixture,readonly`, "--tmpfs", `/directory:uid=${process.getuid?.() ?? 1000},gid=${process.getgid?.() ?? 1000},mode=0700`,
+    "--user", `${uid}:${gid}`,
+    "--mount", `type=bind,src=${path},dst=/fixture,readonly`, "--tmpfs", `/directory:uid=${uid},gid=${gid},mode=0700`,
     "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "quire-p2x-federation-ldap:st_01a17c62"],
   { stdout: "pipe", stderr: "pipe" });
   let log = "";

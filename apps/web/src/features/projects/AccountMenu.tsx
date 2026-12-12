@@ -15,24 +15,26 @@ type AccountMenuProps = Pick<ProjectsPageProps, "client" | "navigate" | "onSessi
 const CLOSE_DELAY_MS = 150;
 
 export function AccountMenu({ client, navigate, onSessionChange, name, email, children }: AccountMenuProps) {
-  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"closed" | "hover" | "first" | "last">("closed");
+  const open = mode !== "closed";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // A mouse click arrives right after the hover that opened the menu; it must not close it again.
-  const hoverOpenedAt = useRef(0);
   const cancelClose = () => { clearTimeout(closeTimer.current); };
-  const show = () => { cancelClose(); if (!open) hoverOpenedAt.current = Date.now(); setOpen(true); };
-  const scheduleClose = () => { cancelClose(); closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS); };
+  const show = () => { cancelClose(); setMode(current => current === "closed" ? "hover" : current); };
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer.current = setTimeout(() => setMode(current => current === "hover" ? "closed" : current), CLOSE_DELAY_MS);
+  };
   useEffect(() => cancelClose, []);
 
   useEffect(() => {
     if (!open) return undefined;
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setMode("closed");
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
@@ -47,6 +49,10 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
       : (current + step + items.length) % items.length;
     items[next]?.focus();
   };
+
+  useEffect(() => {
+    if (mode === "first" || mode === "last") focusItem(mode);
+  }, [mode]);
 
   const signOut = async () => {
     setBusy(true); setError("");
@@ -64,13 +70,18 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
   return <div ref={root} className="p-account-menu" onPointerEnter={event => { if (event.pointerType === "mouse") show(); }}
     onPointerLeave={event => { if (event.pointerType === "mouse") scheduleClose(); }}
     onKeyDown={event => {
-      if (event.key === "Escape" && open) { event.preventDefault(); setOpen(false); trigger.current?.focus(); }
-      else if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) { event.preventDefault(); focusItem(event.key === "ArrowDown" ? 1 : -1); }
+      if (event.key === "Escape" && open) { event.preventDefault(); setMode("closed"); trigger.current?.focus(); }
+      else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const down = event.key === "ArrowDown";
+        if (event.target === trigger.current) setMode(down ? "first" : "last");
+        else focusItem(down ? 1 : -1);
+      }
       else if (open && (event.key === "Home" || event.key === "End")) { event.preventDefault(); focusItem(event.key === "Home" ? "first" : "last"); }
     }}
-    onBlur={event => { if (!(event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget))) setOpen(false); }}>
+    onBlur={event => { if (!(event.relatedTarget instanceof Node && root.current?.contains(event.relatedTarget))) setMode("closed"); }}>
     <Button ref={trigger} variant="ghost" className="p-account" aria-label="Account settings" title={name}
-      aria-haspopup="menu" aria-expanded={open} onClick={() => { if (Date.now() - hoverOpenedAt.current < 400) return; setOpen(current => !current); }}>
+      aria-haspopup="menu" aria-expanded={open} onClick={() => setMode(current => current === "closed" || current === "hover" ? "first" : "closed")}>
       {children}
     </Button>
     {open && <div className="p-account-pop">
@@ -79,10 +90,10 @@ export function AccountMenu({ client, navigate, onSessionChange, name, email, ch
           {name && <strong>{name}</strong>}
           {email && <span>{email}</span>}
         </div>}
-        <button type="button" role="menuitem" className="p-account-item" onClick={() => { setOpen(false); navigate("/settings/profile"); }}>
+        <button type="button" role="menuitem" tabIndex={-1} className="p-account-item" onClick={() => { setMode("closed"); navigate("/settings/profile"); }}>
           <Icon name="settings" size={16} />Settings
         </button>
-        <button type="button" role="menuitem" className="p-account-item" disabled={busy} onClick={() => { void signOut(); }}>
+        <button type="button" role="menuitem" tabIndex={-1} className="p-account-item" disabled={busy} onClick={() => { void signOut(); }}>
           <Icon name="logout" size={16} />{busy ? "Logging out…" : "Log out"}
         </button>
         {error && <p className="p-account-error" role="alert">{error}</p>}

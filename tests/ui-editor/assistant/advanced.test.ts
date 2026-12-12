@@ -36,7 +36,7 @@ test("uploads a consented image through real HTTP and executes the selected imag
     name: "fixture.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6ZQAAAABJRU5ErkJggg==", "base64"),
   });
-  await waitForRenderedText(browser.page, "1 images attached");
+  await waitForRenderedText(browser.page, "1 image attached");
   // When the user explicitly sends the image request.
   await browser.page.getByLabel("Message the assistant").fill("Transcribe this image as a table");
   await sendAndRefresh(browser.page, app);

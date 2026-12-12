@@ -54,7 +54,7 @@ test("opens a real diagnostic as consented exact context, reviews its fix and re
   expect((await projectDocument(context, scope)).text).toBe(original.broken);
   await page.screenshot({ path: `${setup.evidence}/source-linked-unaccepted.png` });
   await page.getByRole("button", { name: "Accept all", exact: true }).click();
-  await waitForRenderedText(page, "Accepted 1 edits");
+  await waitForRenderedText(page, "Accepted 1 edit");
   const fixed = await projectDocument(context, scope);
   expect(fixed.text).toBe(original.broken.replace(command, "% reviewed compiler fix"));
   using compiled = nextApplicationEvent(app, event => event.topic === "job.changed"

@@ -26,9 +26,11 @@ test("shows actual unconfigured requirements in both themes and widths", async (
         // Then readiness and requirements come from the actual adapter availability.
         expect(await page.getByRole("button", { name: "Connect Zotero", exact: true }).isDisabled()).toBe(true);
         const availability = await responseData(await context.request.get("/api/connections/availability"), endpoints.connectionAvailability.output);
+        const providers = page.getByRole("list", { name: "Connection providers" });
+        for (const summary of await providers.getByText("Setup requirements", { exact: true }).all()) await summary.click();
         for (const provider of ["github", "gitlab", "zotero", "mendeley", "dropbox", "git"]) {
           expect(availability[provider]?.enabled).toBe(false);
-          expect(await page.getByRole("list", { name: "Connection providers" }).innerText()).toContain(availability[provider]?.reason ?? "");
+          expect(await providers.innerText()).toContain(availability[provider]?.reason ?? "");
         }
         await capture(page, `connections-unconfigured-${width}-${colorScheme}-after`);
       } finally { await context.close(); }

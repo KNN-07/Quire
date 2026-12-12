@@ -210,7 +210,7 @@ describe("independent current-source editor visual matrix", () => {
               await page.locator(".qe-mobile-tabs").getByRole("button", { name: "Files", exact: true }).click();
               await drawer.observed;
               await page.screenshot({ path: `${evidence}/${base}-files.png` });
-              await page.getByText("File actions", { exact: true }).click();
+              await page.getByLabel("File actions", { exact: true }).click();
               await page.screenshot({ path: `${evidence}/${base}-file-actions.png` });
               await page.keyboard.press("Escape");
               await page.keyboard.press("Escape");

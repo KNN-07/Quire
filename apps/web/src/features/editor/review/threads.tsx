@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Event, Thread } from "@quire/contracts";
 import { Button, Icon, EmptyState, Spinner } from "../../../ui";
@@ -22,12 +22,17 @@ export function ThreadsPanel(props: ReviewPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [live, setLive] = useState(false);
 
+  const latestRead = useRef(0);
+  const currentStatus = useRef(status);
+  currentStatus.current = status;
   const load = useCallback(async () => {
+    const read = ++latestRead.current;
     const page = editorValue(await client.call(endpoints.threadsList, {
       params: { p: workspace.scope.projectId },
-      query: { branch: workspace.scope.branch, status },
+      query: { branch: workspace.scope.branch, status: currentStatus.current },
       body: undefined, headers: workspace.requestHeaders,
     }));
+    if (read !== latestRead.current) return;
     const records = await Promise.all(page.items.map(async item => {
       const response = await client.callWithMetadata(endpoints.threadGet, {
         params: { p: workspace.scope.projectId, t: item.id },
@@ -37,8 +42,8 @@ export function ThreadsPanel(props: ReviewPanelProps) {
       if (version === null) throw new TypeError("Thread response omitted its version");
       return { thread: editorValue(response.result), version };
     }));
-    setThreads(records);
-  }, [client, status, workspace]);
+    if (read === latestRead.current) setThreads(records);
+  }, [client, workspace]);
 
   const receiveEvent = useEffectEvent((event: Event) => {
     const action = event.topic === "review.changed" ? load() : refreshWorkspace();
@@ -49,8 +54,8 @@ export function ThreadsPanel(props: ReviewPanelProps) {
     void load().catch(failure => {
       if (!controller.signal.aborted) setError(errorMessage(failure));
     });
-    return () => controller.abort();
-  }, [load]);
+    return () => { latestRead.current++; controller.abort(); };
+  }, [load, status]);
   useEffect(() => {
     const controller = new AbortController();
     const subscription = subscribeProjectEvents({
@@ -86,7 +91,9 @@ export function ThreadsPanel(props: ReviewPanelProps) {
       <label className="quire-review__compact-label">Show<select value={status}
         onChange={event => {
           const next = event.currentTarget.value;
-          if (next === "open" || next === "resolved" || next === "all") setStatus(next);
+          if (next === "open" || next === "resolved" || next === "all") {
+            setThreads(null); setStatus(next);
+          }
         }}><option value="open">Open</option><option value="resolved">Resolved</option>
         <option value="all">All</option></select></label>
     </header>
@@ -116,7 +123,7 @@ export function ThreadsPanel(props: ReviewPanelProps) {
 
     {threads === null ? <div className="quire-review__loading"><Spinner label="Loading comments" /></div>
       : threads.length === 0 ? <EmptyState icon="comment" title={`No ${status === "all" ? "" : `${status} `}comments`}
-        description={canComment ? "Select source text and add the first anchored comment." : "There are no comments to review."} />
+        description={canComment && status !== "resolved" && !selectionSize ? "Select text in the source to comment on a passage." : undefined} />
       : <ol className="quire-thread-list">{threads.map(record => {
         const { thread } = record;
         const threadAnchor = thread.anchor;
@@ -180,10 +187,13 @@ export function ThreadsPanel(props: ReviewPanelProps) {
               setReplies(current => ({ ...current, [thread.id]: "" }));
             });
           }}><label>Reply<input required value={replies[thread.id] ?? ""}
-              onChange={event => setReplies(current => ({ ...current, [thread.id]: event.currentTarget.value }))}
-              placeholder="Reply to this thread" /></label><Button size="small" type="submit">Reply</Button></form>}
+              onChange={event => {
+                const value = event.currentTarget.value;
+                setReplies(current => ({ ...current, [thread.id]: value }));
+              }}
+              placeholder="Reply to this thread" /></label><Button size="small" type="submit" busy={busy === `reply-${thread.id}`}>Reply</Button></form>}
           {workspace.access.capabilities.edit && <div className="quire-thread__actions">
-            <Button size="small" variant={thread.resolved ? "neutral" : "dark"}
+            <Button size="small" variant={thread.resolved ? "neutral" : "dark"} busy={busy === `state-${thread.id}`}
               onClick={() => void run(`state-${thread.id}`, async () => {
                 editorValue(await client.call(endpoints.threadState, {
                   params: { p: workspace.scope.projectId, t: thread.id }, query: {},

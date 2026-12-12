@@ -44,11 +44,7 @@ export function AssistantRunProgress({ run, children }: {
         {runStates[run.status]}{active ? ` · ${stageLabels[active.kind]}` : ""}
       </p>
     </header>
-    {(run.status === "failed" || run.status === "timeout") && <p className="qa-assistant__progress-note">This run stopped before publishing a result.
-      No edits were applied by this run. Review the error in Run details, check your message and selected context,
-      then use <strong>Regenerate (new use)</strong> to start a new request. If it fails again, ask an administrator
-      to check the provider and project policy.</p>}
-    {run.status === "succeeded" && run.mode === "agent" && <p className="qa-assistant__progress-note">Generation does not accept proposed edits.</p>}
+    {(run.status === "failed" || run.status === "timeout") && <p className="qa-assistant__progress-note">No edits were applied. Check the error in Run details and review your message and context before trying again.</p>}
     {run.steps.length ? <>
       <ol className="qa-assistant__steps" aria-label="Recorded run steps" role="list">
         {run.steps.map(step => <li key={step.kind} data-step-kind={step.kind} data-step-status={step.status}

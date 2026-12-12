@@ -102,7 +102,6 @@ export function Identity({ client }: { readonly client: AdminClient }) {
   }
   return <>
     <div className="admin-row admin-page-heading"><h1>Authentication</h1><Button onClick={() => setRefresh(previous => previous + 1)} disabled={busy || loading}>Reload identity</Button></div>
-    <p className="admin-muted">Operator-only SAML, OIDC and LDAP configuration. Keep a password-enabled break-glass operator before enforcing SSO.</p>
     {loading && <Spinner label="Loading identity configuration" />}
     {message && <p role="status" className="admin-message">{message}</p>}
     {config && <form className="admin-form" onSubmit={event => {
@@ -165,10 +164,10 @@ export function Identity({ client }: { readonly client: AdminClient }) {
     {config && <ScimToken client={client} />}
     {result !== undefined && <section aria-label="Identity test operation"><DataView value={result} /></section>}
     <Modal open={confirm} onClose={() => { if (!busy) setConfirm(false); }} title="Confirm identity policy"
-      description="This may change how every account signs in. Ensure the break-glass user can still sign in with a password."
+      description="This may change how every account signs in. Check that the recovery operator can sign in with a password."
       footer={<><Button disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" busy={busy} onClick={() => void save()}>Confirm identity save</Button></>}>
       <p>Protocol: {pending?.protocol.toUpperCase()}. Require SSO: {pending?.requireSso ? "yes" : "no"}.</p>
-      <p>Break-glass user: {pending?.breakGlassUserId}</p>
+      <p>Recovery operator: {pending?.breakGlassUserId}</p>
     </Modal>
   </>;
 }

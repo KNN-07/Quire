@@ -8,6 +8,7 @@ type Props = {
   readonly hunks: readonly GitHunk[];
   readonly layout: DiffLayout;
   readonly target: CompareTarget;
+  readonly hasStaged: boolean;
   readonly rendered: {
     readonly operation: { readonly status: string; readonly errorCode: string | null };
     readonly previewUrl: string | null;
@@ -76,11 +77,13 @@ function SplitHunk(props: HunkProps) {
 }
 
 export function DiffView(props: Props) {
-  const selected = props.hunks;
+  const staged = props.target === "staged";
+  const selected = staged ? props.hunks.filter(hunk => hunk.staged) : props.hunks;
+  const path = props.hunks[0]?.path;
   return <main className="git-diff" aria-label="Git comparison">
     <header className="git-diff__toolbar">
-      <div><strong className={selected[0] ? undefined : "git-diff__none"}>{selected[0]?.path ?? "No changed file selected"}</strong>
-        <span>Working tree vs HEAD ({shortOid(props.head)})</span></div>
+      <div><strong title={path} className={path ? undefined : "git-diff__none"}>{path ?? "No changed file selected"}</strong>
+        <span>{staged ? "Staged source" : "Working tree"} vs HEAD ({shortOid(props.head)})</span></div>
       <label>Compare
         <select value={props.target} onChange={event => props.onTarget(event.currentTarget.value === "staged" ? "staged" : "working")}>
           <option value="working">Working tree</option>
@@ -97,18 +100,18 @@ export function DiffView(props: Props) {
     </header>
     {props.layout === "rendered" ? <div className="git-rendered">
       {!props.rendered && <div className="git-empty"><h3>No rendered comparison yet</h3>
-        <p>Compile the exact {props.target} snapshot against the current named HEAD.</p>
-        <Button variant="primary" busy={props.busy} disabled={props.target === "staged" && !selected.some(hunk => hunk.staged)}
+        <p>{staged && !props.hasStaged ? "Stage changes to compare their PDF with HEAD." : `Compare the PDF for your ${staged ? "staged changes" : "working tree"} with HEAD.`}</p>
+        <Button variant="primary" busy={props.busy} disabled={staged && !props.hasStaged}
           onClick={props.onCompare}>Render comparison</Button></div>}
       {props.rendered && !props.rendered.previewUrl && <div className="git-empty">
         <h3>Rendered comparison {props.rendered.operation.status}</h3>
-        <p>{props.rendered.operation.errorCode ?? "The compiler publishes the preview when both immutable snapshots finish."}</p>
+        <p>{props.rendered.operation.errorCode ?? "The preview will appear when both versions finish compiling."}</p>
         <Button busy={props.busy} onClick={props.onRefreshRendered}>Check result</Button>
       </div>}
       {props.rendered?.previewUrl && <figure><img src={props.rendered.previewUrl} alt="Rendered PDF comparison preview" />
         <figcaption><Button onClick={props.onDownloadRendered}>Download comparison PDF</Button></figcaption></figure>}
     </div> : <div className="git-diff__scroll">
-      {selected.length === 0 ? <div className="git-empty"><Icon name="check2" size={24} /><h3>No source differences</h3><p>The working tree matches the branch.</p></div>
+      {selected.length === 0 ? <div className="git-empty"><Icon name="check2" size={24} /><h3>{staged ? "No staged changes" : "No source differences"}</h3>{staged && path && <p>Stage changes in this file to see them here.</p>}</div>
         : selected.map(hunk => props.layout === "split"
           ? <SplitHunk key={hunk.id} hunk={hunk} busy={props.busy} writable={props.writable}
             onStage={props.onStage} onDiscard={props.onDiscard} />

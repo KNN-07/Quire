@@ -40,7 +40,8 @@ export function FileTree({ files, selected, disabled, onSelect, onOpen }: Props)
     return left.length - right.length;
   })
     .filter(file => ![...collapsed].some(path => file.path.startsWith(`${path}/`)));
-  const tabStop = focused ?? selected ?? rows[0]?.id;
+  const tabStop = rows.some(file => file.id === focused) ? focused
+    : rows.some(file => file.id === selected) ? selected : rows[0]?.id;
   const toggle = (path: string, open: boolean) => setCollapsed(previous => {
     const next = new Set(previous);
     if (open) next.delete(path); else next.add(path);

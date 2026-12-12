@@ -22,7 +22,7 @@ const fields = {
 } as const;
 const checks = {
   editor: [["spellCheck", "Spell check"], ["autoCompile", "Compile on save"], ["autocomplete", "Autocomplete commands and references"], ["autoClose", "Auto-close brackets and environments"], ["cursors", "Show collaborators’ cursors"]],
-  ai: [["inlineCompletion", "Inline completions"], ["errorAssist", "Offer Fix with AI on compile errors"], ["citationWebSearch", "Search the web for citations"], ["aiBranch", "Default future edit approvals to a new branch"], ["shareAiChat", "Default future conversation choice to shared"]],
+  ai: [["inlineCompletion", "Inline completions"], ["errorAssist", "Offer Fix with AI on compile errors"], ["citationWebSearch", "Search the web for citations"], ["aiBranch", "Suggest a new branch for AI edits"], ["shareAiChat", "Suggest a shared conversation"]],
   git: [["compileBeforeCommit", "Compile before every commit"]],
 } as const;
 export type PreferenceTab = keyof typeof fields;
@@ -32,8 +32,7 @@ export function PreferenceForm(props: SettingsProps & { readonly tab: Preference
   const [generation, setGeneration] = useState(0);
   const title = { editor: "Editor", ai: "AI assistant", git: "Git preferences" }[props.tab];
   return <Panel title={title}>
-    {props.tab === "ai" && <p className="account-muted">{props.account.capabilities["ai"]?.reason ?? "Model invocation depends on the configured AI provider and project policy. Saving preferences does not enable a provider."}</p>}
-    {props.tab === "ai" && <p className="account-muted">Approve proposed edits in the Assistant and choose which branch to apply them to. Create or Open selects a shared conversation for future messages.</p>}
+    {props.tab === "ai" && <p className="account-muted">{props.account.capabilities["ai"]?.reason ?? "AI requires a configured provider and permission in the project."}</p>}
     <form key={generation + ":" + preferences.version} className="account-form" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       void action.run(async () => {
@@ -54,7 +53,7 @@ export function PreferenceForm(props: SettingsProps & { readonly tab: Preference
           {fields[props.tab].map(([name, label, options]) => <Select key={name} label={label} name={name} options={options} defaultValue={preferences[name]} />)}
           {props.tab === "editor" && <Field label="Font size" name="fontSize" type="number" min={10} max={24} step={1} defaultValue={preferences.fontSize} required />}
           {props.tab === "ai" && <><Field label="Model" name="aiModel" defaultValue={preferences.aiModel ?? ""} hint="Leave blank to use the server default." />
-            <Field label="Citation sources" name="citationProviders" defaultValue={preferences.citationProviders.join(", ")} hint="Comma-separated configured provider identifiers" /></>}
+            <Field label="Citation sources" name="citationProviders" defaultValue={preferences.citationProviders.join(", ")} hint="Enter provider IDs separated by commas." /></>}
         </div>
         {props.tab === "editor" && <label className="q-field"><span className="q-field__label">Custom dictionary words (one per line)</span><textarea className="q-input" name="customWords" defaultValue={preferences.customWords.join("\n")} /></label>}
         {checks[props.tab].map(([name, label]) => <Check key={name} name={name} label={label} checked={preferences[name]} />)}

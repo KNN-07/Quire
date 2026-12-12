@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { endpoints, resultSchema } from "@quire/contracts";
 import { mkdir, stat } from "node:fs/promises";
 import { rejects } from "node:assert/strict";
 import { FederationConfigurations, emptyConfig } from "../../../../services/adapters/federation";
@@ -33,10 +34,16 @@ test("unconfigured LDAP stays disabled and Back removes entered directory creden
     const context = await browser.browser.newContext({ baseURL: app.url.origin });
     try {
       const page = await context.newPage();
+      const options = page.waitForResponse(response => new URL(response.url()).pathname === endpoints.authOptions.path);
       await page.goto("/sign-in", { waitUntil: "domcontentloaded" });
-      await waitForRenderedText(page, "LDAP bind secret");
+      const result = resultSchema(endpoints.authOptions.output).parse(await (await options).json());
+      if ("error" in result) throw new Error(result.error.message);
+      const directoryOption = result.data.providers.find(item => item.id === "ldap");
+      expect(directoryOption?.capability.enabled).toBe(false);
+      expect(directoryOption?.capability.reason).toContain("LDAP bind secret");
+      await page.getByLabel("Email", { exact: true }).waitFor();
       const option = page.getByRole("button", { name: "Continue with Institutional directory", exact: true });
-      expect(await option.isDisabled()).toBe(true);
+      expect(await option.count()).toBe(0);
       expect(await page.getByLabel("Directory password", { exact: true }).count()).toBe(0);
       const configured = await configurations.get();
       await app.application.runtime.uow.run(tx => configurations.save(tx, {

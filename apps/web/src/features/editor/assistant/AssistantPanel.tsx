@@ -30,11 +30,11 @@ const followUps: readonly Suggestion[] = [
 ];
 function persistenceMessage(status: PersistenceStatus): string | null {
   switch (status.kind) {
-    case "connecting": return "Connecting to the source. Generation starts once it is synced.";
-    case "saving": return "Saving the source. Generation starts once it is saved.";
+    case "connecting": return "Connecting to the source…";
+    case "saving": return "Saving the source…";
     case "saved": return null;
-    case "offline": return "Source offline. Reconnect before using AI; local edits are retained.";
-    case "recovery": return `${status.code}: ${status.message}. Reopen a fresh document; do not overwrite retained local edits.`;
+    case "offline": return "Reconnect to use the assistant. Your local edits are still here.";
+    case "recovery": return `${status.code}: ${status.message}. Copy your retained edits before reopening the document.`;
     case "closed": return `Source closed: ${status.reason}`;
     default: return assertNever(status);
   }
@@ -69,8 +69,8 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
   const idle = !state.busy && !composer.running;
   return <>
     <section aria-label="Assistant messages" className="qa-assistant__messages">
-      {!messages.length && !state.run && <div className="qa-assistant__empty">
-        <p>Ask about your document, or select Propose edits to review a diff before applying it.</p>
+      {!messages.length && !state.run && !state.threadContext && !state.diagnosticFix && <div className="qa-assistant__empty">
+        {state.workspace.access.capabilities.edit && <p>Choose Propose edits to review changes before applying them.</p>}
         <Suggestions items={starters} state={state} composer={composer} />
       </div>}
       {items}
@@ -90,10 +90,11 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
       </article>)}
     </section>}
     {state.run && idle && <div className="qa-assistant__actions">
+      {composer.retryDraft && <span className="qa-assistant__fine">Retry with the message and context below.</span>}
       <Button size="small" disabled={!state.online || !composer.canRegenerate}
         onClick={() => void state.execute(() => composer.generate("regenerate"))}>Regenerate (new use)</Button>
     </div>}
-    {state.run && idle && <Suggestions title="Try next" items={followUps} state={state} composer={composer} />}
+    {state.run && idle && !composer.pending && <Suggestions title="Try next" items={followUps} state={state} composer={composer} />}
   </>;
 }
 function Settings({ state }: { readonly state: AssistantState }) {
@@ -102,7 +103,7 @@ function Settings({ state }: { readonly state: AssistantState }) {
     <p>{state.availability}</p>
     <p>{state.usage ? `${state.usage.month} usage · ${state.usage.used} used · ${state.usage.reserved} reserved · ${state.usage.refunded} refunded`
       : "Loading usage"}</p>
-    <p className="qa-assistant__fine">Nothing is applied to your files until you accept. Generation and regeneration use the shared daily allowance.</p>
+    <p className="qa-assistant__fine">Each request, including a retry, counts toward the shared daily allowance.</p>
     <AssistantConversation state={state} />
     <AssistantPreferences state={state} />
   </section>;

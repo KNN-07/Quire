@@ -66,13 +66,13 @@ export function InstitutionTemplates({ client, organizationId, navigate }: {
         params: { o: organizationId, id: template.templateId }, query: {},
         body: { expectedVersion: template.version },
       }));
-      featured.reload(); candidates.reload(); setMessage("Template removed from featured selection.");
+      featured.reload(); candidates.reload(); setMessage("Template removed.");
     } catch (error) { setMessage(errorMessage(error)); }
     finally { setBusy(false); }
   }
   return <article className="qm-card" aria-label="Featured templates">
     <h2>Featured templates</h2>
-    <p>Selected by this institution from published, approved source versions. Copies remain independent.</p>
+    <p>Choose a template to start your own copy. Later changes to the template won’t affect your project.</p>
     {featured.loading ? <Spinner label="Loading featured templates" /> : featured.error
       ? <p role="alert">{featured.error}</p> : !featured.data?.length ? <p>No featured templates are currently available.</p>
         : featured.data.map(template => <div key={template.id}>
@@ -82,7 +82,7 @@ export function InstitutionTemplates({ client, organizationId, navigate }: {
         </div>)}
     {canManage && <section aria-label="Manage featured templates">
       <h3>Manage featured templates</h3>
-      <p>Select a published version. Later source edits and publications do not update this selection.</p>
+      <p>Choose a published version. To feature a newer version, select it here.</p>
       {candidates.error && <p role="alert">{candidates.error}</p>}
       <label>Published template <select aria-label="Published template" value={candidate} onChange={event => setCandidate(event.currentTarget.value)}>
         <option value="">Choose a published template</option>

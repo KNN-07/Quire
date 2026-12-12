@@ -71,7 +71,15 @@ test("dashboard avatar follows each authenticated account and reloads its saved 
         await page.screenshot({ path: `${evidence}/${width}-${colorScheme}.png` });
       }
     }
+    await account.press("ArrowUp");
+    const logout = page.getByRole("menuitem", { name: "Log out", exact: true });
+    await logout.waitFor();
+    expect(await logout.evaluate(button => button === document.activeElement)).toBe(true);
+    await logout.press("Escape");
+    expect(await account.evaluate(button => button === document.activeElement)).toBe(true);
     await account.click();
+    const profile = page.getByRole("menuitem", { name: "Settings", exact: true });
+    await profile.click();
     await page.getByRole("heading", { name: "Profile", exact: true }).waitFor();
     expect(new URL(page.url()).pathname).toBe("/settings/profile");
     await page.close(); await other.close();

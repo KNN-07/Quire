@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArtifactSchema, IdSchema, endpoints } from "@quire/contracts";
 import type { Artifact, HistoryVersion } from "@quire/contracts";
-import { Button, Icon } from "../../../ui";
+import { Button } from "../../../ui";
 import { editorValue } from "../shared";
 import type { EditorClient, EditorWorkspace } from "../shared";
 import { useArtifact } from "./artifact";
@@ -131,8 +131,7 @@ export function PdfComparison({ client, workspace, onError }: {
         onClick={() => void compare()}>Compare PDFs</Button>
       {busy && <Button onClick={end}>Stop waiting</Button>}
     </div>
-    {error && <p role="alert">{error}</p>}
-    {busy && <p role="status">Compiling both historical snapshots and comparing rendered pages…</p>}
+
     {result && <div className="q-pdf-toolbar" aria-label="Changed PDF pages">
       <span>{result.regions.length} changed {result.regions.length === 1 ? "page" : "pages"}:</span>
       {result.regions.map(region => <Button key={region.page} onClick={() =>
@@ -140,13 +139,17 @@ export function PdfComparison({ client, workspace, onError }: {
       <Button aria-pressed={pdfView} onClick={() => setPdfView(!pdfView)}>{pdfView ? "View page regions" : "View diff PDF"}</Button>
       {data && !pdfView && <a className="q-button q-button--neutral q-button--regular"
         href={data.url} download={data.name}>Download diff PDF</a>}
-      <p>Visual changes can include reflow. They are not semantic source differences.</p>
+      <p>Text reflow can change several pages at once.</p>
     </div>}
     {data && result ? pdfView ? <PdfViewer data={data} browser={false} location={page} onError={onError} /> :
       <DifferencePages client={client} workspace={workspace} result={result}
         page={page?.page ?? result.regions[0]?.page ?? 1} /> :
-      <div className="q-pdf-body q-pdf-empty"><p>{loading ? "Loading historical revisions…" : <><Icon name="columns" size={28} />
-        <strong>{versions.length < 2 ? "Nothing to compare yet" : "Choose two revisions"}</strong><span>{versions.length < 2 ?
-        "Save two history revisions to compare their compiled PDFs." : "Choose two revisions and compare their rendered PDFs."}</span></>}</p></div>}
+      <div className="q-pdf-body q-pdf-empty">{error ? <p role="alert">{error}</p> :
+        <p role={busy ? "status" : undefined}>{loading ? "Loading revisions…" : busy ? "Compiling and comparing both revisions…"
+          : result ? "Loading comparison…" : versions.length < 2 ? <><strong>Nothing to compare yet</strong>
+          <span>PDF comparison needs two saved revisions.</span></>
+          : !canCompile ? <strong>PDF comparison requires compile access.</strong>
+          : <strong>Choose two revisions</strong>}</p>}
+      </div>}
   </div>;
 }

@@ -4,13 +4,12 @@
 .project-benefits .admin-resource{display:grid;gap:var(--q-space-7)}
 .project-benefits__scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;align-items:end;gap:var(--q-space-5)}
 .project-benefits__scope>*{min-inline-size:0}
+.project-benefits__scope .admin-label{align-self:start}
 .project-benefits__actions{display:flex;flex-wrap:wrap;gap:var(--q-space-5)}
 .project-benefits__number{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:var(--q-space-7)}
 .project-benefits .admin-message{color:var(--q-error)}
 @media(max-width:700px){
   .project-benefits__scope,.project-benefits__number{grid-template-columns:minmax(0,1fr)}
-  .project-benefits{font-size:var(--q-text-dialog)}
-  .project-benefits-confirm{font-size:var(--q-text-dialog)}
   .project-benefits input,.project-benefits select,.project-benefits .q-button{font-size:inherit;min-block-size:var(--q-touch-target)}
 }
 /* Outrank the shared admin heading margins so the grid gap owns this rhythm. */
@@ -19,5 +18,8 @@
 .project-benefits .admin-resource{padding:var(--q-space-8)}
 .project-benefits .admin-resource>p{margin:calc(-1 * var(--q-space-3)) 0 0;color:var(--q-secondary)}
 .project-benefits__scope .q-button{margin-block-start:0}
-@media(min-width:701px){.project-benefits__scope .q-button{min-block-size:var(--q-field-height)}}
+@media(min-width:701px){
+  .project-benefits__scope .q-button{min-block-size:var(--q-field-height)}
+  .project-benefits__scope:has(.q-field__hint) .q-button{align-self:start;margin-block-start:calc(var(--q-text-form) * var(--q-line-body) + var(--q-space-2))}
+}
 .project-benefits__actions .q-button{margin-block-start:0}

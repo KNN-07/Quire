@@ -8,10 +8,22 @@ import "./benefits.css";
 
 type Access = ResponseOf<typeof endpoints.accessGet>;
 
+function ProjectLimits({ workspace }: { readonly workspace: EditorWorkspace }) {
+  const { compileSeconds, historyDays, trackChanges } = workspace.access.benefits;
+  return <dl className="quire-benefits__limits" aria-label="Project limits">
+    <div><dt>Compile time</dt><dd>{compileSeconds} {compileSeconds === 1 ? "second" : "seconds"}</dd></div>
+    <div><dt>History</dt><dd>{historyDays === null ? "Unlimited" : `${historyDays} ${historyDays === 1 ? "day" : "days"}`}</dd></div>
+    <div><dt>Tracked proposals</dt><dd>{trackChanges ? "Allowed" : "Not available"}</dd></div>
+  </dl>;
+}
+
 export function AccessRoleSummary({ workspace }: { readonly workspace: EditorWorkspace }) {
   const { role, effectiveRole, capacityLimited } = workspace.access;
-  return <p className="quire-review__fine">Assigned role: {role}. Effective role: {effectiveRole}{capacityLimited
-    ? " (read-only until the owner frees a writable place)" : ""}.</p>;
+  return <>
+    {(role === "editor" || role !== effectiveRole || capacityLimited) && <p className="quire-review__fine">Assigned role: {role}. Effective role: {effectiveRole}.
+      {capacityLimited && " Ask the owner to select you for writable access."}</p>}
+    <ProjectLimits workspace={workspace} />
+  </>;
 }
 
 export function WritableMembers({ props, access, version, reload }: {
@@ -44,10 +56,6 @@ export function WritableMembers({ props, access, version, reload }: {
   }, [access, version, dirty]);
 
   if (workspace.access.role !== "owner" || !workspace.access.capabilities.manageAccess) return null;
-  // Unlimited capacity with automatic selection: every Editor and Reviewer is writable, so the
-  // people list above already says everything this section would.
-  if (capacity === null && access.writableSelection.memberIds === null && selected === null
-    && !access.writableSelection.selectionRequired) return null;
   const candidates = access.members.filter(member => member.memberId !== null
     && (member.role === "editor" || member.role === "reviewer"));
   const count = selected === null ? candidates.length : selected.length;
@@ -72,7 +80,7 @@ export function WritableMembers({ props, access, version, reload }: {
         setFailedVersion(response.error.code === "STALE_VERSION");
       } else {
         setDirty(false); await reload();
-        setSuccess("Writable selection saved. Assigned roles and existing history are preserved.");
+        setSuccess("Writable selection saved.");
       }
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
@@ -81,11 +89,11 @@ export function WritableMembers({ props, access, version, reload }: {
     data-writable-version={version} data-selection-required={access.writableSelection.selectionRequired}>
     <header className="quire-benefits__header"><h3 id="writable-members-title">Writable collaborators</h3>
       <span className="quire-benefits__count">{access.writableSelection.effectiveCount} effective · {capacity === null ? "Unlimited capacity" : `${capacity} writable ${capacity === 1 ? "place" : "places"}`}</span></header>
-    <p className="quire-benefits__hint">Editors and Reviewers each use a writable place. Unselected people keep their role and history but can only view until selected again.</p>
+    <ProjectLimits workspace={workspace} />
     {access.writableSelection.selectionRequired && <PanelMessage tone="error">
-      Selection required. Current assignments exceed capacity; no Editor or Reviewer is writable until the owner selects a group that fits.
+      Selection required. Editors and reviewers can only view until you choose who can write.
     </PanelMessage>}
-    <form className="quire-benefits__form" onSubmit={event => { event.preventDefault(); void save(); }}>
+    <form className="quire-benefits__form" data-automatic={selected === null && !dirty && !stale && candidates.length > 0} onSubmit={event => { event.preventDefault(); void save(); }}>
       <label className="quire-benefits__mode">Selection mode<select value={selected === null ? "automatic" : "explicit"} disabled={busy || stale}
         onChange={event => {
           setSelected(event.currentTarget.value === "automatic" ? null : candidates.flatMap(member =>
@@ -95,7 +103,8 @@ export function WritableMembers({ props, access, version, reload }: {
         <option value="automatic">Automatic (all assigned)</option>
         <option value="explicit">Choose collaborators</option>
       </select></label>
-      <ul className="quire-benefits__members">
+      {selected !== null && <p className="quire-benefits__hint">Unselected collaborators keep their role and history but can only view.</p>}
+      {selected !== null && <ul className="quire-benefits__members">
         {candidates.map(member => {
           const id = member.memberId;
           const candidate = id !== null && (member.role === "editor" || member.role === "reviewer");
@@ -111,19 +120,19 @@ export function WritableMembers({ props, access, version, reload }: {
                 }} />
               <span className="quire-review__avatar" aria-hidden="true">{initials(member.user.name)}</span>
               <span><strong>{member.user.name}</strong><span>Assigned: {member.role} · Effective: {member.effectiveRole}</span>
-                {member.capacityLimited && <span>Read-only: writable capacity. Assigned role preserved.</span>}
+                {member.capacityLimited && <span>View only for now.</span>}
               </span>
             </label>
           </li>;
         })}
-      </ul>
-      {candidates.length === 0 && <p className="quire-benefits__empty">No Editors or Reviewers are assigned. Invite a named collaborator above.</p>}
+      </ul>}
+      {candidates.length === 0 && <p className="quire-benefits__empty">Invite an editor or reviewer to manage their access here.</p>}
       {stale && <PanelMessage tone="error">Access changed while this selection was open. Reload access and review current roles and capacity before saving again.</PanelMessage>}
       <div className="quire-benefits__actions">
-        <span className="quire-benefits__selected" data-over={overCapacity || undefined}>{count} selected{capacity === null ? "" : ` of ${capacity} places`}.
-          {overCapacity ? " Deselect collaborators or increase the owner's benefits before saving." : ""}</span>
+        {selected !== null && <span className="quire-benefits__selected" data-over={overCapacity || undefined}>{count} selected{capacity === null ? "" : ` of ${capacity} ${capacity === 1 ? "place" : "places"}`}.
+          {overCapacity ? " Choose fewer collaborators to fit the limit." : ""}</span>}
         <Button size="small" variant="ghost" disabled={busy} onClick={() => void reloadCurrent()}>Reload access</Button>
-        <Button size="small" type="submit" busy={busy} disabled={!dirty || overCapacity || stale}>Save writable selection</Button>
+        {(dirty || selected !== null) && <Button size="small" type="submit" busy={busy} disabled={!dirty || overCapacity || stale}>Save writable selection</Button>}
       </div>
     </form>
     {error && <PanelMessage tone="error">{error}</PanelMessage>}

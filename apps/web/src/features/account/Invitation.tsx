@@ -32,7 +32,7 @@ export function Invitation(props: AccountPageProps & { readonly kind?: "project"
       if (controller.signal.aborted) return;
       if ("error" in result) {
         if (result.error.code === "UNAUTHENTICATED") setSignIn(true);
-        else setError(result.error.message);
+        else setError(result.error.code === "NOT_FOUND" ? "This invitation link is invalid or no longer available." : result.error.message);
       } else setPreview({ invitation: result.data.invitation, name: "organizationName" in result.data ? result.data.organizationName : result.data.projectName });
       setLoading(false);
     }).catch((failure: unknown) => {
@@ -53,13 +53,16 @@ export function Invitation(props: AccountPageProps & { readonly kind?: "project"
       </> : preview && invitation ? <>
         <h2>{preview.name}</h2>
         <p>Invited email: {invitation.email}</p><p>Requested access: {invitation.role}</p>
-        {accepted ? <Button variant="primary" onClick={() => props.navigate(kind === "organization" ? "/settings/organizations" : `/projects/${invitation.projectId}/edit`)}>{kind === "organization" ? "Open organizations" : "Open project"}</Button>
+        {accepted || invitation.status === "accepted" ? <>
+          {!accepted && <p role="status">This invitation is accepted.</p>}
+          <Button variant="primary" onClick={() => props.navigate(kind === "organization" ? "/settings/organizations" : `/projects/${invitation.projectId}/edit`)}>{kind === "organization" ? "Open organizations" : "Open project"}</Button>
+        </>
           : invitation.status !== "pending" ? <p>This invitation is {invitation.status}. Ask the owner for a new invitation if you still need access.</p>
           : !token ? <p>The invitation token is missing. Open the complete link from your invitation email.</p>
           : <>
             <p>Expires <time dateTime={invitation.expiresAt}>{new Date(invitation.expiresAt).toLocaleString()}</time>.</p>
-            <p>Accepting adds this account to the {kind}. Opening this page grants no access.</p>
-            {kind === "organization" && <p>Membership does not assign a licensed seat. An organization administrator can assign one separately after acceptance.</p>}
+            <p>Accepting adds this account to the {kind}.</p>
+            {kind === "organization" && <p>Membership does not include a licensed seat. An administrator can assign one later.</p>}
             <Button variant="primary" busy={action.busy} onClick={() => void action.run(async () => {
               const input = { params: { id: invitation.id }, query: {},
                 body: { token, expectedVersion: invitation.version }, headers: mutationHeaders() };

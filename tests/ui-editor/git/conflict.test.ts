@@ -47,7 +47,9 @@ test("T12 exposes structured conflicts and completes a version-fenced browser re
   expect(await page.getByRole("heading", { name: "Resolve merge conflicts" }).count()).toBe(1);
   const resolvedText = source.replace("\\begin{document}", "\\begin{document}\nBrowser resolved");
   await page.getByLabel("Resolved source").fill(resolvedText);
+  // The merge response can arrive before Git finishes refreshing the branch.
   const complete = page.getByTestId("git-complete-merge");
+  await page.locator('[data-testid="git-complete-merge"]:enabled').waitFor();
   expect(await complete.isEnabled()).toBe(true);
   using completed = nextApplicationEvent(app, event =>
     event.topic === "operation.changed" && event.payload.status === "succeeded");

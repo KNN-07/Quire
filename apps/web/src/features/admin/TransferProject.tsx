@@ -58,7 +58,6 @@ export function TransferProject({ client, user, onComplete }: {
       footer={<><Button disabled={busy} onClick={() => setKey(null)}>Cancel</Button>
         <Button variant="danger" busy={busy} onClick={() => void transfer()}>Transfer project</Button></>}>
       <p>Transfer {project?.name} from {user.name} to {recipient?.name}?</p>
-      <p>This changes the project's owner. The server checks current account and project eligibility.</p>
       {error && <p role="alert">{error}</p>}
     </Modal>
   </section>;

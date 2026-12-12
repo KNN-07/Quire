@@ -55,14 +55,16 @@ export function OrganizationDetail(props: Props) {
   return <Panel title={organization?.name ?? "Organization details"}>
     <Notice {...action} />
     <Button busy={action.busy} onClick={() => { void action.run(() => load()); }}>Refresh organization</Button>
-    {!loaded ? <p role="status">Loading organization details...</p> : organization && <>
-      <p className="organization-access">Organization membership: <strong>{access?.role ?? "None"}</strong></p>
-      <p>Installation operator: <strong>{access?.operator ? "Yes" : "No"}</strong></p>
-      <p>{organization.kind} / {organization.slug} / version {organization.version}</p>
-      <p>Domains: {organization.domains.join(", ") || "None"}</p>
+    {!loaded ? !action.error && <p role="status">Loading organization details…</p> : organization && <>
+      <div className="organization-access">
+        <p>Organization membership: <strong>{access?.role ?? "None"}</strong></p>
+        <p>Installation operator: <strong>{access?.operator ? "Yes" : "No"}</strong></p>
+        <p>{organization.kind === "team" ? "Team" : "Institution"} · {organization.slug} · version {organization.version}</p>
+        <p>Domains: {organization.domains.join(", ") || "None"}</p>
+      </div>
       <h3>Members</h3>
       {!manager ? <p>Member directory and licensing require a manager or administrator. Your organization policy is shown below.</p> : <>
-        <p>Membership records identify accounts by ID. Managers can manage ordinary members; administrators can manage all roles. Licensed seats remain subject to the server's billing limits.</p>
+        <p>Managers can edit members. Administrators can edit all roles. Billing limits apply to licensed seats.</p>
         <a href={`/api/organizations/${organization.id}/members.csv`} download="members.csv">Download members CSV</a>
         <div className="account-stack">{members.map(member => <MemberEditor key={`${member.id}:${member.version}`} member={member} admin={admin} busy={action.busy} save={async (role, licensed) => {
           await action.run(async () => {
@@ -75,7 +77,7 @@ export function OrganizationDetail(props: Props) {
             await load(); action.setMessage("Membership removed.");
           });
         }} />)}</div>
-        {organization.kind === "team" ? <><details><summary>Add an existing account</summary><p>This grants membership immediately to an active verified account. It does not send a pending invitation.</p>
+        {organization.kind === "team" ? <><details><summary>Add an existing account</summary><p>An active, verified account joins immediately without an invitation.</p>
           <form className="account-form" onSubmit={event => {
             event.preventDefault(); const form = new FormData(event.currentTarget);
             void action.run(async () => {
@@ -90,7 +92,7 @@ export function OrganizationDetail(props: Props) {
           </form>
         </details>
         <h3>Pending invitations</h3>
-        <p>Recipients must sign in with the invited verified email and accept. Invitations do not create accounts or assign licensed seats.</p>
+        <p>Recipients must sign in with the verified address you invite and accept the invitation. They need an existing account. Assign licensed seats separately.</p>
         <form className="account-form" aria-label="Invite organization member" onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           void action.run(async () => {
@@ -126,8 +128,8 @@ export function OrganizationDetail(props: Props) {
         canAuthorizeLifecycle={access?.role === "admin"} />}
       {admin && <OrganizationSaml client={props.client} organizationId={organization.id} />}
       {admin && organization.kind === "institution" && <InstitutionReconfirmationSettings {...props} organizationId={organization.id} />}
-      <h3>Current organization policy</h3>
-      <p>This is the organization policy, not a prediction of an individual project's effective benefits.</p>
+      <h3>Organization policy</h3>
+      <p className="account-muted">Individual projects may have different limits.</p>
       <PolicyEditor key={organization.version} policy={organization.policy} editable={admin} busy={action.busy} save={async policy => {
         await action.run(async () => {
           unwrap(await props.client.call(endpoints.organizationPolicyPatch, { params: { o: organization.id }, query: {}, body: { ...policy, expectedVersion: organization.version } }));
@@ -173,8 +175,8 @@ function PolicyEditor({ policy, editable, busy, save }: {
   }}>
     <fieldset disabled={!editable || busy} className="organization-policy">
       <legend>{editable ? "Edit policy" : "Read-only policy (administrator required)"}</legend>
-      {numbers.map(([name, label]) => <Field key={name} label={label} name={name} type="number" min={name === "compileSeconds" ? 1 : 0} max={name === "compileSeconds" ? 600 : undefined} step={1} required={name === "compileSeconds"} defaultValue={policy[name] ?? ""} />)}
-      <p>Leave optional numeric limits blank for no organization limit.</p>
+      <div className="account-fields">{numbers.map(([name, label]) => <Field key={name} label={label} name={name} type="number" min={name === "compileSeconds" ? 1 : 0} max={name === "compileSeconds" ? 600 : undefined} step={1} required={name === "compileSeconds"} defaultValue={policy[name] ?? ""} />)}</div>
+      <p>Leave an optional field blank to remove the organization limit.</p>
       <Select label="AI mode" name="ai" defaultValue={policy.ai} options={[["off", "Off"], ["ask", "Ask"], ["agent", "Agent"]]} />
       <Select label="Sharing" name="sharing" defaultValue={policy.sharing} options={[["named", "Named accounts"], ["organization", "Organization"], ["anyone", "Anyone"]]} />
       {checks.map(([name, label]) => <Check key={name} name={name} label={label} checked={policy[name]} />)}

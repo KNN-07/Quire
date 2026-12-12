@@ -80,7 +80,7 @@ Persistent externalized figure.
         uploads.push({ name, mimeType: artifact.mime, buffer: await readFile(`${evidence}/${name}`) });
       }
       await openSurface(page, { path: `/projects/${project.id}/edit`, selector: '.qe-main .cm-content[contenteditable="true"]' });
-      await page.getByText("File actions", { exact: true }).click();
+      await page.getByLabel("File actions", { exact: true }).click();
       const uploaded = page.waitForResponse(response => response.request().method() === "POST"
         && response.url().endsWith(`/projects/${project.id}/uploads`));
       await page.getByLabel("Upload files", { exact: true }).setInputFiles(uploads);
@@ -92,13 +92,13 @@ Persistent externalized figure.
         && event.aggregateId === project.id && event.payload.resourceId === scope.fileId);
       const editor = page.getByRole("textbox", { name: "Source: main.tex", exact: true });
       await editor.click(); await editor.press("ControlOrMeta+A"); await page.keyboard.insertText(reused); await saved.promise;
-      await page.getByText("PDF options", { exact: true }).click();
+      await page.getByLabel("PDF options", { exact: true }).click();
       const cleared = page.waitForResponse(response => response.request().method() === "DELETE"
         && response.url().endsWith(`/projects/${project.id}/compile-cache`));
       await page.getByRole("button", { name: "Clear generated cache", exact: true }).click();
       expect((await cleared).status()).toBe(200);
       if (await page.locator(".q-pdf-options").evaluate(node => node.hasAttribute("open"))) {
-        await page.getByText("PDF options", { exact: true }).click();
+        await page.getByLabel("PDF options", { exact: true }).click();
       }
       const rebuilt = await compile();
       for (const file of files) {
