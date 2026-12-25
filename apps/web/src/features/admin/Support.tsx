@@ -5,6 +5,8 @@ import { Button, EmptyState, RelativeTime, Spinner, StatusBadge } from "../../ui
 import type { AdminClient } from "./api";
 import { downloadBytes, errorMessage } from "./api";
 import { DataView } from "./DataView";
+import { codeLabel } from "./labels";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 export function Support({ client, path, navigate }: {
@@ -33,17 +35,18 @@ export function Support({ client, path, navigate }: {
   }
   return <section aria-labelledby="admin-support-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-support-title">Support</h1>
+      <Button onClick={operations.refresh}>Refresh</Button>
       <Button variant="primary" busy={busy} onClick={() => void generate()}>Generate diagnostics</Button></div>
     <p className="admin-muted">Quire stores redacted diagnostic bundles on this server. You can download one to share with support.</p>
     {error && <p role="alert">{error}</p>}
     {selected.success ? <OperationDetails key={selected.data} client={client} id={selected.data} />
       : requested && <p role="alert">This operation link is invalid.</p>}
-    <div className="admin-row"><h2>Recent operations</h2><Button onClick={operations.refresh}>Refresh</Button></div>
+    <h2>Recent operations</h2>
     {operations.error ? <p role="alert">{operations.error}</p> : operations.loading ? <Spinner label="Loading operations" />
-      : operations.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
+      : operations.resource?.data.items.length ? <div className="admin-user-table admin-operations-list"><table className="admin-table admin-table--actions">
         <thead><tr><th>Operation</th><th>Created</th><th>Status</th><th>Progress</th><th>Actions</th></tr></thead>
         <tbody>{operations.resource.data.items.map(operation => <tr key={operation.id}>
-          <td data-label="Operation">{operation.kind}</td>
+          <td data-label="Operation">{codeLabel(operation.kind)}</td>
           <td data-label="Created"><RelativeTime value={operation.createdAt} /></td>
           <td data-label="Status"><StatusBadge state={operation.status} /></td><td data-label="Progress">{Math.round(operation.progress * 100)}%</td>
           <td data-label="Actions"><Button size="small" onClick={() => navigate(`/admin/support?operation=${operation.id}`)}>View details</Button></td>
@@ -57,9 +60,9 @@ export function Support({ client, path, navigate }: {
 function OperationDetails({ client, id }: { readonly client: AdminClient; readonly id: Id }) {
   const operation = useAdminResource(client, endpoints.operationGet, { params: { id }, query: {}, body: undefined });
   return <section className="admin-policy" aria-label="Operation details">
-    <div className="admin-row"><h2>Operation details</h2><Button onClick={operation.refresh}>Refresh status</Button></div>
+    <SettingsRow title="Operation details" description={<Button onClick={operation.refresh}>Refresh status</Button>}>
     {operation.error ? <p role="alert">{operation.error}</p> : operation.loading ? <Spinner label="Loading operation" />
-      : operation.resource && <OperationResult client={client} operation={operation.resource.data} />}
+      : operation.resource && <OperationResult client={client} operation={operation.resource.data} />}</SettingsRow>
   </section>;
 }
 
@@ -85,8 +88,8 @@ function OperationResult({ client, operation }: { readonly client: AdminClient; 
     finally { setBusy(false); }
   }
   return <>
-    <dl className="admin-values"><div><dt>Task</dt><dd>{operation.kind}</dd></div>
-      <div><dt>Status</dt><dd>{operation.status}</dd></div>
+    <dl className="admin-values"><div><dt>Task</dt><dd>{codeLabel(operation.kind)}</dd></div>
+      <div><dt>Status</dt><dd><StatusBadge state={operation.status} /></dd></div>
       <div><dt>Progress</dt><dd><progress max={1} value={operation.progress} aria-label="Operation progress" /> {Math.round(operation.progress * 100)}%</dd></div>
     </dl>
     {operation.errorCode && <p role="alert">{operation.errorCode}</p>}

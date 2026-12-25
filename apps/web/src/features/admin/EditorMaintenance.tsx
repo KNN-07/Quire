@@ -4,6 +4,7 @@ import type { ResponseOf } from "@quire/contracts";
 import { Button, Field, Modal, Spinner } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 export function EditorMaintenance({ client }: { readonly client: AdminClient }) {
@@ -31,13 +32,13 @@ function MaintenanceForm({ client, policy, refresh }: {
     finally { setBusy(false); }
   }
   const changed = closed !== policy.closed || message !== policy.message;
-  return <section className="admin-policy"><h2>Editor maintenance</h2>
-    <p>Editing is currently {policy.closed ? "closed" : "open"}. Source reads and downloads remain available during maintenance.</p>
+  return <section className="admin-policy">
+    <SettingsRow title="Editor maintenance" description={<p>Editing is currently {policy.closed ? "closed" : "open"}. Source reads and downloads remain available during maintenance.</p>}>
     <form className="admin-form" onSubmit={event => { event.preventDefault(); if (changed) { setError(""); setConfirm(true); } }}>
       <label className="admin-check"><input type="checkbox" checked={closed} onChange={event => setClosed(event.currentTarget.checked)} />Close editing temporarily</label>
       <Field label="Message for collaborators" value={message} onChange={event => setMessage(event.currentTarget.value)} />
-      <Button type="submit" disabled={!changed || busy}>Review maintenance change</Button>
-    </form>
+      <Button type="submit" variant="primary" disabled={!changed || busy}>Review maintenance change</Button>
+    </form></SettingsRow>
     <Modal open={confirm} title={closed === policy.closed ? "Update maintenance message" : closed ? "Close editing" : "Reopen editing"} onClose={() => { if (!busy) setConfirm(false); }}
       footer={<><Button disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button>
         <Button busy={busy} variant={closed ? "danger" : "primary"} onClick={() => void save()}>Confirm change</Button></>}>

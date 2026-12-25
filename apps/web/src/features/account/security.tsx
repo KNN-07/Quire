@@ -23,6 +23,7 @@ export function Security(props: SettingsProps) {
   const [exportJob, setExportJob] = useState<Operation | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const action = useAction();
+  const exporting = useAction();
   const deletion = useAction();
   function closeDeletion() {
     if (deletion.busy) return;
@@ -31,7 +32,7 @@ export function Security(props: SettingsProps) {
   }
   async function loadSessions(signal?: AbortSignal) {
     const response = await props.client.call(endpoints.sessionList, listInput, signal);
-    const page = unwrap(response); setSessions(page.items);
+    const page = unwrap(response); setSessions(page.items.toSorted((left, right) => Number(right.current) - Number(left.current)));
   }
   useEffect(() => {
     const controller = new AbortController();
@@ -41,10 +42,14 @@ export function Security(props: SettingsProps) {
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [props.client]);
-  return <Panel title="Sign-in & SSO">
+  return <><Panel title="Sign-in & SSO">
     <LinkedIdentities {...props} />
-    <AccountManagement {...props} />
-    <h3>Active sessions</h3>
+  </Panel>
+  <AccountManagement {...props} />
+  <Panel title="Active sessions" action={<Button disabled={sessions.every(session => session.current)} busy={action.busy} onClick={() => { void action.run(async () => {
+      unwrap(await props.client.call(endpoints.sessionRevokeOthers, { params: {}, query: {}, body: {} }));
+      await loadSessions(); action.setMessage("Other sessions revoked.");
+    }); }}>Sign out other sessions</Button>}>
     {loading && <p role="status">Loading sessions…</p>}
     {sessionError && <><Notice error={sessionError} message="" /><Button onClick={() => { void action.run(async () => { await loadSessions(); setSessionError(""); }); }}>Reload sessions</Button></>}
     {!loading && !sessionError && sessions.length === 0 && <p>No active sessions were returned. Sign in again if this is unexpected.</p>}
@@ -60,24 +65,24 @@ export function Security(props: SettingsProps) {
         }); }}>Revoke session</Button>}
       </div>
     </li>)}</ul>
-    <Button disabled={sessions.every(session => session.current)} busy={action.busy} onClick={() => { void action.run(async () => {
-      unwrap(await props.client.call(endpoints.sessionRevokeOthers, { params: {}, query: {}, body: {} }));
-      await loadSessions(); action.setMessage("Other sessions revoked.");
-    }); }}>Sign out other sessions</Button>
     <Notice {...action} />
-    <h3>Export account data</h3>
-    <Button busy={action.busy} onClick={() => { void action.run(async () => {
+  </Panel>
+  <Panel title="Export account data">
+    <p className="account-muted">Download your account details as a JSON file.</p>
+    <Button busy={exporting.busy} onClick={() => { void exporting.run(async () => {
       setExportJob(unwrap(await props.client.call(endpoints.accountExport, { params: {}, query: {}, body: {}, headers: mutationHeaders() })));
     }); }}>Request account export</Button>
     {exportJob && <div className="account-stack"><p role="status">Export: {exportJob.status}{exportJob.errorCode ? ` · ${exportJob.errorCode}` : ""}</p>
       {exportJob.status === "succeeded" && exportJob.result !== null ? <Button onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(exportJob.result, null, 2)], { type: "application/json" }));
         const link = document.createElement("a"); link.href = url; link.download = "quire-account.json"; link.click(); URL.revokeObjectURL(url);
-      }}>Download account data</Button> : <Button busy={action.busy} onClick={() => { void action.run(async () => {
+      }}>Download account data</Button> : <Button busy={exporting.busy} onClick={() => { void exporting.run(async () => {
         setExportJob(unwrap(await props.client.call(endpoints.operationGet, { params: { id: exportJob.id }, query: {}, body: undefined })));
       }); }}>Refresh export status</Button>}
     </div>}
-    <h3>Delete account</h3>
+    <Notice {...exporting} />
+  </Panel>
+  <Panel title="Delete account">
     <p className="account-muted">Transfer or delete all projects you own, including archived and trashed projects. Each organization needs another active administrator.</p>
     {props.account.user.managedBy !== null && <p>Your organization controls deletion while your account is managed.</p>}
     <Button variant="danger" disabled={props.account.user.managedBy !== null} onClick={() => setConfirmDelete(true)}>Delete account…</Button>
@@ -98,5 +103,5 @@ export function Security(props: SettingsProps) {
         <Notice {...deletion} /><div className="account-actions"><Button onClick={closeDeletion} disabled={deletion.busy}>Cancel</Button><Button type="submit" variant="danger" busy={deletion.busy} onKeyDown={event => { if (event.key === "Enter") event.stopPropagation(); }}>Permanently delete account</Button></div>
       </form>
     </Modal>}
-  </Panel>;
+  </Panel></>;
 }

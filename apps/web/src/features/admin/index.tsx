@@ -45,15 +45,15 @@ export function AdminPage({ path, client, navigate }: AdminPageProps) {
     const controller = new AbortController();
     setLoading(true);
     setOverview(null);
-    setDenied(false);
     void client.call(endpoints.adminOverview, { params: {}, query: {}, body: undefined }, controller.signal).then(response => {
       if (controller.signal.aborted) return;
       if ("error" in response) {
-        setDenied(["FORBIDDEN", "DENIED", "UNAUTHORIZED", "OPERATOR_REQUIRED"].includes(response.error.code));
-        setMessage(`${response.error.code}: ${response.error.message}`);
-      } else { setOverview(response.data); setMessage(""); }
+        const forbidden = ["FORBIDDEN", "DENIED", "UNAUTHORIZED", "OPERATOR_REQUIRED"].includes(response.error.code);
+        setDenied(forbidden);
+        setMessage(forbidden ? response.error.message : `${response.error.code}: ${response.error.message}`);
+      } else { setOverview(response.data); setDenied(false); setMessage(""); }
       setLoading(false);
-    }).catch((error: unknown) => { if (!controller.signal.aborted) { setMessage(errorMessage(error)); setLoading(false); } });
+    }).catch((error: unknown) => { if (!controller.signal.aborted) { setDenied(false); setMessage(errorMessage(error)); setLoading(false); } });
     return () => controller.abort();
   }, [client, refresh]);
   useEffect(() => {
@@ -63,8 +63,8 @@ export function AdminPage({ path, client, navigate }: AdminPageProps) {
   }, [section]);
   return <div className="admin-shell">
     <AppHeader className="admin-header" actions={<Button onClick={() => navigate("/projects")}><Icon name="arrowLeft" />Back to projects</Button>}>Server administration</AppHeader>
-    <div className="admin-body">
-      <nav className="admin-navigation" aria-label="Administration">
+    <div className={denied ? "admin-body admin-body--denied" : "admin-body"}>
+      {!denied && <><nav className="admin-navigation" aria-label="Administration">
         {navigation.map(item => <a key={item.id} href={item.id === "overview" ? "/admin" : `/admin/${item.id}`}
           aria-current={section === item.id ? "page" : undefined}
           onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); navigate(event.currentTarget.pathname); } }}><Icon name={item.icon} />{item.label}</a>)}
@@ -74,11 +74,12 @@ export function AdminPage({ path, client, navigate }: AdminPageProps) {
           onChange={event => navigate(event.currentTarget.value === "overview" ? "/admin" : `/admin/${event.currentTarget.value}`)}>
           {navigation.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
-      </label>
+      </label></>}
       <main key={section} className="admin-main" id="admin-content">
         {loading ? <Spinner label="Checking operator access" /> : !overview
           ? <section className="admin-denied"><Icon name={denied ? "lock" : "warning"} size={28} /><h1>{denied ? "Operator access denied" : "Administration unavailable"}</h1>
             <p role="alert">{message}</p>
+            {denied && <p className="admin-muted">Ask an operator of this server to grant access to your account.</p>}
             <Button onClick={() => setRefresh(previous => previous + 1)}>Retry access check</Button></section>
           : <div className="admin-content">
             {section === "overview" ? <><Overview data={overview} refresh={() => setRefresh(previous => previous + 1)} navigate={navigate} /><CompileQueue client={client} navigate={navigate} /><EditorMaintenance client={client} /></>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { AdapterGrant, ResponseOf } from "@quire/contracts";
 import { Button } from "../../ui";
-import { Notice, Panel, readInput, Requirement, unwrap, useAction } from "./shared";
+import { capabilityLabel, Notice, Panel, readInput, Requirement, unwrap, useAction } from "./shared";
 import type { AccountPageProps } from "./shared";
 import { ConnectionForm } from "./connection-forms";
 import type { CredentialProvider } from "./connection-forms";
@@ -55,15 +55,14 @@ export function Connections({ client }: Pick<AccountPageProps, "client">) {
     });
     return () => controller.abort();
   }, [load]);
-  return <div className="connection-settings"><Panel title="Git & integrations">
+  return <div className="connection-settings"><Panel title="Git & integrations" action={<Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload connections</Button>}>
     {error && <Notice error={error} message="" />}
-    <Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload connections</Button>
     {!availability && !error && <p role="status">Loading provider availability...</p>}
     {availability && <ul className="account-list connection-providers" aria-label="Connection providers">
       {providers.map(([provider, label]) => {
         const capability = availability[provider];
         return <li key={provider}>
-          <div className="account-row"><span><strong>{label}</strong><small>{capability?.enabled ? "Configured" : capability?.state ?? "Not installed"}</small></span>
+          <div className="account-row"><span><strong>{label}</strong><small>{capability?.enabled ? "Configured" : capability ? capabilityLabel(capability.state) : "Not installed"}</small></span>
             <Button disabled={action.busy || !capability?.enabled} aria-expanded={provider === "zotero" || provider === "git" || (provider === "publisher" && options["publisher"]?.enrollment === "bearer") ? form === provider : undefined} onClick={() => {
               if (provider === "publisher" && options["publisher"]?.enrollment === "bearer") { setForm(provider); return; }
               switch (provider) {
@@ -86,9 +85,9 @@ export function Connections({ client }: Pick<AccountPageProps, "client">) {
     </ul>}
     <h3>Saved connections</h3>
     {connections === null && !error ? <p role="status">Loading connections...</p> : connections?.length === 0
-      ? <p>No saved connections. Configure a provider, then connect it above.</p>
+      ? <p className="account-muted">No saved connections. Configure a provider, then connect it above.</p>
       : <ul className="account-list connection-grants" aria-label="Saved connections">{connections?.map(connection => <li key={connection.id}>
-        <div className="account-row"><span><strong>{connection.label}</strong><small>{providers.find(([id]) => id === connection.provider)?.[1] ?? connection.provider} · {connection.state === "ready" ? "Connected" : connection.state === "disabled" ? "Disconnected" : connection.state} · Version {connection.version}</small></span>
+        <div className="account-row"><span><strong>{connection.label}</strong><small>{providers.find(([id]) => id === connection.provider)?.[1] ?? connection.provider} · {connection.state === "ready" ? "Connected" : connection.state === "disabled" ? "Disconnected" : connection.state}</small></span>
           <Button disabled={action.busy || connection.state !== "ready"} onClick={() => { void action.run(async () => {
             const current = (await currentConnections(client)).find(grant => grant.id === connection.id);
             if (!current) { await load(); action.setError("Connection no longer exists. Select a current connection."); return; }

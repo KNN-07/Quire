@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <a href="https://knn-07.github.io/Quire/"><img src="docs/images/editor.png" alt="The Quire editor: a project file tree, LaTeX source, the compiled PDF, and the Assistant showing a proposed edit that is waiting for review." width="100%"></a>
+  <a href="https://knn-07.github.io/Quire/"><img src="docs/images/editor.png" alt="The Quire editor: a project file tree, LaTeX source, the compiled PDF, and the project chat with messages between co-authors." width="100%"></a>
 </p>
 
 <p align="center"><em>The running application with a seeded example project and its compiled PDF.</em></p>

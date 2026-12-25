@@ -4,7 +4,7 @@ import type { Comment, Event } from "@quire/contracts";
 import { Button, EmptyState, Icon, Spinner } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
-import { errorMessage, initials, localTime, PanelMessage } from "./common";
+import { avatarTone, errorMessage, initials, localTime, PanelMessage } from "./common";
 import { subscribeProjectEvents } from "./events";
 
 export function ChatPanel({ client, workspace, document, refreshWorkspace }: ReviewPanelProps) {
@@ -112,7 +112,7 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
             && Date.parse(message.createdAt) - Date.parse(previous.createdAt) < 5 * 60_000;
           const name = own ? "You" : "Collaborator";
           return <li key={message.id} className={`quire-chat__message${own ? " quire-chat__message--own" : ""}${grouped ? " quire-chat__message--grouped" : ""}`}>
-            {!own && <span className="quire-review__avatar" aria-hidden="true">{grouped ? "" : initials(name)}</span>}
+            {!own && <span className="quire-review__avatar" data-tone={avatarTone(message.authorId)} aria-hidden="true">{grouped ? "" : initials(name)}</span>}
             <article>
               <header className={grouped ? "q-sr-only" : undefined}><strong>{name}</strong>
                 <time dateTime={message.createdAt}>{localTime(message.createdAt)}</time></header>
@@ -134,7 +134,7 @@ export function ChatPanel({ client, workspace, document, refreshWorkspace }: Rev
         <Button variant="primary" type="submit" className="quire-chat__send" aria-label="Send message"
           title="Send (Enter)" disabled={!enabled || !body.trim()} busy={busy}><Icon name="arrowUp" size={16} /></Button>
       </div>
-      <p className="quire-chat__hint">Shared with branch collaborators · Shift+Enter for new line</p>
+      <p className="quire-chat__hint">Visible to branch collaborators. Shift+Enter adds a line.</p>
     </form>
   </section>;
 }

@@ -104,7 +104,7 @@ export function TagDialog({ client, tag, onClose, onChanged }: {
     } catch (cause) { setError(errorMessage(cause)); }
     finally { setBusy(false); }
   }
-  return <Modal open title={tag ? "Edit tag" : "New tag"} onClose={onClose}>
+  return <Modal open title={tag ? "Edit tag" : "New tag"} className="p-tag-dialog" onClose={onClose}>
     <form className="p-stack p-tag-form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Field label="Tag name" required value={name} onChange={event => setName(event.target.value)} />
       <div className="p-tag-color">

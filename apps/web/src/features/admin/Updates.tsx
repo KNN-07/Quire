@@ -33,13 +33,13 @@ export function Updates({ client, navigate }: { readonly client: AdminClient; re
     finally { setBusy(false); }
   }
   return <section aria-labelledby="admin-updates-title">
-    <div className="admin-row admin-page-heading"><h1 id="admin-updates-title">Updates</h1><Button onClick={releases.refresh}>Check releases</Button></div>
+    <div className="admin-row admin-page-heading"><h1 id="admin-updates-title">Updates</h1><Button onClick={releases.refresh}>Refresh</Button></div>
     <p className="admin-muted">Only signed, compatible releases can be installed.</p>
     {operation && <div className="admin-message"><p role="status">Update request: {operation.status}.</p>
       <Button onClick={() => navigate(`/admin/support?operation=${operation.id}`)}>View progress</Button></div>}
     {error && <p role="alert">{error}</p>}
     {releases.error ? <p role="alert">{releases.error}</p> : releases.loading ? <Spinner label="Loading releases" />
-      : releases.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
+      : releases.resource?.data.items.length ? <div className="admin-user-table admin-releases-list"><table className="admin-table admin-table--actions">
         <thead><tr><th>Release</th><th>Signature</th><th>Compatible schemas</th><th>Scheduled</th><th>Actions</th></tr></thead>
         <tbody>{releases.resource.data.items.map(release => <tr key={release.id}>
           <td data-label="Release"><strong>{release.version}</strong><p>{release.notes}</p></td>
@@ -50,7 +50,7 @@ export function Updates({ client, navigate }: { readonly client: AdminClient; re
             onClick={() => { setSelected(release); setSchedule(""); setRequestedAt(null); setAutomatic(false); setRequestKey(crypto.randomUUID()); setError(""); }}>
             Schedule update</Button></td>
         </tr>)}</tbody>
-      </table></div> : <EmptyState icon="refresh" title="No releases available" />}
+      </table></div> : <EmptyState icon="refresh" title="No releases available" description="Signed releases published for this instance appear here." />}
     <div className="admin-row">{cursor && <Button onClick={() => setCursor(undefined)}>First page</Button>}
       {releases.resource?.data.nextCursor && <Button onClick={() => setCursor(releases.resource?.data.nextCursor ?? undefined)}>Next page</Button>}</div>
     <Modal open={selected !== null} title={selected ? `Install ${selected.version}` : "Schedule update"} onClose={() => { if (!busy) setSelected(null); }}

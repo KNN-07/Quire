@@ -5,6 +5,17 @@ import { Button } from "../../ui";
 import { errorMessage, value } from "./api";
 import type { ProjectsPageProps } from "./api";
 
+const operationLabels: Readonly<Record<string, string>> = {
+  "bulk-download": "Source download", "bulk-archive": "Archive projects", "bulk-trash": "Move projects to trash", "bulk-restore": "Restore projects",
+};
+const statusLabels = {
+  queued: "waiting to start", running: "in progress", succeeded: "done", failed: "failed", timeout: "timed out", canceled: "canceled",
+} as const satisfies Record<Operation["status"], string>;
+function operationLabel(kind: string) {
+  const words = kind.replaceAll(/[-_.]+/gu, " ").trim();
+  return operationLabels[kind] ?? `${words.charAt(0).toLocaleUpperCase()}${words.slice(1)}`;
+}
+
 export function OperationStatus({ operation: initial, client, navigate, onComplete, downloadable = false }: {
   readonly operation: Operation;
   readonly client: ProjectsPageProps["client"];
@@ -43,11 +54,11 @@ export function OperationStatus({ operation: initial, client, navigate, onComple
     finally { setBusy(false); }
   }
   return <section className="p-operation" aria-label="Operation status">
-    <p role="status">{operation.kind}: {operation.status} ({Math.round(operation.progress * 100)}%)</p>
-    {operation.errorCode && <p role="alert">{operation.errorCode}</p>}
+    <p role="status">{operationLabel(operation.kind)}: {statusLabels[operation.status]}{!finished && ` (${Math.round(operation.progress * 100)}%)`}</p>
+    {operation.errorCode && <p role="alert">Error code: {operation.errorCode}</p>}
     {error && <p role="alert">{error}</p>}
-    {!finished && <Button busy={busy} onClick={() => void refresh()}>Check status</Button>}
+    <div className="p-cluster">{!finished && <Button busy={busy} onClick={() => void refresh()}>Check status</Button>}
     {operation.status === "succeeded" && projectId.success && <Button onClick={() => navigate(`/projects/${projectId.data}/edit`)}>Open imported project</Button>}
-    {operation.status === "succeeded" && downloadable && <Button busy={busy} onClick={() => void download()}>Download source ZIP</Button>}
+    {operation.status === "succeeded" && downloadable && <Button busy={busy} onClick={() => void download()}>Download source ZIP</Button>}</div>
   </section>;
 }

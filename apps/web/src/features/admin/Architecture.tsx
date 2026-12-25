@@ -1,19 +1,19 @@
 import type { ResponseOf, endpoints } from "@quire/contracts";
-import { DataView } from "./DataView";
+import { StatusBadge } from "../../ui";
 import { CapabilityTable } from "./Overview";
 
 type Overview = ResponseOf<typeof endpoints.adminOverview>;
 export function Architecture({ overview }: { readonly overview: Overview }) {
   const api = overview.topology.find(component => component.role === "API");
   const adapters = overview.topology.filter(component => component !== api);
-  const height = Math.max(360, adapters.length * 132 + 96);
+  const height = Math.max(192, adapters.length * 132 + 60);
   const nodes = [
     ...(api ? [{ ...api, x: 48, y: height / 2 - 48, width: 300 }] : []),
     ...adapters.map((component, index) => ({ ...component, x: 496, y: 48 + index * 132, width: 424 })),
   ];
   return <>
-    <h1>Server architecture</h1>
-    <p>Components reported by this instance. Adapter configuration does not establish
+    <div className="admin-row admin-page-heading"><h1>Server architecture</h1></div>
+    <p className="admin-muted">Components reported by this instance. Adapter configuration does not establish
       provider health, network connectivity, replication, or a multi-host deployment.</p>
     {nodes.length === 0 ? <p role="status">No topology has been reported.</p> : <>
       <figure className="admin-architecture">
@@ -43,7 +43,13 @@ export function Architecture({ overview }: { readonly overview: Overview }) {
           <p>Reported: {component.state}</p></li>)}</ol>
     </>}
     {nodes.length > 0 && <details className="admin-topology-table"><summary>Topology table</summary>
-      <div className="admin-resource"><DataView value={overview.topology} /></div>
+      <div className="admin-resource"><table className="admin-table">
+        <thead><tr><th>Component</th><th>Backend</th><th>State</th></tr></thead>
+        <tbody>{overview.topology.map((component, index) => <tr key={`${component.role}-${index}`}>
+          <td data-label="Component">{component.role}</td><td data-label="Backend">{component.backend}</td>
+          <td data-label="State"><StatusBadge state={component.state} /></td>
+        </tr>)}</tbody>
+      </table></div>
     </details>}
     <h2>Reported capabilities</h2><CapabilityTable capabilities={overview.capabilities} />
   </>;

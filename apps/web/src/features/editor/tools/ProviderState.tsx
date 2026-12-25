@@ -31,7 +31,7 @@ export function ProviderState(props: ToolsPanelProps) {
     <dl>{Object.entries(capabilities ?? {}).filter(([name]) => /reference|zotero|mendeley|readcube|crossref|arxiv|semantic|dimension|doi|ai/i.test(name)).map(([name, capability]) =>
       <div key={name}><dt>{name}</dt><dd>{capability.state}{capability.reason ? `: ${capability.reason}` : ""}</dd></div>)}</dl>
     <ul>{connections.map(connection => <li key={connection.id}>{connection.provider}: {connection.label} ({connection.state})</li>)}</ul>
-    {capabilities && connections.length === 0 && <p>No personal provider connections.</p>}
+    {capabilities && connections.length === 0 && <p>No personal provider connections. <a href="/settings/git">Add one in account settings</a></p>}
     {cursor && <Button disabled={state.busy} onClick={() => void state.run(async () => {
       const page = editorValue(await props.client.call(endpoints.connectionsList, { params: {}, query: { cursor }, body: undefined }));
       setConnections(previous => [...previous, ...page.items]); setCursor(page.nextCursor);

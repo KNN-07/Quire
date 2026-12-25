@@ -4,6 +4,7 @@ import type { AdminUserSummary, Organization } from "@quire/contracts";
 import { Button, Field, Modal } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { codeLabel } from "./labels";
 import { TransferProject } from "./TransferProject";
 import { ProjectRecovery } from "./ProjectRecovery";
 
@@ -135,13 +136,13 @@ export function ManageUser({ client, user, onClose, onComplete }: DialogProps & 
         onChange={event => setOperator(event.currentTarget.checked)} />Instance operator</label>
       <label className="admin-check"><input type="checkbox" checked={suspended} disabled={deleted}
         onChange={event => setSuspended(event.currentTarget.checked)} />Suspend account access</label>
-      {!deleted && <section aria-label="Group memberships">
+      {!deleted && <section className="admin-dialog-group" aria-label="Group memberships">
         <h2>Groups</h2>
         {user.groups.length ? <ul className="admin-group-list">{user.groups.map(group => <li key={group.membership.id}>
-          <span>{group.name} <small>{group.membership.role}</small></span>
+          <span>{group.name} <small>{codeLabel(group.membership.role)}</small></span>
           <Button size="small" disabled={busy} onClick={() => void removeGroup(group)}>Remove<span className="q-sr-only"> from {group.name}</span></Button>
         </li>)}</ul> : <p className="admin-muted">No group memberships.</p>}
-        <div className="admin-row"><label className="admin-label admin-grow"><span>Add to group</span>
+        <div className="admin-row admin-field-row"><label className="admin-label admin-grow"><span>Add to group</span>
           <select value={organizationId} onChange={event => setOrganizationId(event.currentTarget.value)}>
             <option value="">Select a group</option>
             {organizations.filter(item => !user.groups.some(group => group.membership.organizationId === item.id))
@@ -149,9 +150,10 @@ export function ManageUser({ client, user, onClose, onComplete }: DialogProps & 
           </select>
         </label><Button disabled={!organizationId || busy} onClick={() => void addGroup()}>Add member</Button></div>
       </section>}
-      {!deleted && <section aria-label="Session access">
-        {revoking ? <><p>Revoke all active sessions for {user.name}?</p><Button variant="danger" busy={busy} onClick={() => void revoke()}>Confirm revocation</Button>
-          <Button disabled={busy} onClick={() => setRevoking(false)}>Keep sessions</Button></>
+      {!deleted && <section className="admin-dialog-group" aria-label="Session access">
+        <h2>Sessions</h2>
+        {revoking ? <><p>Revoke all active sessions for {user.name}?</p><div className="admin-row"><Button variant="danger" busy={busy} onClick={() => void revoke()}>Confirm revocation</Button>
+          <Button disabled={busy} onClick={() => setRevoking(false)}>Keep sessions</Button></div></>
           : <Button disabled={busy} onClick={() => setRevoking(true)}>Revoke sessions</Button>}
       </section>}
       <TransferProject client={client} user={user} onComplete={onComplete} />

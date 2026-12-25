@@ -15,12 +15,26 @@ export function replacementSpan(before: string, after: string) {
   };
 }
 
+/** Display only: a span that starts or ends mid-word grows to the word, so readers never see "W" + "orld". */
+function wholeWords(span: ReturnType<typeof replacementSpan>): ReturnType<typeof replacementSpan> {
+  const head = /[\p{L}\p{N}]+$/u.exec(span.prefix)?.[0] ?? "";
+  const tail = /^[\p{L}\p{N}]+/u.exec(span.suffix)?.[0] ?? "";
+  const opens = [span.removed, span.inserted].some(text => /^[\p{L}\p{N}]/u.test(text)) ? head : "";
+  const closes = [span.removed, span.inserted].some(text => /[\p{L}\p{N}]$/u.test(text)) ? tail : "";
+  return {
+    prefix: span.prefix.slice(0, span.prefix.length - opens.length),
+    removed: span.removed || opens || closes ? opens + span.removed + closes : "",
+    inserted: opens + span.inserted + closes,
+    suffix: span.suffix.slice(closes.length),
+  };
+}
+
 export function actorColor(id: string): number {
   return Array.from(id).reduce((value, character) => (value * 31 + character.charCodeAt(0)) >>> 0, 0) % 4;
 }
 
 export function ChangePreview({ before, after }: { readonly before: string; readonly after: string }) {
-  const span = replacementSpan(before, after);
+  const span = wholeWords(replacementSpan(before, after));
   const leading = span.prefix.split("\n");
   const trailing = span.suffix.split("\n");
   return <pre className="quire-change__source" aria-label="Replacement span with adjacent source context"><code>

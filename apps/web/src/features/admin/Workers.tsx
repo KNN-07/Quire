@@ -2,9 +2,11 @@ import { useState } from "react";
 import { z } from "zod";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf, Worker } from "@quire/contracts";
-import { Button, EmptyState, Field, Modal, Spinner, StatusBadge } from "../../ui";
+import { Button, EmptyState, Field, Modal, RelativeTime, Spinner, StatusBadge } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { runtimeLabels } from "./labels";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 type Policy = ResponseOf<typeof endpoints.workerPolicyGet>;
@@ -63,13 +65,13 @@ export function Workers({ client }: { readonly client: AdminClient }) {
     <p className="admin-muted">Draining a worker lets it finish its current job and stops new assignments.</p>
     {message && <p role="status" className="admin-message">{message}</p>}
     {workers.error ? <p role="alert">{workers.error}</p> : workers.loading ? <Spinner label="Loading workers" />
-      : workers.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
+      : workers.resource?.data.items.length ? <div className="admin-user-table admin-workers-list"><table className="admin-table admin-table--actions">
         <thead><tr><th>Worker</th><th>Pool</th><th>Status</th><th>Builds today</th><th>Last heartbeat</th><th>Actions</th></tr></thead>
         <tbody>{workers.resource.data.items.map(worker => { const version = versions?.[worker.id]; return <tr key={worker.id}>
           <td data-label="Worker"><code title={worker.id}>{worker.id.slice(0, 8)}</code></td>
           <td data-label="Pool">{pools.find(pool => pool.id === worker.poolId)?.name ?? "Unknown pool"}</td>
           <td data-label="Status"><StatusBadge state={worker.state} /></td><td data-label="Builds today">{worker.buildsToday}</td>
-          <td data-label="Last heartbeat"><time dateTime={worker.lastHeartbeat}>{new Date(worker.lastHeartbeat).toLocaleTimeString()}</time></td>
+          <td data-label="Last heartbeat"><RelativeTime value={worker.lastHeartbeat} /></td>
           <td data-label="Actions">{version === undefined
             ? <span className="admin-muted">{versions ? "Not managed by Quire" : "Unavailable"}</span>
             : <div className="admin-row">
@@ -114,19 +116,20 @@ function WorkerPolicy({ policy, client, onSaved }: { readonly policy: Policy; re
     } catch (failure) { setMessage(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <section className="admin-policy"><h2>Worker policy</h2>
+  return <section className="admin-policy">
+    <SettingsRow title="Worker policy" description={<p>Limits for managed workers and each compile they run.</p>}>
     <form className="admin-form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className="admin-settings-grid">
         <Field label="Minimum workers" type="number" min={0} max={max} required value={min} onChange={event => setMin(event.currentTarget.valueAsNumber)} />
         <Field label="Maximum workers" type="number" min={min} required value={max} onChange={event => setMax(event.currentTarget.valueAsNumber)} />
         <Field label="Compile timeout (seconds)" type="number" min={1} max={600} required value={timeout} onChange={event => setTimeout(event.currentTarget.valueAsNumber)} />
         <label className="admin-label">Sandbox<select value={sandbox} onChange={event => setSandbox(event.currentTarget.value === "docker" ? "docker" : "bwrap")}>
-          <option value="bwrap">Linux namespace isolation</option><option value="docker">Isolated container</option>
+          <option value="bwrap">{runtimeLabels.bwrap}</option><option value="docker">{runtimeLabels.docker}</option>
         </select></label>
       </div>
-      <Button type="submit" busy={busy}>Save policy</Button>
+      <Button type="submit" variant="primary" busy={busy}>Save policy</Button>
       {message && <p role="status">{message}</p>}
-    </form>
+    </form></SettingsRow>
   </section>;
 }
 

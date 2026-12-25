@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { BillingAccount, Invoice } from "@quire/contracts";
 import { Button } from "../../ui";
-import { mutationHeaders, Notice, unwrap, useAction } from "./shared";
+import { mutationHeaders, Notice, Panel, unwrap, useAction } from "./shared";
 import type { AccountPageProps } from "./shared";
 
 export function Payments({ client, billing }: Pick<AccountPageProps, "client"> & { readonly billing: BillingAccount }) {
@@ -25,8 +25,7 @@ export function Payments({ client, billing }: Pick<AccountPageProps, "client"> &
     });
     return () => controller.abort();
   }, [client, organizationId]);
-  return <div className="account-stack">
-    <h3>Payment method</h3>
+  return <><Panel title="Payment method">
     <p className="account-muted">Manage payment details on your configured provider’s hosted portal. Quire does not collect card details here.</p>
     <Button busy={action.busy} disabled={organizationId === null} onClick={() => { void action.run(async () => {
       if (organizationId === null) return;
@@ -34,8 +33,9 @@ export function Payments({ client, billing }: Pick<AccountPageProps, "client"> &
       location.assign(result.url);
     }); }}>Manage payment method</Button>
     <Notice {...action} />
-    <h3>Invoices</h3>
-    {error ? <><Notice error={error} message="" /><Button onClick={() => { void action.run(async () => { await load(); }); }}>Reload invoices</Button></> : organizationId === null ? <p>No organization billing account is selected.</p> : !invoices ? <p role="status">Loading invoices…</p> : invoices.length === 0 ? <p>No invoices have been issued.</p> : <>
+  </Panel>
+  <Panel title="Invoices">
+    {error ? <><Notice error={error} message="" /><Button onClick={() => { void action.run(async () => { await load(); }); }}>Reload invoices</Button></> : organizationId === null ? <p>No organization billing account is selected.</p> : !invoices ? <p role="status">Loading invoices…</p> : invoices.length === 0 ? <p className="account-muted">No invoices have been issued.</p> : <>
       <table className="account-table"><caption className="q-sr-only">Billing invoices</caption><thead><tr><th scope="col">Issued</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">File</th></tr></thead><tbody>{invoices.map(invoice => <tr key={invoice.id}>
         <td><time dateTime={invoice.issuedAt}>{new Date(invoice.issuedAt).toLocaleDateString(undefined, { year: "2-digit", month: "numeric", day: "numeric" })}</time></td>
         <td>{new Intl.NumberFormat(undefined, { style: "currency", currency: invoice.currency }).format(invoice.amountMinor / 100)}</td><td>{invoice.status}</td>
@@ -46,5 +46,5 @@ export function Payments({ client, billing }: Pick<AccountPageProps, "client"> &
         setInvoices([...invoices, ...page.items]); setNextCursor(page.nextCursor);
       }); }}>Load more invoices</Button>}
     </>}
-  </div>;
+  </Panel></>;
 }

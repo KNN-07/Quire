@@ -53,21 +53,20 @@ export function OrganizationDetail(props: Props) {
   }, [load, action.setError]);
   const admin = access?.role === "admin" || access?.operator === true;
   const manager = admin || access?.role === "manager";
-  return <Panel title={organization?.name ?? "Organization details"}>
-    <Notice {...action} />
-    <Button busy={action.busy} onClick={() => { void action.run(() => load()); }}>Refresh organization</Button>
-    {!loaded ? !action.error && <p role="status">Loading organization details…</p> : organization && <>
-      <div className="organization-access">
+  return <>
+    {(action.error || action.message) && <div className="organization-feedback"><Notice {...action} /></div>}
+    <Panel title={organization?.name ?? "Organization details"} action={<Button busy={action.busy} onClick={() => { void action.run(() => load()); }}>Refresh organization</Button>}>
+    {!loaded ? !action.error && <p role="status">Loading organization details…</p> : organization && <div className="organization-access">
         <p>Organization membership: <strong>{access?.role ?? "None"}</strong></p>
         <p>Installation operator: <strong>{access?.operator ? "Yes" : "No"}</strong></p>
         <p>{organization.kind === "team" ? "Team" : "Institution"} · {organization.slug} · version {organization.version}</p>
         <p>Domains: {organization.domains.join(", ") || "None"}</p>
-      </div>
-      <h3>Members</h3>
-      {!manager ? <p>Member directory and licensing require a manager or administrator. Your organization policy is shown below.</p> : <>
-        <p>Managers can edit members. Administrators can edit all roles. Billing limits apply to licensed seats.</p>
-        <a href={`/api/organizations/${organization.id}/members.csv`} download="members.csv">Download members CSV</a>
-        <div className="account-stack">{members.map(member => <MemberEditor key={`${member.id}:${member.version}`} member={member} admin={admin} busy={action.busy} save={async (role, licensed) => {
+      </div>}
+    </Panel>
+    {loaded && organization && <>
+      {!manager ? <Panel title="Members"><p>Member directory and licensing require a manager or administrator. Your organization policy is shown below.</p></Panel> : <><Panel title="Members" action={<a href={`/api/organizations/${organization.id}/members.csv`} download="members.csv">Download members CSV</a>}>
+        <p className="account-muted">Managers can edit members. Administrators can edit all roles. Billing limits apply to licensed seats.</p>
+        <div className="organization-rows">{members.map(member => <MemberEditor key={`${member.id}:${member.version}`} member={member} admin={admin} busy={action.busy} save={async (role, licensed) => {
           await action.run(async () => {
             unwrap(await props.client.call(endpoints.memberPatch, { params: { o: organization.id, id: member.id }, query: {}, body: { role, licensed, expectedVersion: member.version } }));
             await load(); action.setMessage("Membership saved.");
@@ -78,7 +77,7 @@ export function OrganizationDetail(props: Props) {
             await load(); action.setMessage("Membership removed.");
           });
         }} />)}</div>
-        {organization.kind === "team" ? <><details><summary>Add an existing account</summary><p>An active, verified account joins immediately without an invitation.</p>
+        {organization.kind === "team" ? <details><summary>Add an existing account</summary><p>An active, verified account joins immediately without an invitation.</p>
           <form className="account-form" onSubmit={event => {
             event.preventDefault(); const form = new FormData(event.currentTarget);
             void action.run(async () => {
@@ -86,14 +85,15 @@ export function OrganizationDetail(props: Props) {
               await load(); action.setMessage("Existing account added.");
             });
           }}>
-            <Field name="email" label="Verified account email" type="email" required />
-            <Select name="role" label="New member role" defaultValue="member" options={roles(admin)} />
+            <div className="account-fields"><Field name="email" label="Verified account email" type="email" required />
+            <Select name="role" label="New member role" defaultValue="member" options={roles(admin)} /></div>
             <Check name="licensed" label="Assign a licensed seat" checked={false} />
             <Button type="submit" busy={action.busy}>Add account</Button>
           </form>
-        </details>
-        <h3>Pending invitations</h3>
-        <p>Recipients must sign in with the verified address you invite and accept the invitation. They need an existing account. Assign licensed seats separately.</p>
+        </details> : <p>Institution users must enroll themselves and retain control of their accounts. Administrators can manage roles after enrollment. <a href={`/institutions/${organization.slug}`}>Open institution enrollment</a></p>}
+      </Panel>
+      {organization.kind === "team" && <Panel title="Pending invitations">
+        <p className="account-muted">Recipients must sign in with the verified address you invite and accept the invitation. They need an existing account. Assign licensed seats separately.</p>
         <form className="account-form" aria-label="Invite organization member" onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           void action.run(async () => {
@@ -102,15 +102,14 @@ export function OrganizationDetail(props: Props) {
             await load(); action.setMessage("Organization invitation queued.");
           });
         }}>
-          <Field name="email" label="Invitation email" type="email" required />
-          <Select name="role" label="Invitation role" defaultValue="member" options={roles(admin)} />
+          <div className="account-fields"><Field name="email" label="Invitation email" type="email" required />
+          <Select name="role" label="Invitation role" defaultValue="member" options={roles(admin)} /></div>
           <Button type="submit" busy={action.busy}>Send invitation</Button>
         </form>
-        {!invitations.some(invite => invite.status === "pending") && <p>No pending invitations.</p>}
-        <div className="account-stack">{invitations.filter(invite => invite.status === "pending").map(invite =>
-          <div className="organization-member account-stack" key={`${invite.id}:${invite.version}`} aria-label={`Invitation ${invite.email}`}>
-            <p>{invite.email} / {invite.role}</p>
-            <p>Expires <time dateTime={invite.expiresAt}>{new Date(invite.expiresAt).toLocaleString()}</time>.</p>
+        {!invitations.some(invite => invite.status === "pending") && <p className="account-muted">No pending invitations.</p>}
+        <div className="organization-rows">{invitations.filter(invite => invite.status === "pending").map(invite =>
+          <div className="organization-row" key={`${invite.id}:${invite.version}`} aria-label={`Invitation ${invite.email}`}>
+            <div><strong>{invite.email}</strong><small>{roleLabel(invite.role)} · Expires <time dateTime={invite.expiresAt}>{new Date(invite.expiresAt).toLocaleString()}</time></small></div>
             {admin || invite.role === "member" ? <div className="account-actions">
               <Button busy={action.busy} onClick={() => void action.run(async () => {
                 unwrap(await props.client.call(endpoints.organizationInvitationResend, { params: { o: organization.id, id: invite.id }, query: {},
@@ -122,14 +121,14 @@ export function OrganizationDetail(props: Props) {
                   body: { expectedVersion: invite.version }, headers: mutationHeaders() }));
                 await load(); action.setMessage("Organization invitation revoked.");
               })}>Revoke invitation</Button>
-            </div> : <p>Administrator required to change this invitation.</p>}
-          </div>)}</div></> : <p>Institution users must enroll themselves and retain control of their accounts. Administrators can manage roles after enrollment. <a href={`/institutions/${organization.slug}`}>Open institution enrollment</a></p>}
-      </>}
+            </div> : <p className="account-muted">Administrator required to change this invitation.</p>}
+          </div>)}</div>
+      </Panel>}</>}
       {admin && organization.kind === "team" && <OrganizationManagement {...props} organization={organization} refreshOrganization={load}
         canAuthorizeLifecycle={access?.role === "admin"} />}
       {admin && <OrganizationSaml client={props.client} organizationId={organization.id} />}
       {admin && organization.kind === "institution" && <InstitutionReconfirmationSettings {...props} organizationId={organization.id} />}
-      <h3>Organization policy</h3>
+      <Panel title="Organization policy">
       <p className="account-muted">Individual projects may have different limits.</p>
       <PolicyEditor key={organization.version} policy={organization.policy} editable={admin} busy={action.busy} save={async policy => {
         await action.run(async () => {
@@ -137,29 +136,31 @@ export function OrganizationDetail(props: Props) {
           await load(); action.setMessage("Organization policy saved.");
         });
       }} />
+      </Panel>
       {manager && <OrganizationReports {...props} organization={organization} admin={admin} />}
     </>}
-  </Panel>;
+  </>;
 }
 
 function roles(admin: boolean): readonly (readonly [string, string])[] {
   return admin ? [["member", "Member"], ["manager", "Manager"], ["admin", "Administrator"]] : [["member", "Member"]];
 }
+function roleLabel(role: Membership["role"] | Invitation["role"]) { return roles(true).find(([id]) => id === role)?.[1] ?? role; }
 function MemberEditor({ member, admin, busy, save, remove }: {
   readonly member: DirectoryMember; readonly admin: boolean; readonly busy: boolean;
   readonly save: (role: Membership["role"], licensed: boolean) => Promise<void>; readonly remove: () => Promise<void>;
 }) {
   const editable = admin || member.role === "member";
-  return <form className="organization-member account-form" aria-label={`Member ${member.userId}`} onSubmit={event => {
+  return <form className="organization-member" aria-label={`Member ${member.userId}`} onSubmit={event => {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     void save(MemberRoleSchema.parse(value(form, "role")), form.has("licensed"));
   }}>
-    <div><strong>{member.name}</strong><br /><code className="account-muted">{member.userId}</code></div>
+    <div className="organization-member__who"><strong>{member.name}</strong><code className="account-muted">{member.userId}</code></div>
     {editable ? <>
       <Select label="Member role" name="role" defaultValue={member.role} options={roles(admin)} />
       <Check name="licensed" label="Licensed seat" checked={member.licensed} />
       <div className="account-actions"><Button type="submit" busy={busy}>Save member</Button><Button variant="danger" busy={busy} onClick={() => { void remove(); }}>Remove member</Button></div>
-    </> : <p>{member.role} / {member.licensed ? "Licensed" : "Unlicensed"} / Administrator required to edit</p>}
+    </> : <p className="account-muted">{roleLabel(member.role)} · {member.licensed ? "Licensed" : "Unlicensed"} · Administrator required to edit</p>}
   </form>;
 }
 
@@ -175,12 +176,12 @@ function PolicyEditor({ policy, editable, busy, save }: {
     void save(PolicySchema.parse({ ...numeric, ...toggles, anonymousEdit: false, ai: value(form, "ai"), sharing: value(form, "sharing") }));
   }}>
     <fieldset disabled={!editable || busy} className="organization-policy">
-      <legend>{editable ? "Edit policy" : "Read-only policy (administrator required)"}</legend>
+      <legend className={editable ? "q-sr-only" : undefined}>{editable ? "Edit policy" : "Read-only policy (administrator required)"}</legend>
       <div className="account-fields">{numbers.map(([name, label]) => <Field key={name} label={label} name={name} type="number" min={name === "compileSeconds" ? 1 : 0} max={name === "compileSeconds" ? 600 : undefined} step={1} required={name === "compileSeconds"} defaultValue={policy[name] ?? ""} />)}</div>
       <p>Leave an optional field blank to remove the organization limit.</p>
-      <Select label="AI mode" name="ai" defaultValue={policy.ai} options={[["off", "Off"], ["ask", "Ask"], ["agent", "Agent"]]} />
-      <Select label="Sharing" name="sharing" defaultValue={policy.sharing} options={[["named", "Named accounts"], ["organization", "Organization"], ["anyone", "Anyone"]]} />
-      {checks.map(([name, label]) => <Check key={name} name={name} label={label} checked={policy[name]} />)}
+      <div className="account-fields"><Select label="AI mode" name="ai" defaultValue={policy.ai} options={[["off", "Off"], ["ask", "Ask"], ["agent", "Agent"]]} />
+      <Select label="Sharing" name="sharing" defaultValue={policy.sharing} options={[["named", "Named accounts"], ["organization", "Organization"], ["anyone", "Anyone"]]} /></div>
+      <div className="account-checks">{checks.map(([name, label]) => <Check key={name} name={name} label={label} checked={policy[name]} />)}</div>
       <p>All editing requires sign-in, including editing through an Editor link. Anonymous reading requires a valid share link and a policy that allows it.</p>
     </fieldset>
     {editable && <Button type="submit" variant="primary" busy={busy}>Save organization policy</Button>}

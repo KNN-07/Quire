@@ -70,7 +70,7 @@ export function register(context: ModuleContext): void {
         projects: { enabled: projects, state: projects ? "ready" : "unconfigured" },
         collaboration: { enabled: realtime, state: realtime ? "ready" : "unconfigured" },
         compilation: { enabled: compiler, state: !compiler ? "unconfigured" : "degraded",
-          reason: `${totals.environments} available compiler environments; worker readiness is not probed; queue state is reported separately.` },
+          reason: `${totals.environments} available compiler ${totals.environments === 1 ? "environment" : "environments"}; worker readiness is not probed; queue state is reported separately.` },
         ai: ai ? await ai.availability()
           : { enabled: false, state: "unconfigured", reason: "No governed AI adapter registered." },
       } satisfies Readonly<Record<string, Capability>>,

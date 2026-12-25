@@ -94,8 +94,8 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
         </div>
         <fieldset disabled={busy}>
           <legend>Optional permissions</legend>
-          <div>
-            <p className="account-muted">Read access is included.</p>
+          <p className="account-muted">Read access is included.</p>
+          <div className="account-checks">
             {optionalPermissions.map(permission => <Check key={permission} label={permissionLabels[permission]} name={permission} checked={false} />)}
           </div>
         </fieldset>
@@ -113,7 +113,7 @@ export function McpCredentials({ client }: Pick<AccountPageProps, "client">) {
     <Panel title="Active MCP credentials">
       {grants.loading && <p role="status">Loading credentials…</p>}
       {grants.error && <><Notice error={grants.error} message="" /><Button onClick={grants.reload}>Retry loading credentials</Button></>}
-      {!grants.loading && !grants.error && (grants.data?.length === 0 ? <p>No active MCP credentials.</p> :
+      {!grants.loading && !grants.error && (grants.data?.length === 0 ? <p className="account-muted">No active MCP credentials.</p> :
         <ul className="account-list">{grants.data?.map(grant => <li key={grant.id}>
           <div className="account-row">
             <span>{grant.name}

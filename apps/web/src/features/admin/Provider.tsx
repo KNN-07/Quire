@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { Policy, ProviderConfig } from "@quire/contracts";
-import { Button, Field, Spinner } from "../../ui";
+import { Button, Field, Spinner, StatusBadge } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { toolLabel } from "./labels";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 export function Provider({ client }: { readonly client: AdminClient }) {
@@ -49,10 +51,10 @@ function DataPolicyForm({ client, policy, etag, onSaved, onRefresh }: {
     } catch (failure) { setMessage(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <form className="admin-form admin-policy" aria-labelledby="ai-data-policy-title"
+  return <form className="admin-policy" aria-labelledby="ai-data-policy-title"
     onSubmit={event => { event.preventDefault(); void save(); }}>
-    <h2 id="ai-data-policy-title">AI data policy</h2>
-    <p className="admin-muted">Policy version {policy.version}. Saved separately from the connection. Changes cancel pending AI output.</p>
+    <SettingsRow titleId="ai-data-policy-title" title="AI data policy" description={<p>Policy version {policy.version}. Saved separately from the connection. Changes cancel pending AI output.</p>}>
+    <div className="admin-form">
     <label className="admin-label">Request logging<select value={requestLogging}
       onChange={event => setRequestLogging(event.currentTarget.value === "retained-content" ? "retained-content"
         : event.currentTarget.value === "metadata" ? "metadata" : "off")}>
@@ -73,6 +75,7 @@ function DataPolicyForm({ client, policy, etag, onSaved, onRefresh }: {
     <div className="admin-row"><Button type="submit" variant="primary" busy={busy} disabled={!etag}>Save AI data policy</Button>
       <Button onClick={onRefresh} disabled={busy}>Refresh AI data policy</Button></div>
     {message && <p role="status">{message}</p>}
+    </div></SettingsRow>
   </form>;
 }
 
@@ -89,12 +92,12 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
   const [dailyUses, setDailyUses] = useState(String(configuration.policy.aiDailyUses ?? 50));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const capabilitiesByStatus = new Map<string, string[]>();
-  for (const [name, capability] of Object.entries(configuration.capabilities)) {
-    const status = capability.reason ? `${capability.state}: ${capability.reason}` : capability.state;
-    const names = capabilitiesByStatus.get(status);
-    if (names) names.push(name);
-    else capabilitiesByStatus.set(status, [name]);
+  const capabilityGroups = new Map<string, { readonly state: string; readonly reason: string | null | undefined; readonly names: string[] }>();
+  for (const [name, { state, reason }] of Object.entries(configuration.capabilities)) {
+    const key = JSON.stringify([state, reason]);
+    const group = capabilityGroups.get(key);
+    if (group) group.names.push(toolLabel(name));
+    else capabilityGroups.set(key, { state, reason, names: [toolLabel(name)] });
   }
   async function save() {
     if (!etag) { setMessage("Refresh the configuration before saving."); return; }
@@ -125,8 +128,8 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
     finally { setBusy(false); }
   }
   return <>
-    <form className="admin-form admin-policy" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <h2>Connection</h2>
+    <form className="admin-policy" onSubmit={event => { event.preventDefault(); void save(); }}>
+      <SettingsRow title="Connection" description={<p>The endpoint and credential every AI tool on this server uses.</p>}><div className="admin-form">
       <Field label="API endpoint" type="url" required value={baseUrl} placeholder="https://your-provider.example/v1"
         onChange={event => setBaseUrl(event.currentTarget.value)} />
       <Field label="Model" value={model} onChange={event => setModel(event.currentTarget.value)} />
@@ -136,7 +139,8 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
         onChange={event => setSecret(event.currentTarget.value)} />
       {configuration.secretPresent && <label className="admin-check"><input type="checkbox" checked={removeSecret}
         onChange={event => setRemoveSecret(event.currentTarget.checked)} />Remove the saved credential</label>}
-      <h2>Usage policy</h2>
+      </div></SettingsRow>
+      <SettingsRow title="Usage policy" description={<p>Organization, project and user restrictions still apply. Generated edits require review before they change a document.</p>}><div className="admin-form">
       <label className="admin-label">Allowed assistance<select value={mode}
         onChange={event => setMode(event.currentTarget.value === "agent" ? "agent" : event.currentTarget.value === "ask" ? "ask" : "off")}>
         <option value="off">Disabled</option><option value="ask">Read-only assistance</option>
@@ -146,16 +150,18 @@ function ProviderForm({ client, configuration, etag, onSaved }: {
         onChange={event => setUnlimited(event.currentTarget.checked)} />No daily application allowance limit</label>
       {!unlimited && <Field label="Daily uses per user" type="number" min={0} required value={dailyUses}
         onChange={event => setDailyUses(event.currentTarget.value)} />}
-      <p className="admin-muted">Organization, project and user restrictions still apply. Generated edits require review before they change a document.</p>
       <div className="admin-row"><Button variant="primary" type="submit" busy={busy} disabled={!etag}>Save configuration</Button>
         <Button busy={busy} onClick={() => void testConnection()}>Test saved connection</Button></div>
       {message && <p role="status">{message}</p>}
+      </div></SettingsRow>
     </form>
-    <section className="admin-policy"><h2>Available capabilities</h2>
-      {capabilitiesByStatus.size
-        ? <dl className="admin-values">{Array.from(capabilitiesByStatus, ([status, names]) => <div key={status}>
-          <dt>{names.join(", ")}</dt><dd>{status}</dd>
-        </div>)}</dl> : <p className="admin-muted">No provider capabilities are configured.</p>}
-    </section>
+    <section className="admin-policy"><SettingsRow title="AI tools" description={<p>What the server reports for each tool with the saved connection.</p>}>
+      {capabilityGroups.size
+        ? <ul className="admin-tool-groups">{Array.from(capabilityGroups, ([key, group]) => <li key={key}>
+          <StatusBadge state={group.state} />
+          {group.reason && <p>{group.reason}</p>}
+          <p className="admin-muted">{group.names.join(", ")}</p>
+        </li>)}</ul> : <p className="admin-muted">No provider capabilities are configured.</p>}
+    </SettingsRow></section>
   </>;
 }

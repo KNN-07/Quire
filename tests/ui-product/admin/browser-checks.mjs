@@ -171,7 +171,7 @@ export async function runAdminBrowserChecks(options = {}) {
     assert.equal((await fixture.getRequests()).filter(item => item.method === "PUT" && item.path === "/api/admin/identity").at(-1)?.headers.get("if-match"), '"v9"');
     // Given: configured draft, handshake endpoint returns queued.
     // When: test the connection.
-    await page.locator("main>.admin-content>form .admin-row button").first().click();
+    await page.locator("main>.admin-content>form button").filter({ hasText: /^Test connection$/ }).click();
     await page.locator('section[aria-label="Identity test operation"]').waitFor({ state: "visible" });
     // Then: the UI does not turn a queued operation into verified authentication.
     assert.ok((await page.locator('section[aria-label="Identity test operation"]').innerText()).includes("queued"));

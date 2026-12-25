@@ -54,11 +54,14 @@ export function Select({ label, name, options, defaultValue }: {
 export function Check({ label, name, checked }: { readonly label: string; readonly name: string; readonly checked: boolean }) {
   return <label className="account-check"><span>{label}</span><input type="checkbox" name={name} defaultChecked={checked} /></label>;
 }
-export function Panel({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return <section className="account-panel"><h2>{title}</h2>{children}</section>;
+/** One settings card. `action` holds a secondary control for the whole card, such as a refresh. */
+export function Panel({ title, action, label, children }: { readonly title: string; readonly action?: ReactNode; readonly label?: string; readonly children: ReactNode }) {
+  return <section className="account-panel" aria-label={label}><div className="account-head"><h2>{title}</h2>{action}</div>{children}</section>;
 }
+const stateLabels: Record<string, string> = { ready: "Configured", unconfigured: "Not configured", disabled: "Turned off", degraded: "Degraded", experimental: "Experimental" };
+export const capabilityLabel = (state: string) => stateLabels[state] ?? state;
 export function SaveBar({ busy, cancel }: { readonly busy: boolean; readonly cancel: () => void }) {
-  return <div className="account-actions"><Button onClick={cancel}>Cancel</Button><Button type="submit" variant="primary" busy={busy}>Save changes</Button></div>;
+  return <div className="account-actions"><Button type="submit" variant="primary" busy={busy}>Save changes</Button><Button onClick={cancel}>Cancel</Button></div>;
 }
 export function OfflineNotice() {
   const [online, setOnline] = useState(navigator.onLine);

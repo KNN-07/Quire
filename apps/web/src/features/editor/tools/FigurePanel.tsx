@@ -78,9 +78,9 @@ export function FigurePanel(props: ToolsPanelProps) {
       state.setMessage("Figure inserted.");
     }); }}>
       <label>Figure source<select aria-label="Figure source" value={route} disabled={state.busy} onChange={event => setRoute(event.target.value)}>
-        <option value="project">This project / generated output</option>
-        <option value="device">Device upload (original bytes)</option>
-        <option value="url">Direct HTTPS URL (linked copy)</option>
+        <option value="project">This project</option>
+        <option value="device">Upload from device</option>
+        <option value="url">Image URL (linked copy)</option>
         <option value="other">Another project (linked copy)</option>
       </select></label>
       {route === "project" ? <label>Project image<select aria-label="Project image" value={path} required onChange={event => setPath(event.target.value)}>

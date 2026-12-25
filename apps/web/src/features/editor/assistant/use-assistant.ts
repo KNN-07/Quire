@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { IdSchema, endpoints } from "@quire/contracts";
-import type { AiRun, Preferences } from "@quire/contracts";
+import type { AiRun, Capability, Preferences } from "@quire/contracts";
 import { EditorApiError, editorValue } from "../shared";
 import type { AiConsentMetadata, AssistantPanelProps, Conversation, Security, Usage } from "./types";
 import { assistantEvents } from "./events";
+
+const providerStates = {
+  ready: "The AI provider is ready.", unconfigured: "The AI provider is not set up yet.",
+  disabled: "The AI provider is turned off.", degraded: "The AI provider has problems right now.",
+  experimental: "The AI provider is experimental.",
+} as const satisfies Readonly<Record<Capability["state"], string>>;
 
 export function useAssistant(props: AssistantPanelProps) {
   const { client, workspace } = props;
@@ -16,6 +22,7 @@ export function useAssistant(props: AssistantPanelProps) {
   const current = useRef<AiRun | null>(null);
   const runEpoch = useRef(0);
   const authorityEpoch = useRef(0);
+  const deletedConversation = useRef<Conversation["id"] | null>(null);
   const [run, setRun] = useState<AiRun | null>(null);
   const [preferences, setPreferencesValue] = useState<Preferences | null>(null);
   const setPreferences = (value: Preferences) => {
@@ -62,7 +69,7 @@ export function useAssistant(props: AssistantPanelProps) {
     }
     updateRun(value);
     const publishedEpoch = runEpoch.current;
-    if (value.conversationId && (value.mode === "ask" || conversation?.id === value.conversationId)) {
+    if (value.conversationId && value.conversationId !== deletedConversation.current && (value.mode === "ask" || conversation?.id === value.conversationId)) {
       const chat = editorValue(await client.call(endpoints.aiConversationGet, {
         params: { ...params, id: value.conversationId }, query: {}, body: undefined, headers,
       }, signal));
@@ -90,8 +97,21 @@ export function useAssistant(props: AssistantPanelProps) {
     setConsentMetadata(editorValue(values[4]));
     const configured = editorValue(values[3])["ai"];
     setAvailability(configured
-      ? `${configured.state}: ${configured.reason ?? (configured.enabled ? "Configured provider" : "Provider unavailable")}`
+      ? `${providerStates[configured.state]} ${configured.reason ?? ""}`.trim()
       : "AI provider is not installed in this server");
+  }
+  /** An event-driven run read can overlap the delete, so it must stop asking for this conversation first. */
+  async function deleteConversation(id: Conversation["id"]) {
+    const signal = abort.current.signal;
+    deletedConversation.current = id;
+    try {
+      const latest = editorValue(await client.call(endpoints.aiConversationGet, {
+        params: { ...params, id }, query: {}, body: undefined, headers,
+      }, signal));
+      editorValue(await client.call(endpoints.aiConversationDelete, {
+        params: { ...params, id: latest.id }, query: {}, headers, body: { expectedVersion: latest.version },
+      }, signal));
+    } catch (failure) { deletedConversation.current = null; throw failure; }
   }
   async function execute(action: () => Promise<void>) {
     if (busy) return;
@@ -147,7 +167,7 @@ export function useAssistant(props: AssistantPanelProps) {
       runEpoch.current++; setConversationValue(value);
       if (current.current?.mode === "ask" && current.current.conversationId !== value?.id) updateRun(null);
     }, availability,
-    busy, error, notice, online, execute, refresh, updateRun, readRun, setNotice,
+    busy, error, notice, online, execute, refresh, deleteConversation, updateRun, readRun, setNotice,
   };
 }
 export type AssistantState = ReturnType<typeof useAssistant>;

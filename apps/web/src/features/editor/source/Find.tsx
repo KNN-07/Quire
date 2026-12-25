@@ -30,7 +30,7 @@ export function SourceFind({ editor, copy, readOnly }: {
     const cursor = query.getCursor(editor.view.state);
     while (!cursor.next().done) matches++;
   }
-  return <form className="q-source-stack" onChange={() => setMessage("")}
+  return <form className="q-source-stack q-source-find" onChange={() => setMessage("")}
     onSubmit={event => { event.preventDefault(); if (matches) findNext(editor.view); }}>
     <Field label={copy.search} value={search} onChange={event => setSearch(event.target.value)} autoFocus />
     <Field label={copy.replacement} value={replace} onChange={event => setReplace(event.target.value)} />

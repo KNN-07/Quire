@@ -21,6 +21,15 @@ export function initials(name: string): string {
     .map(part => part.slice(0, 1).toUpperCase()).join("") || "?";
 }
 
+const avatarTones = ["blue", "amber", "teal", "rose"] as const;
+
+/** A stable avatar tint per person, so the same collaborator keeps one color everywhere. */
+export function avatarTone(key: string): (typeof avatarTones)[number] {
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return avatarTones[hash % avatarTones.length] ?? "blue";
+}
+
 export function localTime(instant: string): string {
   return new Intl.DateTimeFormat(undefined, {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit",

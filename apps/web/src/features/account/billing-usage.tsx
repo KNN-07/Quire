@@ -52,7 +52,7 @@ export function BillingUsage({ client }: Pick<SettingsProps, "client">) {
           <p>{usage.used} dispatched · {usage.reserved} reserved · {usage.refunded} refunded and excluded from the total</p>
         </details>
       </div>
-      {!project ? <p>Choose a project to see its limits.</p> : <>
+      {!project ? <p className="account-muted">Choose a project to see its limits.</p> : <>
         <h3>Limits for {labels.get(projectId) ?? project.name}</h3>
         {project.aiUnavailable && <p>AI unavailable in this project: {project.aiUnavailable}</p>}
         <p>Writable collaborators: {project.effectiveMembers} with write access, {project.assignedMembers} assigned · owner benefit limit: {project.writableMembers === null ? "Unlimited" : project.writableMembers}. The owner and viewers do not count toward this limit.</p>

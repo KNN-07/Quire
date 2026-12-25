@@ -8,17 +8,27 @@ import type { EditorRoute, EditorSlots } from "./shared";
 import "./workspace.css";
 
 const SizesSchema = z.object({
-  tree: z.number().min(180).max(280),
-  assistant: z.number().min(280).max(380),
-  review: z.number().min(280).max(380),
+  tree: z.number().min(180).max(480),
+  assistant: z.number().min(280).max(640),
+  review: z.number().min(280).max(640),
   split: z.number().min(25).max(75),
   stacked: z.number().min(25).max(75),
 }).readonly();
 type Sizes = z.infer<typeof SizesSchema>;
 type ResizeTarget = keyof Sizes;
-const defaults: Sizes = { tree: 236, assistant: 320, review: 340, split: 50, stacked: 50 };
+/** Side panels start wider where the window has room; a saved size always wins. */
+function defaultSizes(width: number): Sizes {
+  const pair = { split: 50, stacked: 50 };
+  if (width >= 2400) return { tree: 300, assistant: 420, review: 440, ...pair };
+  if (width >= 1800) return { tree: 236, assistant: 320, review: 400, ...pair };
+  return { tree: 236, assistant: 320, review: 340, ...pair };
+}
+/** Side panels may take more of a wide window, but never squeeze the source and PDF pair on a small one. */
+const panelMaximum = (target: "tree" | "side", width: number) => Math.round(target === "tree"
+  ? Math.min(480, Math.max(280, width * .2)) : Math.min(640, Math.max(380, width * .25)));
 function savedSizes(key: string | null): Sizes {
   const value = key ? localStorage.getItem(key) : null;
+  const defaults = defaultSizes(innerWidth);
   if (!value) return defaults;
   try {
     const parsed = SizesSchema.safeParse(JSON.parse(value));
@@ -51,6 +61,10 @@ function useBreakpoint(query: string): boolean {
   }, [media]);
   return useSyncExternalStore(subscribe, () => media.matches);
 }
+const subscribeResize = (listener: () => void) => {
+  window.addEventListener("resize", listener);
+  return () => window.removeEventListener("resize", listener);
+};
 type SeparatorProps = {
   readonly target: ResizeTarget;
   readonly value: number;
@@ -181,6 +195,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
   const compact = useBreakpoint("(max-width: 1023px)");
   const narrow = useBreakpoint("(max-width: 767px)");
   const assistantDrawer = useBreakpoint("(max-width: 1279px)");
+  const windowWidth = useSyncExternalStore(subscribeResize, () => innerWidth);
   const key = props.userId ? `quire.editor.sizes.${props.userId}` : null;
   const dockKey = props.userId ? `quire.editor.dock.${props.userId}` : null;
   const [sizes, setSizes] = useState(() => savedSizes(key));
@@ -214,8 +229,8 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
   }, [props.paneRequest]);
   const limits = (target: ResizeTarget): readonly [number, number] => {
     switch (target) {
-      case "tree": return [180, 280];
-      case "assistant": case "review": return [280, 380];
+      case "tree": return [180, panelMaximum("tree", windowWidth)];
+      case "assistant": case "review": return [280, panelMaximum("side", windowWidth)];
       case "stacked": return [25, 75];
       case "split": {
         const minimum = Math.max(25, Math.min(50, 340 / (paneWidth || 680) * 100));
@@ -224,12 +239,15 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
       default: return assertNever(target);
     }
   };
+  const clamped = (target: ResizeTarget, value = sizes[target]) => {
+    const [minimum, maximum] = limits(target);
+    return Math.min(maximum, Math.max(minimum, value));
+  };
   const pairTarget = (target: ResizeTarget) => page === "edit" && (target === "split" || target === "stacked");
   const resize = (target: ResizeTarget, value: number) => {
     if (pairTarget(target) && panes !== "both") onPanesChange("both");
-    const [minimum, maximum] = limits(target);
     setSizes(current => {
-      const next = { ...current, [target]: Math.min(maximum, Math.max(minimum, value)) };
+      const next = { ...current, [target]: clamped(target, value) };
       if (key) localStorage.setItem(key, JSON.stringify(next));
       return next;
     });
@@ -238,7 +256,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
   const keyResize = (target: ResizeTarget, value: number) => {
     if (pairTarget(target)) {
       const [minimum, maximum] = limits(target);
-      const current = Math.min(maximum, Math.max(minimum, sizes[target]));
+      const current = clamped(target);
       if (panes === "secondary") { if (value > 0) onPanesChange("both"); return; }
       if (panes === "authoring") { if (value < 100) onPanesChange("both"); return; }
       if (value < minimum && current <= minimum) { onPanesChange("secondary"); return; }
@@ -270,7 +288,7 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
     const [minimum, maximum] = limits(target);
     let collapsed: "authoring" | "secondary" | undefined;
     if (pairTarget(target) && panes !== "both") collapsed = panes === "secondary" ? "authoring" : "secondary";
-    let value = Math.min(maximum, Math.max(minimum, sizes[target]));
+    let value = clamped(target);
     if (collapsed) value = collapsed === "authoring" ? 0 : 100;
     return <Separator target={target} value={value} minimum={minimum} maximum={maximum} collapsed={collapsed}
       edge={collapsed && hiddenSide} reversed={target === "assistant" || target === "review" || pairTarget(target) && leading(dock)}
@@ -294,8 +312,8 @@ export function EditorWorkspaceFrame(props: WorkspaceProps) {
     default: content = assertNever(page);
   }
   const style: WorkspaceStyle = {
-    "--qe-tree": `${sizes.tree}px`, "--qe-assistant": `${sizes.assistant}px`,
-    "--qe-review": `${sizes.review}px`, "--qe-split": `${Math.min(limits("split")[1], Math.max(limits("split")[0], sizes.split))}%`, "--qe-stacked": `${sizes.stacked}%`,
+    "--qe-tree": `${clamped("tree")}px`, "--qe-assistant": `${clamped("assistant")}px`,
+    "--qe-review": `${clamped("review")}px`, "--qe-split": `${clamped("split")}%`, "--qe-stacked": `${sizes.stacked}%`,
   };
   const Main = page === "git" || page === "history" || page === "review" ? "div" : "main";
   return <div className="qe-workspace" style={style} data-page={page}>

@@ -5,7 +5,7 @@ import { Button, Icon, EmptyState, Spinner } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
 import { createAnchor, resolveAnchor } from "./anchors";
-import { errorMessage, initials, localTime, PanelMessage } from "./common";
+import { avatarTone, errorMessage, initials, localTime, PanelMessage } from "./common";
 import { subscribeProjectEvents } from "./events";
 
 type ThreadRecord = { readonly thread: Thread; readonly version: number };
@@ -88,7 +88,7 @@ export function ThreadsPanel(props: ReviewPanelProps) {
     data-review-live={live ? "true" : "false"}>
     <header className="quire-review__section-header">
       <div><h2 id="threads-title"><Icon name="comment" />Comments</h2></div>
-      <label className="quire-review__compact-label">Show<select value={status}
+      <label className="quire-review__filter">Show<select value={status}
         onChange={event => {
           const next = event.currentTarget.value;
           if (next === "open" || next === "resolved" || next === "all") {
@@ -133,9 +133,6 @@ export function ThreadsPanel(props: ReviewPanelProps) {
           <header className="quire-thread__header">
             <div><strong>{thread.resolved ? "Resolved thread" : "Open thread"}</strong>
               {thread.anchor && <span>{anchor ? `Line ${anchor.location.line}` : "Anchor needs recovery"}</span>}</div>
-            {props.onAskThread && <Button size="small" disabled={!online || !workspace.access.actorId || busy !== null}
-              onClick={() => props.onAskThread?.({ key: crypto.randomUUID(), thread, version: record.version })}>
-              Ask Assistant about thread</Button>}
             {threadAnchor && <Button size="small" variant="ghost" onClick={() => {
               if (anchor) void navigation.revealSource(anchor.location);
               else void navigation.openFile(threadAnchor.fileId);
@@ -144,7 +141,7 @@ export function ThreadsPanel(props: ReviewPanelProps) {
           {threadAnchor && <blockquote>{threadAnchor.quote || "Insertion point"}</blockquote>}
           <div className="quire-thread__comments">{thread.comments.map(comment =>
             <article key={comment.id} className="quire-thread__comment">
-              <span className="quire-review__avatar" aria-hidden="true">{initials(
+              <span className="quire-review__avatar" data-tone={avatarTone(comment.authorId)} aria-hidden="true">{initials(
                 comment.authorId === workspace.access.actorId ? "You" : "Collaborator",
               )}</span>
               <div><header><strong>{comment.authorId === workspace.access.actorId ? "You" : "Collaborator"}</strong>
@@ -165,7 +162,7 @@ export function ThreadsPanel(props: ReviewPanelProps) {
                     <Button size="small" variant="primary" type="submit">Save</Button></div></form>
                   : <p>{comment.body}</p>}
                 {comment.authorId === workspace.access.actorId && editing?.id !== comment.id &&
-                  <div className="quire-thread__actions"><Button size="small" variant="ghost"
+                  <div className="quire-thread__actions quire-thread__own"><Button size="small" variant="ghost"
                     onClick={() => setEditing({ id: comment.id, body: comment.body })}>Edit</Button>
                     <Button size="small" variant="danger" onClick={() => void run(`delete-comment-${comment.id}`, async () => {
                       editorValue(await client.call(endpoints.commentDelete, {
@@ -186,22 +183,25 @@ export function ThreadsPanel(props: ReviewPanelProps) {
               }));
               setReplies(current => ({ ...current, [thread.id]: "" }));
             });
-          }}><label>Reply<input required value={replies[thread.id] ?? ""}
+          }}><label><span className="q-sr-only">Reply</span><input required value={replies[thread.id] ?? ""}
               onChange={event => {
                 const value = event.currentTarget.value;
                 setReplies(current => ({ ...current, [thread.id]: value }));
               }}
               placeholder="Reply to this thread" /></label><Button size="small" type="submit" busy={busy === `reply-${thread.id}`}>Reply</Button></form>}
-          {workspace.access.capabilities.edit && <div className="quire-thread__actions">
-            <Button size="small" variant={thread.resolved ? "neutral" : "dark"} busy={busy === `state-${thread.id}`}
+          {(props.onAskThread || workspace.access.capabilities.edit) && <div className="quire-thread__actions quire-thread__footer">
+            {props.onAskThread && <Button size="small" variant="ghost" disabled={!online || !workspace.access.actorId || busy !== null}
+              onClick={() => props.onAskThread?.({ key: crypto.randomUUID(), thread, version: record.version })}>
+              Ask Assistant about thread</Button>}
+            {workspace.access.capabilities.edit && <Button size="small" busy={busy === `state-${thread.id}`}
               onClick={() => void run(`state-${thread.id}`, async () => {
                 editorValue(await client.call(endpoints.threadState, {
                   params: { p: workspace.scope.projectId, t: thread.id }, query: {},
                   body: { resolved: !thread.resolved, expectedVersion: record.version },
                   headers: { ...workspace.requestHeaders, "idempotency-key": crypto.randomUUID() },
                 }));
-              })}>{thread.resolved ? "Reopen" : "Resolve"}</Button>
-            {thread.resolved && <Button size="small" variant="danger"
+              })}>{thread.resolved ? "Reopen" : "Resolve"}</Button>}
+            {thread.resolved && workspace.access.capabilities.edit && <Button size="small" variant="danger"
               onClick={() => void run(`delete-thread-${thread.id}`, async () => {
                 editorValue(await client.call(endpoints.threadDelete, {
                   params: { p: workspace.scope.projectId, t: thread.id }, query: {},

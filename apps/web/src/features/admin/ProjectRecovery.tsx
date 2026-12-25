@@ -33,7 +33,7 @@ export function ProjectRecovery({ client, user, onComplete }: {
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <section aria-label="Deleted projects" className="admin-policy">
+  return <section aria-label="Deleted projects" className="admin-dialog-group">
     <h2>Recover deleted projects</h2>
     <p className="admin-muted">Operator recovery restores retained source and history with existing membership. It does not reactivate old share links.</p>
     {unavailable && <p>Restore and enable this owner account before recovering its projects.</p>}
@@ -49,7 +49,7 @@ export function ProjectRecovery({ client, user, onComplete }: {
         <Button disabled={!selected || unavailable} onClick={() => {
           setKey(crypto.randomUUID()); setConfirmation(""); setError("");
         }}>Review project recovery</Button>
-      </> : <p>No retained deleted projects for this account.</p>}
+      </> : <p className="admin-muted">No retained deleted projects for this account.</p>}
     <div className="admin-row">
       {cursor && <Button onClick={() => { setCursor(undefined); setSelectedId(""); }}>First deleted projects</Button>}
       {projects.resource?.data.nextCursor && <Button onClick={() => {

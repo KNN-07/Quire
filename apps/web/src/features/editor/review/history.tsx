@@ -144,10 +144,10 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
       <ol>{visibleVersions?.map(version => <li key={version.id}>
         <button type="button" data-history-id={version.id} aria-pressed={version.id === selected?.id}
           onClick={() => { setSelectedId(version.id); setSelectedFile(null); }}>
-          <time dateTime={version.snapshot.createdAt}>{localTime(version.snapshot.createdAt)}</time>
           <strong>{version.labels.map(item => item.name).join(", ")
             || historyReasonLabels[version.snapshot.reason]}</strong>
-          <span>Recorded by {recordedBy(version.authors)}</span>
+          <time dateTime={version.snapshot.createdAt}>{localTime(version.snapshot.createdAt)}</time>
+          <span>Revision {version.snapshot.revision} · Recorded by {recordedBy(version.authors)}</span>
           {!version.accessible && <span>Source outside your history window</span>}
         </button>
       </li>)}</ol>
@@ -180,7 +180,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
 
       <div className="quire-history__labels">
         <h3>Labels</h3>
-        <ul>{selected.labels.map(item => <li key={item.id}>{item.name}
+        {selected.labels.length > 0 && <ul>{selected.labels.map(item => <li key={item.id}>{item.name}
           {workspace.access.capabilities.edit && <Button size="small" variant="ghost"
             onClick={() => void run(`remove-label-${item.id}`, async () => {
               editorValue(await client.call(endpoints.historyLabelDelete, {
@@ -188,7 +188,7 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
                 query: {}, body: { expectedVersion: selected.version }, headers: workspace.requestHeaders,
               }));
               await load();
-            })}>Remove</Button>}</li>)}</ul>
+            })}>Remove</Button>}</li>)}</ul>}
         {workspace.access.capabilities.edit && <form onSubmit={event => {
           event.preventDefault();
           void run("add-label", async () => {
@@ -225,17 +225,18 @@ export function HistoryPanel({ client, workspace, document, navigation, refreshW
               onClick={() => setSelectedFile(file.id)}><span>{file.path}</span>
               {deleted && <strong>Deleted now</strong>}</button>;
           })}</nav>
-          <h3>Recorded file changes</h3>
+          {(comparison.files.length > 0 || changes?.changes.length !== 0) && <h3>Recorded file changes</h3>}
           {changesError ? <PanelMessage tone="error">{changesError} Could not load the changes between these versions.</PanelMessage>
             : changes === null ? <Spinner label="Loading recorded changes" />
-            : <><label className="quire-review__compact-label">Recorded actor<select aria-label="Recorded actor" value={actor}
-              onChange={event => setActor(event.currentTarget.value)}><option value="">All recorded actors</option>
+            : <>{changes.participants.length > 1 && <><label className="quire-review__filter">Applied by<select aria-label="Applied by" value={actor}
+              onChange={event => setActor(event.currentTarget.value)}><option value="">Everyone</option>
               {changes.participants.map(participant => <option key={participant.id} value={participant.id}>
                 {authorNames.get(participant.id)}</option>)}</select></label>
               <ul className="quire-change__legend" aria-label="Recorded actor legend">
                 {changes.participants.map(participant => <li key={participant.id} data-actor-color={actorColor(participant.id)}>
-                  <span aria-hidden="true" />{authorNames.get(participant.id)}</li>)}</ul>
-              {visibleChanges.length === 0 && <PanelMessage>No recorded changes match this filter.</PanelMessage>}
+                  <span aria-hidden="true" />{authorNames.get(participant.id)}</li>)}</ul></>}
+              {visibleChanges.length === 0 && (changes.changes.length > 0 || comparison.files.length > 0) && <PanelMessage>
+                {changes.changes.length > 0 ? "No recorded changes match this filter." : "No recorded changes between these versions."}</PanelMessage>}
               {visibleChanges.map(change => <article className="quire-change" key={change.id}
                 data-change-id={change.id} data-actor-id={change.actorId} data-actor-color={actorColor(change.actorId)}>
                 <header><strong>{change.path}</strong><span>Revision {change.fromRevision} to {change.toRevision}</span></header>

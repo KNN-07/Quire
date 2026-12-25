@@ -110,7 +110,7 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
   return <section className="quire-review__section" aria-labelledby="suggestions-title">
     <header className="quire-review__section-header">
       <div><h2 id="suggestions-title"><Icon name="edit" />Tracked proposals</h2></div>
-      <label className="quire-review__compact-label">Status<select value={status}
+      <label className="quire-review__filter">Status<select value={status}
         onChange={event => {
           const next = event.currentTarget.value;
           if (next === "all" || next === "pending" || next === "accepted"
@@ -131,10 +131,10 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
           })}>{file.path} ({suggestions?.flatMap(suggestion => suggestion.edits)
             .filter(edit => edit.fileId === file.id && edit.status === "pending").length ?? 0} pending)</Button>)}
     </nav>
-    <label className="quire-review__compact-label">Proposal author<select aria-label="Proposal author" value={author}
+    {authors.length > 0 && <label className="quire-review__filter">Proposal author<select aria-label="Proposal author" value={author}
       onChange={event => { setAuthor(event.currentTarget.value); setSelected(new Set()); }}>
       <option value="">All proposal authors</option>{authors.map(id => <option key={id} value={id}>{authorName(id)}</option>)}
-    </select></label>
+    </select></label>}
     <ul className="quire-change__legend" aria-label="Proposal author legend" title="Colors identify proposal authors, not the editor who later accepts a proposal.">{authors.map(id =>
       <li key={id} data-actor-color={actorColor(id)}><span aria-hidden="true" />{authorName(id)}</li>)}</ul>
     <form className="quire-review__form" onSubmit={event => {
@@ -204,7 +204,7 @@ export function SuggestionsPanel({ client, workspace, document, selection, navig
           if (anchor) await navigation.revealSource(anchor.location);
           else await navigation.openFile(edit.fileId);
         })}>{anchor ? "Go to proposal source" : "Open proposal file"}</Button>}
-        <strong>{edit.status === "conflict" ? "Conflict: source no longer matches" : edit.status}</strong>
+        <strong className="quire-suggestion__status">{edit.status === "conflict" ? "Conflict: source no longer matches" : edit.status}</strong>
         {edit.status === "pending" && workspace.access.capabilities.edit && <div className="quire-thread__actions">
           <Button size="small" disabled={deciding} onClick={() => void decide("reject", [edit.id])}>Reject</Button>
           <Button size="small" variant="success" disabled={deciding} onClick={() => void decide("accept", [edit.id])}>Accept</Button>

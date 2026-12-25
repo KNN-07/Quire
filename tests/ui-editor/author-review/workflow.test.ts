@@ -85,7 +85,7 @@ test("two actual authors compare recorded transitions, filter and navigate, then
     expect(await page.locator(".quire-change").count()).toBe(2);
     expect(await page.getByLabel("Recorded actor legend").innerText()).toContain(owner.user.name);
     expect(await page.getByLabel("Recorded actor legend").innerText()).toContain(editor.user.name);
-    await page.getByLabel("Recorded actor", { exact: true }).selectOption(editor.user.id);
+    await page.getByLabel("Applied by", { exact: true }).selectOption(editor.user.id);
     expect(await page.locator(".quire-change").count()).toBe(1);
     expect(await page.locator(".quire-change ins").innerText()).toBe("% Editor recorded change\n");
     await capture(page, evidence, "history", ".quire-change");
@@ -178,6 +178,7 @@ test("two actual authors compare recorded transitions, filter and navigate, then
     expect((await labeled).status()).toBe(200);
     await waitForRenderedText(page, "P29 retained file");
     await page.getByRole("button", { name: "Labels only", exact: true }).click();
+    await page.getByRole("button", { name: "Recover deleted file", exact: true }).waitFor();
     expect(await page.locator("[data-history-id]").count()).toBe(1);
     expect(await page.getByRole("button", { name: "Recover deleted file", exact: true }).count()).toBe(1);
     const download = page.waitForEvent("download");

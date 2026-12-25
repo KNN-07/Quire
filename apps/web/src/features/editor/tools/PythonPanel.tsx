@@ -30,11 +30,14 @@ export function PythonPanel(props: ToolsPanelProps) {
   useEffect(() => () => active.current?.abort(), []);
   return <section aria-label="Browser Python">
     <h2>Browser Python</h2>
-    <p>Opt-in installed extension. An operator must host matching pinned Pyodide core and standard-library assets on this origin.
+    <p>Runs a project script in this browser, without network access. You review its output before anything is saved.</p>
+    <details><summary>Setup and limits</summary>
+    <p>An operator must host matching pinned Pyodide core and standard-library assets on this origin.
       Configure its directory and exact runtime version below. The core runtime loads from that directory only when you run a selected script.</p>
     <p>Scientific wheels are not included in the core installation. Missing optional imports report a Python error; they are not installed automatically.</p>
     <p>Python runs in a separate disposable browser worker, not the TeX server. Only selected inputs are copied to /inputs.
-      Write generated files under /outputs. Scripts run without network access. Review outputs before any project write.</p>
+      Write generated files under /outputs. Scripts run without network access. </p>
+    </details>
     <form className="editor-tools__stack" onSubmit={event => {
       event.preventDefault();
       void state.run(async () => {

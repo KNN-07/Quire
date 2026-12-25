@@ -62,10 +62,9 @@ export function DropboxSettings(props: SettingsProps) {
     return () => controller.abort();
   }, [load]);
   const scope = scopes?.find(choice => `${choice.kind}:${choice.id}` === selected);
-  return <Panel title="Dropbox policy & sync">
+  return <Panel title="Dropbox policy & sync" action={<Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload Dropbox settings</Button>}>
+    <p className="account-muted">Project owners and organization administrators control Dropbox access. Organization denial always overrides project permission.</p>
     <div className="account-form dropbox-settings">
-      <p className="account-muted">Project owners and organization administrators control Dropbox access. Organization denial always overrides project permission.</p>
-      <Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload Dropbox settings</Button>
       <Notice error={error} message="" />
       <DropboxFolderProjects client={props.client} grants={grants} />
       {!scopes && !error && <p role="status">Loading accessible scopes...</p>}
@@ -102,10 +101,9 @@ function DropboxPolicy({ client, scope, grants }: {
     return () => controller.abort();
   }, [client, scope.id, scope.kind]);
   return <div className="account-form">
-    <h3>{scope.name}</h3>
+    <div className="account-head"><h3>{scope.name}</h3><Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload policy</Button></div>
     <Notice error={error} message="" />
     {!policy && !error && <p role="status">Loading current policy...</p>}
-    <Button disabled={action.busy} onClick={() => { void action.run(() => load()); }}>Reload policy</Button>
     {policy && <form className="account-form" onSubmit={event => {
       event.preventDefault();
       void action.run(async () => {
@@ -149,7 +147,7 @@ function DropboxProjectSync({ client, scope, grants, allowed }: {
   const disconnected = operation?.status === "succeeded" ? disconnectResult.safeParse(operation.result) : null;
   return <div className="account-form">
     <h3>Project synchronization</h3>
-    {grants.length === 0 ? <p>No active Dropbox connection. Connect Dropbox above, then reload Dropbox settings.</p> : <>
+    {grants.length === 0 ? <p className="account-muted">No active Dropbox connection. Connect Dropbox above, then reload Dropbox settings.</p> : <>
       <div className="q-field"><label className="q-field__label" htmlFor={connectionId}>Dropbox connection</label><select id={connectionId} className="q-input" value={selected} disabled={action.busy} onChange={event => setSelected(event.target.value)}><option value="">Select a connection</option>{grants.map(entry => <option key={entry.id} value={entry.id}>{entry.label}</option>)}</select></div>
       <label className="account-check"><span>Include generated output in outbound sync</span><input type="checkbox" checked={generated} disabled={action.busy} onChange={event => setGenerated(event.target.checked)} /></label>
       <div className="account-row">{[

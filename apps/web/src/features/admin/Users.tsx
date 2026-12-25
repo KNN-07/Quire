@@ -60,6 +60,7 @@ export function Users({ client }: { readonly client: AdminClient }) {
   return <section aria-labelledby="admin-users-title">
     <div className="admin-row admin-page-heading">
       <h1 id="admin-users-title">Users &amp; groups</h1>
+      <Button onClick={() => setRefresh(value => value + 1)}>Refresh</Button>
       <Button busy={exporting} onClick={() => void exportUsers()}>Export CSV</Button>
       <Button variant="primary" onClick={() => setInviting(true)}>Invite users</Button>
     </div>
@@ -79,12 +80,12 @@ export function Users({ client }: { readonly client: AdminClient }) {
         </select>
       </label>
     </div>
-    {notice && <p role="status">{notice}</p>}
+    {notice && <p role="status" className="admin-message">{notice}</p>}
     {error ? <div role="alert" className="admin-message"><p>{error}</p>
       <Button onClick={() => setRefresh(value => value + 1)}>Retry</Button></div>
       : loading ? <Spinner label="Loading users" />
         : users.length === 0 ? <EmptyState icon="users" title="No users found" description="Try another search or invite someone to this instance." />
-          : <div className="admin-user-table admin-users-list"><table className="admin-table">
+          : <div className="admin-user-table admin-users-list"><table className="admin-table admin-table--actions">
             <thead><tr><th>Name</th><th>Role</th><th>Groups</th><th>Projects</th><th>Last active</th><th><span className="q-sr-only">Actions</span></th></tr></thead>
             <tbody>{users.map(user => <tr key={user.id}>
               <td data-label="Name"><strong>{user.name}</strong><small>{user.primaryEmail}</small>

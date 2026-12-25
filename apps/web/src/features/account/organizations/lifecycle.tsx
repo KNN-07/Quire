@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { endpoints, ManagedLifecycleSettingsSchema } from "@quire/contracts";
 import type { Organization, ResponseOf } from "@quire/contracts";
 import { Button, Field } from "../../../ui";
-import { Notice, unwrap, useAction, value } from "../shared";
+import { Notice, Panel, unwrap, useAction, value } from "../shared";
 import type { SettingsProps } from "../settings";
 
 type Schedule = ResponseOf<typeof endpoints.managedLifecycleGet>;
@@ -30,16 +30,16 @@ export function ManagedLifecycle(props: Props) {
     return () => controller.abort();
   }, [load, props.members, action.setError]);
   const recipients = props.members.filter(member => member.canReceiveProjects);
-  return <section className="organization-member account-stack" aria-labelledby="managed-lifecycle-title">
-    <h3 id="managed-lifecycle-title">Automatic managed lifecycle</h3>
-    <p>Only an administrator can start a lapse. Billing and membership changes never start one. Scheduled deletion does not securely erase stored data.</p>
-    <p>Both deadlines count from the start of the lapse. By default, soft deletion occurs on day 60 and final deletion on day 90. If the scheduler misses both deadlines, it can proceed directly to final deletion when it resumes.</p>
+  return <Panel title="Automatic managed lifecycle" label="Automatic managed lifecycle"
+    action={<Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh lifecycle schedule</Button>}>
+    <p className="account-muted">Only an administrator can start a lapse. Billing and membership changes never start one. Scheduled deletion does not securely erase stored data.</p>
+    <p className="account-muted">Both deadlines count from the start of the lapse. By default, soft deletion occurs on day 60 and final deletion on day 90. If the scheduler misses both deadlines, it can proceed directly to final deletion when it resumes.</p>
     <Notice {...action} />
     {schedule ? <>
       <p role="status">{!schedule.settings.enabled ? "Schedule disabled. No automatic transitions will run."
         : schedule.authorityValid ? "Schedule enabled. Saved administrator authority is valid."
           : "Schedule blocked. Saved administrator authority was revoked; an organization admin must save it again."}</p>
-      <p>Changing the authorizing admin's membership invalidates this grant. Disable the schedule to stop future transitions;
+      <p className="account-muted">Changing the authorizing admin's membership invalidates this grant. Disable the schedule to stop future transitions;
         disabling does not undo an existing suspension or deletion.</p>
       {!props.canAuthorize && <p>Only an active organization administrator can save this schedule. Installation operator status alone is not sufficient.</p>}
       <form key={schedule.version} className="account-form" aria-label="Managed lifecycle schedule" onSubmit={event => {
@@ -57,14 +57,14 @@ export function ManagedLifecycle(props: Props) {
           action.setMessage("Lifecycle schedule saved.");
         });
       }}>
-        <fieldset disabled={!props.canAuthorize || action.busy} className="account-stack">
+        <fieldset disabled={!props.canAuthorize || action.busy}>
           <legend>Explicit administrator authorization</legend>
-          <label><input name="enabled" type="checkbox" checked={enabled}
-            onChange={event => setEnabled(event.currentTarget.checked)} /> Enable automatic managed lifecycle</label>
-          <Field label="Soft deletion day from lapse" name="softDeleteDays" type="number" min={1} max={36500}
+          <label className="account-check"><span>Enable automatic managed lifecycle</span><input name="enabled" type="checkbox" checked={enabled}
+            onChange={event => setEnabled(event.currentTarget.checked)} /></label>
+          <div className="account-fields"><Field label="Soft deletion day from lapse" name="softDeleteDays" type="number" min={1} max={36500}
             step={1} required defaultValue={schedule.settings.softDeleteDays} />
           <Field label="Final deletion day from lapse" name="deletionDays" type="number" min={2} max={36501}
-            step={1} required defaultValue={schedule.settings.deletionDays} />
+            step={1} required defaultValue={schedule.settings.deletionDays} /></div>
           <label className="q-field"><span className="q-field__label">Scheduled project recipient</span>
             <select className="q-input" name="transferTo" required={enabled} defaultValue={schedule.settings.transferTo ?? ""}>
               <option value="">Choose an accepted managed recipient</option>
@@ -73,12 +73,12 @@ export function ManagedLifecycle(props: Props) {
               {recipients.map(member => <option key={member.id} value={member.id}>{member.name} ({member.email})</option>)}
             </select>
           </label>
-          <p>Final deletion requires a distinct active, verified, accepted managed recipient.
+          <p className="account-muted">Final deletion requires a distinct active, verified, accepted managed recipient.
             Projects transfer before credentials and sessions are revoked. Last-admin and last-operator guards still apply.</p>
           <Button type="submit" busy={action.busy}>Save lifecycle schedule</Button>
         </fieldset>
       </form>
-      {schedule.accounts.map(account => <form key={`${account.userId}:${account.version}`} className="account-form"
+      {schedule.accounts.map(account => <form key={`${account.userId}:${account.version}`} className="account-form organization-lifecycle"
         aria-label={`Lifecycle for ${account.email}`} onSubmit={event => {
           event.preventDefault();
           void action.run(async () => {
@@ -97,8 +97,8 @@ export function ManagedLifecycle(props: Props) {
           {" at "}<time dateTime={account.nextAt}>{account.nextAt}</time></p>}
         {account.errorCode && <p role="alert">Last scheduled attempt blocked: {account.errorCode}. Correct the cause before the next tick.</p>}
         {account.state === "accepted" ? <>
-          <label><input type="checkbox" required disabled={!schedule.settings.enabled || !schedule.authorityValid}
-            name="confirmLapse" /> Confirm suspension and start the lapse for {account.email}</label>
+          <label className="account-check"><span>Confirm suspension and start the lapse for {account.email}</span><input type="checkbox" required disabled={!schedule.settings.enabled || !schedule.authorityValid}
+            name="confirmLapse" /></label>
           <Button type="submit" variant="danger" busy={action.busy}
             disabled={!schedule.settings.enabled || !schedule.authorityValid || account.userId === schedule.settings.transferTo}>
             Suspend and start lapse
@@ -106,6 +106,5 @@ export function ManagedLifecycle(props: Props) {
         </> : <Button type="submit" busy={action.busy}>Recover account</Button>}
       </form>)}
     </> : <p role="status">Loading lifecycle schedule...</p>}
-    <Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh lifecycle schedule</Button>
-  </section>;
+  </Panel>;
 }

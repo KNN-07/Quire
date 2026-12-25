@@ -7,7 +7,7 @@ export function ReferenceSearch(props: {
   readonly onQuery: (query: string) => void; readonly onFilter: (filter: ReferenceFilter) => void;
 }) {
   return <div className="library-search">
-    <Field label={props.label} placeholder="Search literal bibliography metadata" value={props.query}
+    <Field label={props.label} placeholder="Key, author or title" value={props.query}
       onChange={event => props.onQuery(event.target.value)} />
     <label>{props.label} field<select aria-label={`${props.label} field`} value={props.filter}
       onChange={event => {

@@ -10,7 +10,7 @@ export function Landing({ signedIn }: { readonly signedIn: boolean }) {
       <p>Write with co-authors in source or visual mode. Preview the compiled PDF and track revisions in Git.</p>
       <div className="qm-actions"><a className="qm-link-button qm-primary" href={start.href}>{start.label}<Icon name="arrowRight" className="q-icon--nudge" /></a><a className="qm-link-button" href="/projects?view=templates">Browse templates</a></div>
       <a className="qm-editor" href={editorScreenshot}><img src={editorScreenshot} width={1600} height={1000}
-        alt="Open the full-size example of the Quire editor with LaTeX source, its compiled PDF and a proposed edit." /></a>
+        alt="Open the full-size example of the Quire editor with LaTeX source, its compiled PDF and the project chat." /></a>
     </section>
     <section id="views" className="qm-band"><div className="qm-wrap qm-section">
       <h2>Editor views</h2>
@@ -46,7 +46,7 @@ export function Landing({ signedIn }: { readonly signedIn: boolean }) {
       ["Your storage", "database", "Store projects locally or use PostgreSQL, Redis and S3 with the scale profile."],
     ])}</div></div></section>
     <section className="qm-wrap qm-section qm-center"><h2>Pricing</h2><p className="qm-lead">Quire is free to self-host. Your operator sets hosted prices and support terms.</p><div className="qm-actions"><a className="qm-link-button" href="/pricing">Compare options</a><a href="/self-hosting">Host Quire yourself</a></div></section>
-    <section className="qm-band"><div className="qm-faq qm-section"><h2>Common questions</h2><details open><summary>Do I need to install LaTeX?</summary><p>Not on your writing device. The server needs an installed and verified TeX Live environment and an isolated compile worker.</p></details><details><summary>Can I work offline?</summary><p>Clone your project with Git to edit locally. Browser collaboration needs a connection to your server.</p></details><details><summary>Can we host it ourselves?</summary><p>Yes. Start with the native local profile and read the deployment requirements before exposing it to a network.</p><a href="/self-hosting">Self-hosting guide</a></details></div></section>
+    <section className="qm-band"><div className="qm-wrap qm-section qm-faq"><h2>Common questions</h2><div><details open><summary>Do I need to install LaTeX?</summary><p>Not on your writing device. The server needs an installed and verified TeX Live environment and an isolated compile worker.</p></details><details><summary>Can I work offline?</summary><p>Clone your project with Git to edit locally. Browser collaboration needs a connection to your server.</p></details><details><summary>Can we host it ourselves?</summary><p>Yes. Start with the native local profile and read the deployment requirements before exposing it to a network.</p><a href="/self-hosting">Self-hosting guide</a></details></div></div></section>
   </>;
 }
 

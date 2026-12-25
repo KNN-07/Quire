@@ -30,7 +30,7 @@ export function Organizations(props: SettingsProps) {
       <Notice {...action} />
       {!loaded && !action.error && <p role="status">Loading organizations…</p>}
       {action.error && <Button onClick={() => { void action.run(() => load()); }}>Reload organizations</Button>}
-      {loaded && organizations.length === 0 && <p>You do not belong to an organization yet.</p>}
+      {loaded && organizations.length === 0 && <p className="account-muted">You do not belong to an organization yet.</p>}
       <div className="organizations-grid">{organizations.map(org => <button className="organization-card" key={org.id} aria-pressed={selected === org.id} onClick={() => setSelected(org.id)}>
         <strong>{org.name}</strong><span>{org.kind === "team" ? "Team" : "Institution"}</span>{org.domains.length > 0 && <span>{org.domains.join(", ")}</span>}
       </button>)}</div>
@@ -50,8 +50,8 @@ export function Organizations(props: SettingsProps) {
             setSelected(org.id); action.setMessage("Organization created.");
           });
         }}>
-          <Field name="name" label="Organization name" required />
-          <Select name="kind" label="Organization kind" defaultValue="team" options={[["team", "Team"], ["institution", "Institution"]]} />
+          <div className="account-fields"><Field name="name" label="Organization name" required />
+          <Select name="kind" label="Organization kind" defaultValue="team" options={[["team", "Team"], ["institution", "Institution"]]} /></div>
           <Field name="domains" label="Domains (comma separated)" placeholder="example.edu" />
           <Button type="submit" variant="primary" busy={action.busy}>Create organization</Button>
         </form>

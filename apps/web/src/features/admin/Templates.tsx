@@ -5,6 +5,7 @@ import { Button, EmptyState, Modal, Spinner, StatusBadge } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
 import { useAdminResource } from "./useAdminResource";
+import { codeLabel } from "./labels";
 import { TemplateForm } from "./TemplateForm";
 
 const transitions = {
@@ -14,6 +15,9 @@ const transitions = {
   published: { label: "Unpublish", endpoint: endpoints.templateUnpublish },
   unpublished: null,
 } as const;
+function templateTone(template: TemplateVersion) {
+  return template.status === "published" ? "ok" : undefined;
+}
 
 export function Templates({ client }: { readonly client: AdminClient }) {
   const [cursor, setCursor] = useState<string | undefined>();
@@ -64,12 +68,12 @@ export function Templates({ client }: { readonly client: AdminClient }) {
     <p className="admin-muted">Changes to a template apply to new projects.</p>
     {message && <p role="status" className="admin-message">{message}</p>}
     {templates.error ? <p role="alert">{templates.error}</p> : templates.loading ? <Spinner label="Loading templates" />
-      : templates.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
+      : templates.resource?.data.items.length ? <div className="admin-user-table admin-templates-list"><table className="admin-table admin-table--actions">
         <thead><tr><th>Template</th><th>Visibility</th><th>License</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>{templates.resource.data.items.map(template => <tr key={template.id}>
           <td data-label="Template"><strong>{template.name}</strong><small>{template.category}</small></td>
-          <td data-label="Visibility">{template.visibility}</td><td data-label="License">{template.license}</td>
-          <td data-label="Status"><StatusBadge state={template.status} /></td>
+          <td data-label="Visibility">{codeLabel(template.visibility)}</td><td data-label="License">{template.license}</td>
+          <td data-label="Status"><StatusBadge state={template.status} tone={templateTone(template)} /></td>
           <td data-label="Actions"><div className="admin-row">
             {template.status === "draft" && <Button size="small" onClick={() => setEditing(template)}>Edit</Button>}
             {template.status !== "draft" && <Button size="small" onClick={() => {
@@ -96,7 +100,7 @@ export function Templates({ client }: { readonly client: AdminClient }) {
         <Button busy={busy} variant="primary" onClick={() => void advance()}>{selected ? transitions[selected.status]?.label : "Confirm"}</Button></>}>
       {selected && <><h2>{selected.name}</h2>{selected.description && <p>{selected.description}</p>}
         <dl className="admin-values"><div><dt>License</dt><dd>{selected.license}</dd></div>
-          <div><dt>Visibility</dt><dd>{selected.visibility}</dd></div><div><dt>Status</dt><dd>{selected.status}</dd></div>
+          <div><dt>Visibility</dt><dd>{codeLabel(selected.visibility)}</dd></div><div><dt>Status</dt><dd><StatusBadge state={selected.status} tone={templateTone(selected)} /></dd></div>
           <div><dt>Source snapshot</dt><dd><code>{selected.snapshotId}</code></dd></div></dl></>}
       {message && <p role="alert">{message}</p>}
     </Modal>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf } from "@quire/contracts";
 import { Button, Field } from "../../../ui";
-import { Notice, unwrap, useAction, value } from "../shared";
+import { Notice, Panel, unwrap, useAction, value } from "../shared";
 import type { SettingsProps } from "../settings";
 
 export function InstitutionReconfirmationSettings(props: SettingsProps & { readonly organizationId: string }) {
@@ -20,11 +20,11 @@ export function InstitutionReconfirmationSettings(props: SettingsProps & { reado
     });
     return () => controller.abort();
   }, [load, action.setError]);
-  return <section className="account-stack" aria-label="Institution reconfirmation">
-    <h3>Institution reconfirmation</h3>
-    <p>Choose an optional period in days. Leave it blank for no scheduled expiry on future enrollment or reconfirmation.
+  return <Panel title="Institution reconfirmation" label="Institution reconfirmation"
+    action={<Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh reconfirmation policy</Button>}>
+    <p className="account-muted">Choose an optional period in days. Leave it blank for no scheduled expiry on future enrollment or reconfirmation.
       Changes apply when users next enroll or reconfirm; existing deadlines remain unchanged.</p>
-    <p>Reconfirmation checks the account's currently stored verified email against configured domains.
+    <p className="account-muted">Reconfirmation checks the account's currently stored verified email against configured domains.
       It does not obtain new proof of email ownership or contact an identity provider.
       Expiry removes only ordinary unlicensed institution membership; users keep their accounts and projects.</p>
     <Notice {...action} />
@@ -43,6 +43,5 @@ export function InstitutionReconfirmationSettings(props: SettingsProps & { reado
         defaultValue={policy.reconfirmationDays ?? ""} />
       <Button type="submit" busy={action.busy}>Save reconfirmation policy</Button>
     </form>}
-    <Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh reconfirmation policy</Button>
-  </section>;
+  </Panel>;
 }

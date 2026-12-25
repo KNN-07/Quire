@@ -16,6 +16,14 @@ function SearchFlag({ label, glyph, checked, onChange }: {
   </label>;
 }
 
+/** Source lines can hold a whole paragraph, so show the text around the match rather than the line start. */
+function MatchExcerpt({ text, column, length }: { readonly text: string; readonly column: number; readonly length: number }) {
+  const at = column - 1;
+  const word = text.indexOf(" ", Math.max(0, at - 32));
+  const from = at <= 32 ? 0 : word >= 0 && word < at ? word + 1 : at;
+  return <code>{from > 0 && "…"}{text.slice(from, at)}{length > 0 && <mark>{text.slice(at, at + length)}</mark>}{text.slice(at + length)}</code>;
+}
+
 export function SearchPanel(props: ToolsPanelProps) {
   const state = useTool(props);
   const id = useId();
@@ -38,7 +46,7 @@ export function SearchPanel(props: ToolsPanelProps) {
       <fieldset className="q-field" disabled={state.busy}>
         <label className="q-field__label" htmlFor={id}>Find in project source</label>
         <div className="editor-tools__search">
-          <input id={id} className="q-input" type="search" placeholder="Search source files" value={q} required
+          <input id={id} className="q-input" type="search" placeholder="Text or pattern" value={q} required
             onChange={event => setQuery(event.target.value)} />
           <div className="editor-tools__flags" role="group" aria-label="Search options">
             <SearchFlag label="Match case" glyph="Aa" checked={matchCase} onChange={setCase} />
@@ -56,7 +64,7 @@ export function SearchPanel(props: ToolsPanelProps) {
         <Button variant="ghost" disabled={state.busy || !!state.blocked} onClick={() => void state.run(async () => {
           await props.document?.flush();
           await props.navigation.revealSource(match);
-        })}><span className="editor-tools__match-path">{filename(match.fileId)}:{match.line}:{match.column}</span><code>{match.preview}</code></Button>
+        })}><span className="editor-tools__match-path">{filename(match.fileId)}:{match.line}:{match.column}</span><MatchExcerpt text={match.preview} column={match.column} length={regex ? 0 : q.length} /></Button>
       </li>)}</ol>}
       {results.matches.length === 0 && <p className="editor-tools__empty">No source matches. Change the query or search options.</p>}
       {results.excluded.length > 0 && <details><summary>Excluded files ({results.excluded.length})</summary>

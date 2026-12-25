@@ -68,7 +68,7 @@ helm install quire-owned deploy/helm \\
       ["Identity provider", "SAML, OIDC or LDAP credentials and configuration"],
     ].map(([name, text]) => <article className="qm-card" key={name}><h3>{name}</h3><p>{text}</p></article>)}</div></div></section>
     <section id="ai" className="qm-wrap qm-section qm-split"><div><h2>Optional AI provider</h2><p className="qm-lead">Writing and compilation work without AI. To enable the assistant, configure a supported model endpoint.</p><ul><li>External requests depend on your chosen endpoint and policy</li><li>Credentials are configured by the operator</li><li>Citation search needs its own provider configuration</li></ul></div><article className="qm-card"><h3>Provider configuration</h3><p>Administrators can test the endpoint in provider settings.</p><a href="/admin/providers">Open provider settings</a></article></section>
-    <section className="qm-wrap qm-section qm-airgap"><h2>Build a signed offline bundle</h2><p className="qm-lead">On a connected build machine, install frozen dependencies and build the release in a clean checkout. Prepare the Docker images, environment manifests and a dedicated Ed25519 signing key.</p><pre tabIndex={0}>{`BUN="$PWD/node_modules/.bin/bun"
+    <section className="qm-wrap qm-section qm-split qm-airgap"><div><h2>Build a signed offline bundle</h2><p className="qm-lead">On a connected build machine, install frozen dependencies and build the release in a clean checkout. Prepare the Docker images, environment manifests and a dedicated Ed25519 signing key.</p><p>The packager copies release files without checking for secrets. Keep private keys, credentials and live data outside the release directories. Inspect the bundle before transfer and verify it with a separately trusted public key. External identity, model and reference services still need a connection.</p><a href="#deployment-guides">Get the offline and recovery instructions</a></div><pre tabIndex={0}>{`BUN="$PWD/node_modules/.bin/bun"
 "$BUN" scripts/ops/airgap.ts create --source "$PWD" \\
   --output "\${QUIRE_BUNDLE:?Choose a new bundle directory}" --bun "$BUN" \\
   --signing-key "\${QUIRE_SIGNING_KEY:?Set your private signing key}" \\
@@ -79,7 +79,7 @@ helm install quire-owned deploy/helm \\
   --image "\${QUIRE_S3_IMAGE:?Set your S3 image}" \\
   --image "\${QUIRE_TOOLCHAIN_IMAGE:?Set your verified toolchain image}"
 "$BUN" scripts/ops/airgap.ts verify "$QUIRE_BUNDLE" \\
-  --public-key "\${QUIRE_TRUSTED_KEY:?Set the separately trusted public key}"`}</pre><p>The packager copies release files without checking for secrets. Keep private keys, credentials and live data outside the release directories. Inspect the bundle before transfer and verify it with a separately trusted public key. External identity, model and reference services still need a connection.</p><a href="#deployment-guides">Get the offline and recovery instructions</a></section>
+  --public-key "\${QUIRE_TRUSTED_KEY:?Set the separately trusted public key}"`}</pre></section>
     <SupportForm {...props} />
   </>;
 }

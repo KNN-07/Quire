@@ -42,7 +42,7 @@ export function SourceProposals({ client, workspace, document, refreshWorkspace 
     <summary>Pending proposals ({proposals.length}) · Accept or reject in Review</summary>
     {proposals.flatMap(proposal => proposal.edits.filter(edit => edit.fileId === document.file.id && edit.status === "pending").map(edit =>
       <article key={edit.id} data-source-proposal={proposal.id} data-author-id={proposal.authorId}>
-        <strong>Proposed by {proposal.authorId === workspace.access.actorId ? "You" : `Collaborator ${proposal.authorId}`}</strong>
+        <strong>Proposed by {proposal.authorId === workspace.access.actorId ? "You" : "a collaborator"}</strong>
         <pre aria-label="Proposed source changes"><del>{edit.before}</del><ins>{edit.after}</ins></pre>
         {!resolveAnchor(document, edit.anchor) && <p>Anchor changed; this proposal cannot be applied to the displayed source without review.</p>}
       </article>))}

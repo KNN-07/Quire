@@ -5,6 +5,7 @@ import { Button, Field, Modal, Spinner } from "../../ui";
 import { freshSignInPath } from "../account/onboarding-return";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { SettingsRow } from "./SettingsRow";
 import "./project-benefits.css";
 
 type GrantKey = RequestOf<typeof endpoints.adminProjectBenefitsGet>["params"];
@@ -71,8 +72,8 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
   }
 
   return <section className="project-benefits" aria-labelledby="project-benefits-title">
-    <h1 id="project-benefits-title">Project benefits</h1>
-    <p>Grants set project benefits for owners. A plan name or price alone does not grant benefits.</p>
+    <div className="admin-row admin-page-heading"><h1 id="project-benefits-title">Project benefits</h1></div>
+    <p className="admin-muted">Grants set project benefits for owners. A plan name or price alone does not grant benefits.</p>
     <form className="project-benefits__scope" onSubmit={event => {
       event.preventDefault(); void load({ kind, key });
     }}>
@@ -94,12 +95,12 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
     {fresh && <p><a href={freshSignInPath("/admin/benefits")}>Sign in again</a>, then load the grant before retrying.</p>}
     {stale && <p role="status">This grant changed elsewhere. Reload current grant, review the new version, and enter your change again.
       <Button disabled={busy} onClick={() => void load({ kind, key })}>Reload current grant</Button></p>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status" className="admin-message">{message}</p>}
     {busy && !loaded && <Spinner label="Loading benefit grant" />}
-    {loaded && <div className="admin-resource">
-      <h2>{loaded.scope.kind === "deployment" ? "Deployment baseline" : loaded.scope.kind === "user" ? "User grant" : "Plan grant"}</h2>
-      <p><strong>{loaded.scope.key}</strong> · Version {loaded.grant.version} · {loaded.grant.benefits === null ? "No grant contribution" : "Grant configured"}</p>
-      {loaded.grant.benefits === null && <p>Set all four values to create a grant. Withdrawing a grant removes its benefits.</p>}
+    {loaded && <div className="admin-policy">
+      <SettingsRow title={loaded.scope.kind === "deployment" ? "Deployment baseline" : loaded.scope.kind === "user" ? "User grant" : "Plan grant"}
+        description={<><p><strong>{loaded.scope.key}</strong> · Version {loaded.grant.version} · {loaded.grant.benefits === null ? "No grant contribution" : "Grant configured"}</p>
+          {loaded.grant.benefits === null && <p>Set all four values to create a grant. Withdrawing a grant removes its benefits.</p>}</>}>
       <form key={`${loaded.scope.kind}/${loaded.scope.key}/${loaded.grant.version}`} className="admin-form"
         onSubmit={event => {
           event.preventDefault();
@@ -118,7 +119,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
           setStaged(parsed.data.body.benefits); setReviewed(false); setConfirm(true); setError("");
         }}>
         <fieldset disabled={busy || stale || fresh}>
-          <legend>Benefits</legend>
+          <legend className="q-sr-only">Benefits</legend>
           {numericFields.map(field => <BenefitNumber key={field.name} field={field}
             value={loaded.grant.benefits?.[field.name]} />)}
           <label className="admin-check"><input type="checkbox" name="trackChanges"
@@ -131,7 +132,7 @@ export function ProjectBenefits({ client }: { readonly client: AdminClient }) {
               setStaged(null); setReviewed(false); setConfirm(true); setError("");
             }}>Withdraw grant…</Button>}
         </div>
-      </form>
+      </form></SettingsRow>
     </div>}
     <p><a href="/admin/audit">View audit log</a></p>
     <Modal className="project-benefits-confirm" open={confirm} title={staged === null ? "Withdraw benefit grant" : "Confirm benefit grant"}

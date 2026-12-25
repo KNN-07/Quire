@@ -44,12 +44,12 @@ export function MarketingPage(props: MarketingPageProps) {
       </div>
     </div></header>
     <main id="main" tabIndex={-1}>{content}</main>
-    <footer className="qm-footer qm-wrap"><BrandMark />
+    <footer className="qm-footer"><div className="qm-wrap"><BrandMark />
       <a href="/self-hosting#install">Docs</a><a href="/api/health">Status</a>
       <a href="/security" aria-current={path === "/security" ? "page" : undefined}>Security</a>
       <a href="/terms" aria-current={path === "/terms" ? "page" : undefined}>Terms</a>
       <a href="/privacy" aria-current={path === "/privacy" ? "page" : undefined}>Privacy</a>
-    </footer>
+    </div></footer>
   </div>;
 }
 

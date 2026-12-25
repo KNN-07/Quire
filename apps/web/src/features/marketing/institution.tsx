@@ -68,8 +68,8 @@ export function Institution({ client, path, navigate, onSessionChange, signedIn 
   const returnTo = `/institutions/${encodeURIComponent(slug)}`;
   const eligibility = check.kind === "ready" ? check.data : null;
   const domains = institution?.domains ?? [];
-  return <section className="qm-wrap qm-section qm-institution"><h1>{institution?.name ?? "Your institution"}</h1><p className="qm-lead">Enter the slug from your institution's Quire link. To join, sign in with a verified institutional email address.</p>
-    <form className="qm-institution-search" onSubmit={event => {
+  return <section className="qm-wrap qm-section qm-split qm-institution"><div><h1>{institution?.name ?? "Your institution"}</h1><p className="qm-lead">Enter the slug from your institution's Quire link. To join, sign in with a verified institutional email address.</p></div>
+    <div><form className="qm-institution-search" onSubmit={event => {
       event.preventDefault();
       const value = new FormData(event.currentTarget).get("slug");
       if (typeof value !== "string" || !value.trim()) return;
@@ -121,6 +121,6 @@ export function Institution({ client, path, navigate, onSessionChange, signedIn 
         : <Button variant="primary" busy={busy} onClick={() => void enroll()}>{eligibility.checkedAt ? "Reconfirm institution eligibility" : "Join institution"}</Button>)}
     </article>}
     {institution && <InstitutionTemplates key={institution.id} client={client} organizationId={institution.id} navigate={navigate} />}
-    <p>{signedIn === false && !institution && <><a href={authPath("/sign-in", slug ? returnTo : null)}>Sign in</a> · </>}<a href="/self-hosting#support">Ask your operator for your institution identifier</a></p>
+    <p>{signedIn === false && !institution && <><a href={authPath("/sign-in", slug ? returnTo : null)}>Sign in</a> · </>}<a href="/self-hosting#support">Ask your operator for your institution identifier</a></p></div>
   </section>;
 }

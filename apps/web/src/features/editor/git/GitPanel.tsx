@@ -170,7 +170,7 @@ export function GitPanel(props: GitPanelProps) {
         onRefreshRendered={() => { void git.refreshRendered(); }}
         onDownloadRendered={() => { void git.downloadRendered(); }} />}
     <aside className="git-history" aria-label="History and branches">
-      <section><div className="git-section__heading"><h2>History</h2><Button size="small" onClick={() => { void git.reload(); }}><Icon name="refresh" size={14} />Refresh</Button></div>
+      <section><div className="git-section__heading"><h2>History</h2><Button size="small" variant="ghost" onClick={() => { void git.reload(); }}><Icon name="refresh" size={14} />Refresh</Button></div>
         <ol>{git.log.map(commit => <li key={commit.oid}><strong>{commit.message}</strong>
           <span>{commit.author} · <RelativeTime value={commit.at} /></span><code>{shortOid(commit.oid)}</code></li>)}</ol></section>
       <section><h2>Branches</h2><ul>{git.branches.map(branch => <li key={branch.name}
@@ -189,29 +189,30 @@ export function GitPanel(props: GitPanelProps) {
       {git.message && <div className="git-notice" role="status">{git.message}</div>}
     </div>}
     <Modal open={branchDialog} onClose={() => { git.clearOutcome(); setBranchDialog(false); }} title="Create branch"
-      footer={<Button onClick={() => { git.clearOutcome(); setBranchDialog(false); }}>Cancel</Button>}>
+      footer={<><Button onClick={() => { git.clearOutcome(); setBranchDialog(false); }}>Cancel</Button>
+        <Button type="submit" form="git-branch-form" variant="primary" busy={git.busy}>Create branch</Button></>}>
       <form id="git-branch-form" className="git-dialog-form" onSubmit={event => {
         event.preventDefault(); const name = new FormData(event.currentTarget).get("name");
         if (typeof name === "string") void git.createBranch(name).then(created => {
           if (created) setBranchDialog(false);
         });
       }}><label>Branch name<input name="name" required placeholder="draft/method-rewrite" /></label>
-        {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
-        <Button type="submit" variant="primary" busy={git.busy}>Create branch</Button></form>
+        {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}</form>
     </Modal>
-    <Modal open={tokenDialog} onClose={() => { setTokenDialog(false); git.clearToken(); git.clearOutcome(); }} title="Git access token">
+    <Modal open={tokenDialog} onClose={() => { setTokenDialog(false); git.clearToken(); git.clearOutcome(); }} title="Git access token"
+      footer={git.tokenSecret ? undefined : <><Button onClick={() => { setTokenDialog(false); git.clearToken(); git.clearOutcome(); }}>Cancel</Button>
+        <Button type="submit" form="git-token-form" variant="primary" busy={git.busy}>Create token</Button></>}>
       {git.tokenSecret ? <div className="git-token"><p>Copy this token now. It is returned once.</p>
         <output aria-label="New Git token">{git.tokenSecret}</output><Button onClick={() => { void git.copy(git.tokenSecret, "Token"); }}>Copy token</Button>
         {git.message && <div role="status">{git.message}</div>}</div>
-        : <form className="git-dialog-form" onSubmit={event => {
+        : <form id="git-token-form" className="git-dialog-form" onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           const name = form.get("name"), expiry = form.get("expiry");
           if (typeof name === "string" && typeof expiry === "string") {
             void git.createToken({ name, expiresAt: new Date(expiry).toISOString() });
           }
         }}><label>Token name<input name="name" required defaultValue="Editor clone" /></label>
-          <label>Expires at<input name="expiry" type="datetime-local" required defaultValue={expiresAt()} /></label>
-          <Button type="submit" variant="primary" busy={git.busy}>Create token</Button></form>}
+          <label>Expires at<input name="expiry" type="datetime-local" required defaultValue={expiresAt()} /></label></form>}
       {git.error && <div className="git-notice is-error" role="alert">{git.error}</div>}
     </Modal>
   </section>;

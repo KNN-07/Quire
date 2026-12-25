@@ -207,26 +207,30 @@ export function AssistantComposer({ state, composer }: { readonly state: Assista
           if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || sendDisabled) return;
           event.preventDefault(); event.currentTarget.form?.requestSubmit();
         }} /></label>
+      <div className="qa-assistant__controls">
+      <div className="qa-assistant__options">
       <label className="qa-assistant__check qa-assistant__propose">
         <input type="checkbox" checked={proposeEdits} aria-describedby={visibilityId}
           disabled={state.busy || running || !state.workspace.access.capabilities.edit}
           onChange={event => composer.setProposalSelected(event.currentTarget.checked)} />
         <span>Propose edits</span>
       </label>
+      {(tool === "chat" || tool === "texgpt") && <section aria-label="Project search consent" className="qa-assistant__search">
+        <label className="qa-assistant__check" title="Allow the assistant to search this project for this request"><input type="checkbox" checked={composer.projectSearch}
+          aria-label="Allow the assistant to search this project for this request" disabled={state.busy || running}
+          onChange={event => composer.setProjectSearch(event.currentTarget.checked)} /><span aria-hidden="true">Search project</span></label>
+      </section>}
+      </div>
       <div className="qa-assistant__send">
         <label className="qa-assistant__tool"><span className="q-sr-only">Tool</span><select aria-label="Tool" value={tool}
           onChange={event => composer.setTool(AiToolSchema.parse(event.target.value))}>
           {AiToolSchema.options.map(value => <option value={value} key={value} disabled={!composer.eligible(value)}>{tools[value]}</option>)}
         </select></label>
-        {(tool === "chat" || tool === "texgpt") ? <section aria-label="Project search consent" className="qa-assistant__search">
-          <label className="qa-assistant__check" title="Allow the assistant to search this project for this request"><input type="checkbox" checked={composer.projectSearch}
-            aria-label="Allow the assistant to search this project for this request" disabled={state.busy || running}
-            onChange={event => composer.setProjectSearch(event.currentTarget.checked)} /><span aria-hidden="true">Search project</span></label>
-        </section> : <span className="qa-assistant__spacer" />}
         {running && <Button size="small" disabled={state.busy || !state.online}
           onClick={() => void state.execute(composer.cancel)}>Cancel run</Button>}
         <Button type="submit" aria-label="Send" aria-describedby={visibilityId} title="Send (Enter)" className="qa-assistant__submit"
           variant={composer.pending ? "neutral" : "ai"} disabled={sendDisabled}><Icon name="arrowUp" /></Button>
+      </div>
       </div>
     </div>
     <p id={visibilityId} role="status" aria-label="Message visibility" className="qa-assistant__fine">

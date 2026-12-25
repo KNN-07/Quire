@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf } from "@quire/contracts";
 import { Button } from "../../ui";
-import { mutationHeaders, Notice, unwrap, useAction } from "./shared";
+import { mutationHeaders, Notice, Panel, unwrap, useAction } from "./shared";
 import type { SettingsProps } from "./settings";
 
 type Management = ResponseOf<typeof endpoints.managementList>["items"][number];
@@ -31,11 +31,12 @@ export function AccountManagement(props: SettingsProps) {
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [load, action.setError]);
-  return <section className="account-stack" aria-labelledby="account-management-title">
-    <h3 id="account-management-title">Account management</h3>
+  return <Panel title="Account management" label="Account management" action={<Button busy={action.busy} onClick={() => void action.run(async () => {
+      await load(); await props.refresh(); setLoading(false);
+    })}>Refresh management status</Button>}>
     <Notice {...action} />
     {loading ? <p role="status">Loading management status...</p> : records.length === 0 && !action.error
-      ? <p>No organization management invitations or accepted management.</p> : null}
+      ? <p className="account-muted">No organization management invitations or accepted management.</p> : null}
     <ul className="account-list">{records.map(record => <li key={`${record.id}:${record.version}`} className="account-stack">
       <h4>{record.organizationName}</h4>
       <p>Management status: {record.state.replaceAll("_", " ")}</p>
@@ -54,8 +55,5 @@ export function AccountManagement(props: SettingsProps) {
         <Button type="submit" busy={action.busy}>Accept management</Button>
       </form>}
     </li>)}</ul>
-    <Button busy={action.busy} onClick={() => void action.run(async () => {
-      await load(); await props.refresh(); setLoading(false);
-    })}>Refresh management status</Button>
-  </section>;
+  </Panel>;
 }

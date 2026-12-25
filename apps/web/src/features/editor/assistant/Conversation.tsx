@@ -10,7 +10,7 @@ export function AssistantConversation({ state }: { readonly state: AssistantStat
   const choice = choiceOverride ?? (state.preferences?.shareAiChat ? "shared" : "private");
   return <details open className="qa-assistant__privacy"><summary>Conversation privacy</summary>
     <p>{state.conversation ? `Shared project conversation ${state.conversation.id} · version ${state.conversation.version}`
-      : "Private session"}</p>
+      : "This is a private session."}</p>
     <label>Future conversation choice<select value={choice}
       onChange={event => setChoice(event.target.value === "shared" ? "shared" : "private")}>
       <option value="private">Private session</option><option value="shared">New shared project conversation</option>
@@ -38,12 +38,7 @@ export function AssistantConversation({ state }: { readonly state: AssistantStat
       {state.conversation && <Button variant="danger" disabled={state.busy || !state.online}
         onClick={() => void state.execute(async () => {
           if (!state.conversation) return;
-          const latest = editorValue(await state.client.call(endpoints.aiConversationGet, {
-            params: { ...state.params, id: state.conversation.id }, query: {}, body: undefined, headers: state.headers,
-          }, state.signal));
-          editorValue(await state.client.call(endpoints.aiConversationDelete, {
-            params: { ...state.params, id: latest.id }, query: {}, headers: state.headers, body: { expectedVersion: latest.version },
-          }, state.signal));
+          await state.deleteConversation(state.conversation.id);
           state.setConversation(null);
           state.setNotice("Shared chat cleared. Saved edit records remain.");
         })}>Clear shared chat</Button>}

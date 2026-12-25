@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { endpoints } from "@quire/contracts";
 import type { CompileJob, Diagnostic } from "@quire/contracts";
-import { Button, formatBytes } from "../../../ui";
+import { Button, Icon, formatBytes } from "../../../ui";
 import { editorValue } from "../shared";
 import type { EditorClient, EditorNavigation, EditorWorkspace } from "../shared";
 import { downloadArtifact } from "./artifact";
@@ -80,8 +80,9 @@ export function CompileLogs({ client, workspace, job, navigation, onError, onFix
         })}</ol> : <p>No {severity === "all" ? "" : `${severity} `}diagnostics reported.</p>}
       <h3>Output files</h3>
       <ul className="q-pdf-artifacts">{job.artifacts.map(artifact => <li key={artifact.id}>
-        <Button size="small" onClick={() => run(downloadArtifact({ client, workspace, artifact }))}>
-          Download {artifact.name} ({formatBytes(artifact.bytes)})
+        <Button size="small" aria-label={`Download ${artifact.name} (${formatBytes(artifact.bytes)})`}
+          onClick={() => run(downloadArtifact({ client, workspace, artifact }))}>
+          <Icon name="download" size={14} />{artifact.name} <span>({formatBytes(artifact.bytes)})</span>
         </Button>
       </li>)}</ul>
       {!job.artifacts.length && <p>No generated files are available for this job.</p>}

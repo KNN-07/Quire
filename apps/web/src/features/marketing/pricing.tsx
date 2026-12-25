@@ -53,15 +53,17 @@ export function Pricing({ client, navigate }: MarketingPageProps) {
       <article className="qm-card qm-tonal"><h2>Organizations</h2><p className="qm-price">Institutional access</p><p>Check whether you can join through your institution using a verified email address.</p><a href="/self-hosting#support">Ask about support</a><a className="qm-link-button" href="/institutions">Find your institution</a></article>
     </div></section>
     <section className="qm-wrap qm-section"><h2>Self-hosted features</h2><p className="qm-lead">See what you can use locally and which tools need a provider or administrator.</p>
-      <div className="qm-comparison">{pricingComparison.map(group => <section className="qm-comparison-group" key={group.name} aria-label={group.name}><h3>{group.name}</h3><div className="qm-table-wrap"><table><caption className="qm-comparison-caption">{group.name} comparison</caption><thead><tr><th scope="col">Feature</th><th scope="col">Local edition</th></tr></thead><tbody>{group.rows.map(([topic, local]) => <tr key={topic}><th scope="row">{topic}</th><td>{local}</td></tr>)}</tbody></table></div></section>)}</div>
+      <div className="qm-comparison">{pricingComparison.map(group => <section className="qm-comparison-group" key={group.name} aria-label={group.name}><h3>{group.name}</h3><div className="qm-table-wrap"><table><caption className="qm-comparison-caption">{group.name} comparison</caption><colgroup><col className="qm-col-feature" /><col /></colgroup><thead><tr><th scope="col">Feature</th><th scope="col">Local edition</th></tr></thead><tbody>{group.rows.map(([topic, local]) => <tr key={topic}><th scope="row">{topic}</th><td>{local}</td></tr>)}</tbody></table></div></section>)}</div>
     </section>
-    <section className="qm-band"><div className="qm-faq qm-section">
+    <section className="qm-band"><div className="qm-wrap qm-section qm-faq">
       <h2>Billing questions</h2>
+      <div>
       <details open><summary>Do my collaborators need a paid plan?</summary><p>No paid plan is required for the local edition. Your operator controls account registration and sharing.</p></details>
       <details><summary>Does the AI assistant cost extra?</summary><p>Your operator chooses the models and sets usage limits. The model provider may charge separately.</p></details>
       <details><summary>Is there a student discount?</summary><p>Ask your operator whether they offer student pricing and how to qualify.</p></details>
       <details><summary>What happens if I change plans?</summary><p>Check with your operator before you switch. Ask when the new price takes effect and whether your limits or support change.</p></details>
       <details><summary>Do you accept purchase orders?</summary><p>Your operator handles purchase orders, invoicing and tax terms.</p><a href="/self-hosting#support">Contact the operator</a></details>
+    </div>
     </div></section>
   </>;
 }

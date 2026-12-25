@@ -4,7 +4,7 @@ import type { IdentityConfig } from "@quire/contracts";
 import { Button, Field, Modal, Spinner } from "../../ui";
 import type { AdminClient } from "./api";
 import { downloadBytes, errorMessage } from "./api";
-import { IdentityAccess } from "./IdentityAccess";
+import { IdentityAccess, noRecoveryAccount } from "./IdentityAccess";
 import { ScimToken } from "./ScimToken";
 import { DataView } from "./DataView";
 
@@ -26,11 +26,12 @@ export function Identity({ client }: { readonly client: AdminClient }) {
   const [confirm, setConfirm] = useState(false);
   const [pending, setPending] = useState<IdentityConfig | null>(null);
   const [result, setResult] = useState<unknown>(undefined);
+  const [recoveryName, setRecoveryName] = useState("");
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    setConfig(null);
+    setConfig(null); setRecoveryName("");
     void client.callWithMetadata(endpoints.identityConfigGet, { params: {}, query: {}, body: undefined }, controller.signal).then(response => {
       if (controller.signal.aborted) return;
       if ("error" in response.result) setMessage(`${response.result.error.code}: ${response.result.error.message}`);
@@ -101,19 +102,21 @@ export function Identity({ client }: { readonly client: AdminClient }) {
     finally { setBusy(false); }
   }
   return <>
-    <div className="admin-row admin-page-heading"><h1>Authentication</h1><Button onClick={() => setRefresh(previous => previous + 1)} disabled={busy || loading}>Reload identity</Button></div>
+    <div className="admin-row admin-page-heading"><h1>Authentication</h1><Button onClick={() => setRefresh(previous => previous + 1)} disabled={busy || loading}>Refresh</Button></div>
     {loading && <Spinner label="Loading identity configuration" />}
     {message && <p role="status" className="admin-message">{message}</p>}
-    {config && <form className="admin-form" onSubmit={event => {
+    {config && <form className="admin-form admin-form--cards" onSubmit={event => {
       event.preventDefault();
       try { setPending(draft()); setConfirm(true); } catch (error) { setMessage(errorMessage(error)); }
     }}>
-      <label className="admin-label">Protocol<select name="protocol" value={config.protocol} disabled={busy} onChange={event => {
+      <fieldset className="admin-policy admin-split">
+        <legend className="admin-split__title">{config.protocol.toUpperCase()} provider</legend>
+        <div className="admin-form">
+        <label className="admin-label">Protocol<select name="protocol" value={config.protocol} disabled={busy} onChange={event => {
         const protocol = IdentityConfigSchema.unwrap().shape.protocol.parse(event.currentTarget.value);
         setConfig({ ...config, protocol });
         setLdapTestUsername(""); setLdapTestPassword(""); setResult(undefined);
       }}><option value="saml">SAML</option><option value="oidc">OIDC</option><option value="ldap">LDAP</option></select></label>
-      <fieldset><legend>{config.protocol.toUpperCase()} provider</legend>
         {config.protocol === "saml" && <>
           <Field name="entityId" label="Entity ID" value={config.saml?.entityId ?? ""} onChange={event => setConfig({ ...config, saml: { ...emptySaml, ...config.saml, entityId: event.currentTarget.value } })} />
           <Field name="ssoUrl" label="SSO URL" value={config.saml?.ssoUrl ?? ""} onChange={event => setConfig({ ...config, saml: { ...emptySaml, ...config.saml, ssoUrl: event.currentTarget.value } })} />
@@ -145,20 +148,23 @@ export function Identity({ client }: { readonly client: AdminClient }) {
             hint="Used only for the user-bind test, never saved as provider configuration."
             onChange={event => setLdapTestPassword(event.currentTarget.value)} />
         </>}
+        </div>
       </fieldset>
-      <fieldset><legend>Attributes & access policy</legend>
+      <fieldset className="admin-policy admin-split"><legend className="admin-split__title">Attributes & access policy</legend>
+        <div className="admin-form">
         {(["email", "name", "groups"] as const).map(key => <Field key={key} label={`${key.charAt(0).toUpperCase() + key.slice(1)} attribute`} value={config.attributes[key]}
           onChange={event => setConfig({ ...config, attributes: { ...config.attributes, [key]: event.currentTarget.value } })} />)}
         <Field label="Allowed domains (comma separated)" value={config.domains.join(", ")} onChange={event => setConfig({ ...config, domains: event.currentTarget.value.split(",").map(value => value.trim()).filter(Boolean) })} />
         {(["enabled", "requireSso", "createOnLogin"] as const).map(key => <label className="admin-check" key={key}>
           <input type="checkbox" checked={config[key]} onChange={event => setConfig({ ...config, [key]: event.currentTarget.checked })} />
           {{ enabled: "Enable identity provider", requireSso: "Require SSO", createOnLogin: "Create accounts on login" }[key]}</label>)}
+        </div>
       </fieldset>
-      <IdentityAccess client={client} config={config} onChange={setConfig} />
-      <div className="admin-row"><Button busy={busy} disabled={config.protocol === "ldap" && (!ldapTestUsername.trim() || !ldapTestPassword)}
+      <IdentityAccess client={client} config={config} onChange={setConfig} onRecoveryName={setRecoveryName} />
+      <div className="admin-row"><Button variant="primary" type="submit" disabled={busy || !etag}>Save identity</Button>
+        <Button busy={busy} disabled={config.protocol === "ldap" && (!ldapTestUsername.trim() || !ldapTestPassword)}
         onClick={() => void testConnection()}>Test connection</Button>
-        <Button disabled={busy} onClick={() => void metadata()}>Download SP metadata</Button>
-        <Button variant="primary" type="submit" disabled={busy || !etag}>Save identity</Button></div>
+        <Button disabled={busy} onClick={() => void metadata()}>Download SP metadata</Button></div>
       {!etag && <p role="alert">Server did not return a resource ETag. Saving is disabled to avoid an unchecked overwrite.</p>}
     </form>}
     {config && <ScimToken client={client} />}
@@ -167,7 +173,7 @@ export function Identity({ client }: { readonly client: AdminClient }) {
       description="This may change how every account signs in. Check that the recovery operator can sign in with a password."
       footer={<><Button disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" busy={busy} onClick={() => void save()}>Confirm identity save</Button></>}>
       <p>Protocol: {pending?.protocol.toUpperCase()}. Require SSO: {pending?.requireSso ? "yes" : "no"}.</p>
-      <p>Recovery operator: {pending?.breakGlassUserId}</p>
+      <p>Recovery operator: {pending?.breakGlassUserId === noRecoveryAccount ? "none chosen" : recoveryName || pending?.breakGlassUserId}.</p>
     </Modal>
   </>;
 }

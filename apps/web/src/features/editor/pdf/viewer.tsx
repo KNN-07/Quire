@@ -101,7 +101,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
   return <div className="q-pdf-viewer" ref={root} data-artifact-id={data.id}>
     <div className="q-pdf-toolbar" role="group" aria-label="PDF navigation">
       <Button aria-label="Previous" title="Previous page" className={compact ? "q-pdf-icon-control" : undefined}
-        disabled={!pdf || page <= 1} onClick={() => setPage(page - 1)}>{compact ? <Icon name="arrowLeft" /> : "Previous"}</Button>
+        disabled={!pdf || page <= 1} onClick={() => setPage(page - 1)}>{compact ? <Icon name="chevronRight" className="q-pdf-icon-previous" /> : "Previous"}</Button>
       <Field label={compact ? <span className="q-sr-only">Page</span> : "Page"} type="number" min={1} max={pdf?.numPages ?? 1} value={page}
         onChange={event => setPage(Math.max(1, Math.min(pdf?.numPages ?? 1, Number(event.target.value))))} />
       <span aria-live="polite">of {pdf?.numPages ?? "…"}</span>
@@ -115,7 +115,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
       <Button aria-label="Presentation" title="Presentation" onClick={() => {
         const action = document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen();
         void action?.catch(error => { if (error instanceof Error) report.current(error); else throw error; });
-      }}>{compact ? "View" : "Presentation"}</Button>
+      }}>{compact ? "Present" : "Presentation"}</Button>
       <a className={`q-button q-button--neutral q-button--regular${compact ? " q-pdf-icon-control" : ""}`}
         aria-label={data.name.startsWith("diff-") ? "Download diff PDF" : "Download PDF"}
         title={data.name.startsWith("diff-") ? "Download diff PDF" : "Download PDF"} href={data.url} download={data.name}>
@@ -136,7 +136,7 @@ export function PdfViewer({ data, browser, location, onReverse, onError, compact
             style={{ left: marker.x, top: marker.y }} />}
         </div>
         <p className="q-sr-only">{text}</p>
-        {onReverse && <p>Double-click the PDF to reveal source. Keyboard: focus the page and press Enter to reveal its start.</p>}
+        {onReverse && <p>Double-click the page to jump to its source. With the keyboard, focus the page and press Enter.</p>}
       </div>}
   </div>;
 }

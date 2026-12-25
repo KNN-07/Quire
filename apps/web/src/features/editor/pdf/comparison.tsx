@@ -154,7 +154,7 @@ export function PdfComparison({ client, workspace, onError }: {
 
     {result && <div className="q-pdf-toolbar" aria-label="Changed PDF pages">
       <span>{result.regions.length} changed {result.regions.length === 1 ? "page" : "pages"}:</span>
-      {result.regions.map(region => <Button key={region.page} onClick={() =>
+      {result.regions.map(region => <Button key={region.page} aria-pressed={region.page === page?.page} onClick={() =>
         setPage({ page: region.page })}>Page {region.page}</Button>)}
       <Button aria-pressed={pdfView} onClick={() => setPdfView(!pdfView)}>{pdfView ? "View page regions" : "View diff PDF"}</Button>
       {data && !pdfView && <a className="q-button q-button--neutral q-button--regular"
@@ -169,7 +169,7 @@ export function PdfComparison({ client, workspace, onError }: {
           : result ? "Loading comparison…" : versions.length < 2 ? <><strong>Nothing to compare yet</strong>
           <span>PDF comparison needs two saved revisions.</span></>
           : !canCompile ? <strong>PDF comparison requires compile access.</strong>
-          : <strong>Choose two revisions</strong>}</p>}
+          : <><strong>Choose two revisions</strong><span>Then select Compare PDFs to see the pages that changed.</span></>}</p>}
       </div>}
   </div>;
 }

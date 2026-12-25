@@ -5,7 +5,7 @@ import type { ResponseOf } from "@quire/contracts";
 import { Button, Icon } from "../../../ui";
 import { editorValue } from "../shared";
 import type { ReviewPanelProps } from "../shared";
-import { initials, roleName } from "./common";
+import { avatarTone, initials, roleName } from "./common";
 
 type Access = ResponseOf<typeof endpoints.accessGet>;
 type Member = Access["members"][number];
@@ -17,14 +17,6 @@ const memberRoles: readonly { readonly role: MemberRole; readonly hint: string }
   { role: "reviewer", hint: "Can comment and suggest changes" },
   { role: "editor", hint: "Can edit the project" },
 ];
-const avatarTones = ["blue", "amber", "teal", "rose"] as const;
-
-/** A stable avatar tint per person, so the same collaborator keeps one color everywhere. */
-export function avatarTone(key: string): (typeof avatarTones)[number] {
-  let hash = 0;
-  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return avatarTones[hash % avatarTones.length] ?? "blue";
-}
 
 function RoleMenu({ member, disabled, onRole, onTransfer, onRemove }: {
   readonly member: Member;

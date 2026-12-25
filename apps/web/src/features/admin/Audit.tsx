@@ -4,6 +4,8 @@ import type { AuditEntry, RequestOf, ResponseOf } from "@quire/contracts";
 import { Button, EmptyState, Field, Modal, Spinner } from "../../ui";
 import type { AdminClient } from "./api";
 import { downloadBytes, errorMessage } from "./api";
+import { fieldLabel } from "./labels";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 export function Audit({ client, navigate }: { readonly client: AdminClient; readonly navigate: (path: string) => void }) {
@@ -44,20 +46,19 @@ export function Audit({ client, navigate }: { readonly client: AdminClient; read
   return <section aria-labelledby="admin-audit-title">
     <div className="admin-row admin-page-heading"><h1 id="admin-audit-title">Audit log</h1>
       <Button onClick={rows.refresh}>Refresh</Button><Button busy={busy} onClick={() => void exportRows()}>Export ZIP</Button></div>
-    <form className="admin-form" onSubmit={e => { e.preventDefault(); apply(); }}>
-      <div className="admin-settings-grid">
+    <form className="admin-filter-bar" onSubmit={e => { e.preventDefault(); apply(); }}>
         <Field label="Event" value={event} placeholder="All events" onChange={e => setEvent(e.currentTarget.value)} />
         <Field label="From (local time)" type="datetime-local" value={from} onChange={e => setFrom(e.currentTarget.value)} />
         <Field label="To (local time)" type="datetime-local" value={to} onChange={e => setTo(e.currentTarget.value)} />
-      </div><Button type="submit">Apply filters</Button>
+      <Button type="submit">Apply filters</Button>
     </form>
     {message && <p role="status" className="admin-message">{message}</p>}
     {rows.error ? <p role="alert">{rows.error}</p> : rows.loading ? <Spinner label="Loading audit events" />
-      : rows.resource?.data.items.length ? <div className="admin-resource">
-        <table className="admin-table"><thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Details</th></tr></thead>
+      : rows.resource?.data.items.length ? <div className="admin-resource admin-audit-list">
+        <table className="admin-table admin-table--actions"><thead><tr><th>Time</th><th>Event</th><th>Actor</th><th>Details</th></tr></thead>
           <tbody>{rows.resource.data.items.map(row => <tr key={row.id}>
             <td data-label="Time"><time dateTime={row.at}>{new Date(row.at).toLocaleString()}</time></td>
-            <td data-label="Event">{row.event}</td><td data-label="Actor"><code>{row.actorId ?? "System"}</code></td>
+            <td data-label="Event">{row.event}</td><td data-label="Actor">{row.actorId ? <code>{row.actorId}</code> : "System"}</td>
             <td data-label="Details"><Button size="small" onClick={() => setSelected(row)}>Inspect</Button></td>
           </tr>)}</tbody></table>
       </div> : <EmptyState icon="list" title="No matching events" description="Change the event or time filters to inspect other activity." />}
@@ -71,7 +72,7 @@ export function Audit({ client, navigate }: { readonly client: AdminClient; read
       {selected && <dl className="admin-values">
         <div><dt>Event</dt><dd>{selected.event}</dd></div><div><dt>Target</dt><dd><code>{selected.targetId}</code></dd></div>
         <div><dt>IP address</dt><dd>{selected.ip ?? "Not recorded"}</dd></div>
-        {Object.entries(selected.details).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{String(value ?? "")}</dd></div>)}
+        {Object.entries(selected.details).map(([name, value]) => <div key={name}><dt>{fieldLabel(name)}</dt><dd>{typeof value === "boolean" ? value ? "Yes" : "No" : String(value ?? "Not recorded")}</dd></div>)}
       </dl>}
     </Modal>
   </section>;
@@ -100,7 +101,8 @@ function Siem({ client, config, etag, onSaved }: {
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <section className="admin-policy"><h2>SIEM forwarding</h2>
+  return <section className="admin-policy">
+    <SettingsRow title="SIEM forwarding" description={<p>Send audit events to an external collector.</p>}>
     <form className="admin-form" onSubmit={e => { e.preventDefault(); void save(); }}>
       <Field label="Collector URL" type="url" required value={endpoint} onChange={e => setEndpoint(e.currentTarget.value)} />
       <Field label="Collector credential" type="password" value={secret} autoComplete="new-password" disabled={removeSecret}
@@ -109,8 +111,8 @@ function Siem({ client, config, etag, onSaved }: {
       <label className="admin-check"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.currentTarget.checked)} />Enable forwarding</label>
       {config.secretPresent && <label className="admin-check"><input type="checkbox" checked={removeSecret}
         onChange={e => setRemoveSecret(e.currentTarget.checked)} />Remove stored credential</label>}
-      <Button type="submit" busy={busy} disabled={!etag}>Save forwarding</Button>
+      <Button type="submit" variant="primary" busy={busy} disabled={!etag}>Save forwarding</Button>
       {error && <p role="alert">{error}</p>}
-    </form>
+    </form></SettingsRow>
   </section>;
 }

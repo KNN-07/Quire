@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ResponseOf } from "@quire/contracts";
 import { endpoints } from "@quire/contracts";
 import { Button } from "../../../ui";
-import { mutationHeaders, Notice, unwrap, useAction } from "../shared";
+import { mutationHeaders, Notice, Panel, unwrap, useAction } from "../shared";
 import type { SettingsProps } from "../settings";
 
 type Links = ResponseOf<typeof endpoints.samlLinks>;
@@ -36,28 +36,27 @@ export function OrganizationSaml({ client, organizationId }: Pick<SettingsProps,
         `${result.affected} account(s) unlinked. Their sessions ended; accounts and projects remain.`);
     });
   }
-  return <section className="account-stack" aria-label="Organization SAML links">
-    <h3>SAML links</h3>
+  return <Panel title="SAML links" label="Organization SAML links"
+    action={<Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh SAML links</Button>}>
     <Notice {...action} />
-    <Button busy={action.busy} onClick={() => void action.run(() => load())}>Refresh SAML links</Button>
     {!links ? <p role="status">Loading SAML link status...</p> : !links.configured ?
-      <p>This organization has no configured SAML adapter.</p> : <>
-        <p>Reminders ask members to sign in and link their existing account. Unlinking preserves accounts, projects and independent identities. Every affected session ends.</p>
-        <p>Unlink all is for a change to the IdP unique identifier. Each affected member needs an independently usable password and verified email. Accepted managed accounts receive one administrator-authorized SAML relink while management remains in place.</p>
+      <p className="account-muted">This organization has no configured SAML adapter.</p> : <>
+        <p className="account-muted">Reminders ask members to sign in and link their existing account. Unlinking preserves accounts, projects and independent identities. Every affected session ends.</p>
+        <p className="account-muted">Unlink all is for a change to the IdP unique identifier. Each affected member needs an independently usable password and verified email. Accepted managed accounts receive one administrator-authorized SAML relink while management remains in place.</p>
         <Button variant="danger" busy={action.busy}
           disabled={!links.items.some(item => item.linked) || links.items.some(item => item.linked && item.unlinkBlocked)}
           onClick={() => void perform("unlink-all")}>Unlink all SAML users</Button>
-        {links.items.map(item => <div className="organization-member account-stack" key={item.userId} aria-label={`SAML member ${item.email}`}>
-          <p><strong>{item.name}</strong> / {item.email}</p>
+        <div className="organization-rows">{links.items.map(item => <div className="organization-row" key={item.userId} aria-label={`SAML member ${item.email}`}>
+          <div><strong>{item.name}</strong><small>{item.email}</small>
           <p>{item.linked ? "Linked" : item.unproven ? "Identity ownership needs verification" : "Not linked"}</p>
           {item.unproven && <p>Existing identity provenance cannot be assumed. Complete a verified SAML login before administration.</p>}
-          {item.linked && item.unlinkBlocked && <p>{item.unlinkBlocked}</p>}
+          {item.linked && item.unlinkBlocked && <p>{item.unlinkBlocked}</p>}</div>
           <div className="account-actions">
             <Button busy={action.busy} disabled={item.linked || item.unproven} onClick={() => void perform("remind", item.userId)}>Remind member</Button>
             <Button variant="danger" busy={action.busy} disabled={!item.linked || Boolean(item.unlinkBlocked)}
               onClick={() => void perform("unlink", item.userId)}>Unlink member</Button>
           </div>
-        </div>)}
+        </div>)}</div>
       </>}
-  </section>;
+  </Panel>;
 }

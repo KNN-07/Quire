@@ -45,9 +45,9 @@ function HunkHeader(props: HunkProps) {
   </span></div>;
 }
 
-function Line({ marker, text }: { readonly marker: string; readonly text: string | undefined }) {
+function Line({ marker, text, line }: { readonly marker: string; readonly text: string | undefined; readonly line: number }) {
   const tone = marker === "+" ? "git-line--add" : marker === "-" ? "git-line--delete" : "";
-  return <div className={`git-line ${tone}`}><span>{marker}</span><code>{text}</code></div>;
+  return <div className={`git-line ${tone}`} data-line={line}><span>{marker}</span><code>{text}</code></div>;
 }
 
 function Hunk(props: HunkProps & { readonly split: boolean }) {
@@ -61,13 +61,13 @@ function Hunk(props: HunkProps & { readonly split: boolean }) {
     const marker = kinds.charAt(index);
     if (!split) {
       const text = marker === "+" ? after[right] : before[left];
-      rows.push(<Line key={index} marker={marker} text={text} />);
+      rows.push(<Line key={index} marker={marker} text={text} line={marker === "-" ? hunk.oldStart + left : hunk.newStart + right} />);
       if (marker !== "+") left++;
       if (marker !== "-") right++;
       index++;
     } else if (marker === " ") {
       rows.push(<div className="git-split__row" key={index}>
-        <Line marker=" " text={before[left++]} /><Line marker=" " text={after[right++]} />
+        <Line marker=" " line={hunk.oldStart + left} text={before[left++]} /><Line marker=" " line={hunk.newStart + right} text={after[right++]} />
       </div>);
       index++;
     } else {
@@ -76,8 +76,8 @@ function Hunk(props: HunkProps & { readonly split: boolean }) {
       while (kinds[index] === "+") { right++; index++; }
       for (let offset = 0; offset < Math.max(left - oldStart, right - newStart); offset++) {
         rows.push(<div className="git-split__row" key={`${index}-${offset}`}>
-          {oldStart + offset < left ? <Line marker="-" text={before[oldStart + offset]} /> : <div />}
-          {newStart + offset < right ? <Line marker="+" text={after[newStart + offset]} /> : <div />}
+          {oldStart + offset < left ? <Line marker="-" line={hunk.oldStart + oldStart + offset} text={before[oldStart + offset]} /> : <div className="git-split__gap" />}
+          {newStart + offset < right ? <Line marker="+" line={hunk.newStart + newStart + offset} text={after[newStart + offset]} /> : <div className="git-split__gap" />}
         </div>);
       }
     }

@@ -16,7 +16,7 @@ export function SymbolsPanel(props: ToolsPanelProps) {
     <div className="editor-tools__chips" role="group" aria-label="Symbol categories">
       {symbolCategories.map(name => <Button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</Button>)}
     </div>
-    <p className="editor-tools__hint">Inserts LaTeX at the source cursor. Use within math delimiters. Package requirements are shown before insertion.</p>
+    <p className="editor-tools__hint">Inserts at the source cursor. Use inside math delimiters.</p>
     <div className="editor-tools__symbols">
       {symbols.filter(symbol => (query ? `${symbol.command} ${symbol.glyph}`.toLowerCase().includes(query.toLowerCase()) : symbol.category === category)).map(symbol =>
         <Button key={symbol.command} title={`${symbol.command}${symbol.packageName ? ` requires ${symbol.packageName}` : " (LaTeX core)"}`}
@@ -27,7 +27,7 @@ export function SymbolsPanel(props: ToolsPanelProps) {
             state.setMessage(`Inserted ${symbol.command}${symbol.packageName ? `; ${symbol.packageName} is loaded in the main document` : ""}.`);
           })}>
           <span className="editor-tools__glyph">{symbol.glyph}</span><code>{symbol.command}</code>
-          {symbol.packageName && <small>Requires {symbol.packageName}</small>}
+          {symbol.packageName && <small>{symbol.packageName}</small>}
         </Button>)}
     </div>
     <Feedback state={state} />

@@ -104,14 +104,14 @@ export function SharePanel(props: ReviewPanelProps) {
         description={workspace.access.role === "editor" ? "Sign in to join this project and edit." : "Sign in to ask the owner for review or editing access."} />;
     }
     if (workspace.access.role === "editor") {
-      return <section className="quire-review__section" aria-label="Project access">
+      return <section className="quire-review__section quire-access" aria-label="Project access">
         <h2>Project access</h2>
         <p>{workspace.access.capabilities.join ? "Choose Join project to edit in the editor header." : "Only the owner can manage project sharing."}</p>
         <AccessRoleSummary workspace={workspace} />
         {success && <PanelMessage tone="success">{success}</PanelMessage>}
       </section>;
     }
-    return <section className="quire-review__section" aria-labelledby="access-request-title">
+    return <section className="quire-review__section quire-access" aria-labelledby="access-request-title">
       <header className="quire-review__section-header">
         <div><h2 id="access-request-title">Request more access</h2>
           <p>Your current role is {workspace.access.role}. The owner must approve your new role.</p></div>

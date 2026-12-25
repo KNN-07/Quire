@@ -6,7 +6,7 @@
 .qa-assistant pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:var(--q-text-sm)/1.6 var(--q-font-mono)}
 .qa-assistant code{font-family:var(--q-font-mono);font-size:var(--q-text-sm);overflow-wrap:anywhere}
 .qa-assistant label{display:flex;flex-direction:column;gap:var(--q-space-2);font-weight:500}
-.qa-assistant input:not([type=checkbox]),.qa-assistant textarea,.qa-assistant select{inline-size:100%;max-inline-size:100%;border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-ink);padding:var(--q-space-2) var(--q-space-3);font:inherit;min-block-size:32px}
+.qa-assistant input:not([type=checkbox]),.qa-assistant textarea,.qa-assistant select{inline-size:100%;max-inline-size:100%;border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);background:var(--q-surface);color:var(--q-ink);padding:var(--q-space-2) var(--q-space-3);font:inherit;font-weight:400;min-block-size:32px}
 .qa-assistant .q-button{white-space:normal;overflow-wrap:anywhere}
 .qa-assistant .q-button--small{min-block-size:28px;padding:0 var(--q-space-4);border-radius:var(--q-radius-sm);font-size:var(--q-text-sm);font-weight:500}
 .qa-assistant .q-button--ai{background:var(--q-ai);color:var(--q-surface);font-weight:600}
@@ -106,8 +106,9 @@
 .qa-assistant__before{background:var(--q-deletion);color:var(--q-deletion-ink)}
 .qa-assistant__after{background:var(--q-addition);color:var(--q-addition-ink)}
 .qa-assistant__edit>[role=alert]{padding:0 var(--q-space-5) var(--q-space-3)}
-.qa-assistant__git{display:flex;flex-direction:column;gap:var(--q-space-3);padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-card)}
-.qa-assistant__git[open]{gap:var(--q-space-3)}
+.qa-assistant__git{padding:var(--q-space-4) var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-card)}
+/* Browsers wrap disclosure content in one box, so spacing comes from margins rather than a flex gap. */
+.qa-assistant .qa-assistant__git>*+*{margin-block-start:var(--q-space-3)}
 .qa-assistant__git>summary{font-size:var(--q-text-sm)}
 .qa-assistant__git>label:not(.qa-assistant__check){font-size:var(--q-text-sm)}
 .qa-assistant .qa-assistant__link{display:inline;min-block-size:0;padding:0;border:0;background:transparent;color:var(--q-brand);font-size:inherit;text-decoration:underline}
@@ -137,8 +138,11 @@
 /* Settings view. */
 .qa-assistant__governance{display:flex;flex-direction:column;gap:var(--q-space-5);font-size:var(--q-text-sm);color:var(--q-secondary)}
 .qa-assistant__governance>h3{color:var(--q-ink);font-size:var(--q-text-form)}
-.qa-assistant__privacy,.qa-assistant__settings{display:flex;flex-direction:column;gap:var(--q-space-4);padding:var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-card);color:var(--q-ink)}
-.qa-assistant__privacy>summary,.qa-assistant__settings>summary{font-size:var(--q-text-base);font-weight:600}
+.qa-assistant__privacy,.qa-assistant__settings{padding:var(--q-space-5);border:1px solid var(--q-border);border-radius:var(--q-radius-card);color:var(--q-ink)}
+.qa-assistant__privacy>summary,.qa-assistant__settings>summary{padding-block:var(--q-space-1);font-size:var(--q-text-base);font-weight:600}
+.qa-assistant .qa-assistant__privacy>*+*,.qa-assistant .qa-assistant__settings>*+*{margin-block-start:var(--q-space-5)}
+.qa-assistant__governance p{max-inline-size:75ch}
+.qa-assistant__governance :is(select,input:not([type=checkbox])){max-inline-size:560px}
 .qa-assistant__privacy form,.qa-assistant__settings form{display:flex;flex-direction:column;gap:var(--q-space-4)}
 .qa-assistant__settings form+form{border-top:1px solid var(--q-border);padding-top:var(--q-space-5)}
 .qa-assistant__privacy .q-button,.qa-assistant__settings .q-button{align-self:flex-start;min-block-size:30px;font-size:var(--q-text-sm)}
@@ -156,23 +160,31 @@
 .qa-assistant__context>summary::-webkit-details-marker{display:none}
 .qa-assistant__context-toggle,.qa-assistant__chip{display:inline-flex;align-items:center;gap:var(--q-space-1);padding:1px var(--q-space-2);border-radius:4px;background:var(--q-wash);font:var(--q-text-xs)/1.6 var(--q-font-mono);color:var(--q-secondary)}
 .qa-assistant__context-toggle{font-family:var(--q-font-sans);border:1px dashed var(--q-control-border);background:transparent}
+.qa-assistant__context>summary{min-block-size:24px}
 .qa-assistant__context-toggle .q-icon{inline-size:11px;block-size:11px}
 .qa-assistant__context[open] .qa-assistant__context-toggle{border-style:solid;color:var(--q-ai)}
 .qa-assistant__context-panel{display:flex;flex-direction:column;gap:var(--q-space-3);margin-block-start:var(--q-space-3);padding:var(--q-space-4);max-block-size:min(320px,40dvb);overflow:auto;border-radius:var(--q-radius-md);background:var(--q-inset);font-size:var(--q-text-sm)}
 .qa-assistant__context-panel label{font-size:var(--q-text-sm)}
 .qa-assistant__context-panel pre{max-block-size:120px;overflow:auto}
-.qa-assistant .qa-assistant__propose{align-self:flex-start;gap:var(--q-space-2);font-size:var(--q-text-sm);color:var(--q-secondary)}
+.qa-assistant__controls{display:flex;flex-direction:column;gap:var(--q-space-1)}
+.qa-assistant__options{display:flex;flex-wrap:wrap;gap:0 var(--q-space-7)}
+.qa-assistant .qa-assistant__propose{gap:var(--q-space-2);min-block-size:28px;font-size:var(--q-text-sm);color:var(--q-secondary)}
 .qa-assistant__propose input:checked+span{color:var(--q-ai);font-weight:500}
 .qa-assistant__propose input:enabled,.qa-assistant__propose input:enabled+span{cursor:pointer}
 .qa-assistant__propose input:disabled+span{color:var(--q-tertiary)}
-.qa-assistant__search{flex:1;display:flex;min-inline-size:0}
+.qa-assistant__search{display:flex;min-inline-size:0}
 .qa-assistant .qa-assistant__search .qa-assistant__check{overflow:hidden;gap:var(--q-space-2);min-block-size:28px;font-size:var(--q-text-sm);color:var(--q-secondary);white-space:nowrap;cursor:pointer}
 .qa-assistant__search .qa-assistant__check>span{overflow:hidden;text-overflow:ellipsis}
 .qa-assistant__search input:checked+span{color:var(--q-ai);font-weight:500}
 .qa-assistant__inline-field{font-size:var(--q-text-sm)}
 .qa-assistant__send{display:flex;align-items:center;gap:var(--q-space-3)}
-.qa-assistant .qa-assistant__tool{flex:0 1 120px}
-.qa-assistant .qa-assistant__tool select{min-block-size:28px;padding-block:0;border-color:var(--q-border);font-size:var(--q-text-sm)}
+.qa-assistant .qa-assistant__tool{flex:0 1 180px}
+.qa-assistant .qa-assistant__tool select{min-block-size:28px;padding-block:0;border-color:var(--q-border);font-size:var(--q-text-sm);font-weight:400}
+@container (min-width:600px){
+  .qa-assistant__controls{flex-direction:row;align-items:center;gap:var(--q-space-7)}
+  .qa-assistant__send{flex:1}
+  .qa-assistant__options{flex:none}
+}
 .qa-assistant .qa-assistant__submit{flex:none;inline-size:30px;min-block-size:30px;padding:0;border-radius:var(--q-radius-md)}
 
 /* Full-page assistant route: keep conversation and composer at a readable measure. */
@@ -188,14 +200,16 @@
   .qa-assistant .q-button,.qa-assistant .qa-assistant__icon,.qa-assistant .qa-assistant__submit,.qa-assistant .qa-assistant__tool select,
   .qa-assistant input:not([type=checkbox]),.qa-assistant select,.qa-assistant summary,.qa-assistant .qa-assistant__check{min-block-size:var(--q-touch-target)}
   .qa-assistant .qa-assistant__icon,.qa-assistant .qa-assistant__submit{inline-size:var(--q-touch-target)}
+  .qa-assistant__privacy>summary,.qa-assistant__settings>summary{padding-block:calc((var(--q-touch-target) - 1.5em) / 2)}
 }
 .qa-assistant__message{animation:q-fade-up var(--q-motion-slow) var(--q-ease-out)}
 .qa-assistant__message--user{transform-origin:bottom right;animation-name:q-pop}
 .qa-assistant__composer>.qa-assistant__fine{flex:none;display:flex;align-items:center;gap:var(--q-space-2)}
 .qa-assistant__submit:not(:disabled):hover .q-icon{transform:translateY(-2px)}
 .qa-assistant__chip{overflow-wrap:anywhere}
-.qa-assistant__header+.qa-assistant__body:has(.qa-assistant__empty) .qa-assistant__messages{margin-block:auto}
+/* An empty conversation keeps its starters next to the composer they fill. On the full page both sit mid-screen. */
+.qa-assistant__header+.qa-assistant__body:has(.qa-assistant__empty) .qa-assistant__messages{margin-block-start:auto}
+.qe-main .qa-assistant:has(.qa-assistant__empty)>.qa-assistant__body{flex:0 1 auto;margin-block-start:auto}
+.qe-main .qa-assistant:has(.qa-assistant__empty)>.qa-assistant__composer{margin-block-end:auto}
 .qa-assistant__empty{padding-block:var(--q-space-5)}
-.qa-assistant__send:has(button:not(.qa-assistant__submit)){flex-wrap:wrap}
-.qa-assistant__send:has(button:not(.qa-assistant__submit)) .qa-assistant__search{flex-basis:110px}
 .qa-assistant__submit{margin-inline-start:auto}

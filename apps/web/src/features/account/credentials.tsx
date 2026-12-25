@@ -23,7 +23,7 @@ export function Credentials(props: SettingsProps) {
   return <Panel title="Git credentials">
     {error && <><Notice error={error} message="" /><Button onClick={() => { void action.run(async () => { await load(); setError(""); }); }}>Reload credentials</Button></>}
     <h3>Git access tokens</h3>
-    {!tokens && !error ? <p role="status">Loading tokens…</p> : tokens?.items.length === 0 ? <p>No Git access tokens. Generate one for your Git CLI.</p> : <ul className="account-list">{tokens?.items.map(token => <li key={token.id}><div className="account-row"><span>{token.name}<small>Expires {new Date(token.expiresAt).toLocaleString()}</small></span><Button variant="danger" busy={action.busy} onClick={() => { void action.run(async () => {
+    {!tokens && !error ? <p role="status">Loading tokens…</p> : tokens?.items.length === 0 ? <p className="account-muted">No Git access tokens. Generate one for your Git CLI.</p> : <ul className="account-list">{tokens?.items.map(token => <li key={token.id}><div className="account-row"><span>{token.name}<small>Expires {new Date(token.expiresAt).toLocaleString()}</small></span><Button variant="danger" busy={action.busy} onClick={() => { void action.run(async () => {
       unwrap(await props.client.call(endpoints.gitTokenDelete, { params: { id: token.id }, query: {}, body: { expectedVersion: token.version } })); await load();
     }); }}>Revoke {token.name}</Button></div></li>)}</ul>}
     <form className="account-form" onSubmit={event => {
@@ -34,12 +34,12 @@ export function Credentials(props: SettingsProps) {
         setSecret(result.secretOnce); await load();
       });
     }}>
-      <Field label="Token name" name="name" required /><Field label="Expires at" name="expiry" type="datetime-local" required />
+      <div className="account-fields"><Field label="Token name" name="name" required /><Field label="Expires at" name="expiry" type="datetime-local" required /></div>
       <Button type="submit" busy={action.busy}>Generate token</Button>
     </form>
     {secret && <div className="account-stack"><p>Copy this token now. It is only returned once.</p><output className="account-code" aria-label="New Git token">{secret}</output><div className="account-row"><Button onClick={() => { void action.run(async () => { await navigator.clipboard.writeText(secret); action.setMessage("Token copied."); }); }}>Copy token</Button><Button onClick={() => setSecret("")}>Hide token</Button></div></div>}
     <h3>SSH keys</h3>
-    {!keys && !error ? <p role="status">Loading SSH keys…</p> : keys?.items.length === 0 ? <p>No SSH keys. Add a public key; never upload a private key.</p> : <ul className="account-list">{keys?.items.map(key => <li key={key.id}><div className="account-row"><span>{key.name}<small className="account-code">{key.publicKey}</small></span>
+    {!keys && !error ? <p role="status">Loading SSH keys…</p> : keys?.items.length === 0 ? <p className="account-muted">No SSH keys. Add a public key; never upload a private key.</p> : <ul className="account-list">{keys?.items.map(key => <li key={key.id}><div className="account-row"><span>{key.name}<small className="account-code">{key.publicKey}</small></span>
       <Button variant="danger" busy={action.busy} onClick={() => { void action.run(async () => {
         const current = unwrap(await props.client.call(endpoints.sshKeyGet, { params: { id: key.id }, query: {}, body: undefined }));
         unwrap(await props.client.call(endpoints.sshKeyDelete, { params: { id: current.id }, query: {}, body: { expectedVersion: current.version } })); await load();

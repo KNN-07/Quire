@@ -18,6 +18,7 @@ export function Billing(props: SettingsProps) {
   const [error, setError] = useState("");
   const [billingError, setBillingError] = useState("");
   const action = useAction();
+  const invoicing = useAction();
   const selection = catalog ? selectedBillingPlan(props.path, catalog) : null;
   useEffect(() => { setQuote(null); }, [props.path]);
   useEffect(() => {
@@ -36,8 +37,10 @@ export function Billing(props: SettingsProps) {
     });
     return () => controller.abort();
   }, [props.client, organization]);
-  return <Panel title="Billing">
+  return <><Panel title="Billing">
     <BillingUsage client={props.client} />
+  </Panel>
+  <Panel title="Plans & subscription">
     {error ? <Notice error={error} message="" /> : !catalog ? <p role="status">Loading billing catalog…</p> : <>
       <h3>Available plans</h3>
       {selection?.error && <><Notice error={selection.error} message="" /><a href="/pricing">Return to pricing</a></>}
@@ -68,20 +71,6 @@ export function Billing(props: SettingsProps) {
             action.setMessage(`Checkout request ${operation.status}. Payment is not confirmed.${operation.result?.["reconciliation"] === "awaiting_webhook" ? " Awaiting provider webhook reconciliation." : ""}`);
             if (destination) location.assign(destination);
           }); }}>Request checkout</Button></div>}
-        <h3>Invoice details</h3>
-        <form key={billing.id + ":" + billing.version} className="account-form" onSubmit={event => {
-          event.preventDefault(); const form = new FormData(event.currentTarget);
-          void action.run(async () => {
-            setBilling(unwrap(await props.client.call(endpoints.billingDetails, { params: { o: organization.id }, query: {}, body: { invoiceEmail: value(form, "invoiceEmail"), taxId: value(form, "taxId"), address: value(form, "address"), expectedVersion: billing.version } })));
-            action.setMessage("Invoice details saved.");
-          });
-        }}>
-          <Field label="Invoice email" name="invoiceEmail" type="email" required defaultValue={billing.invoiceEmail} />
-          <Field label="Tax ID" name="taxId" defaultValue={billing.taxId} />
-          <label className="q-field"><span className="q-field__label">Billing address</span><textarea className="q-input" name="address" defaultValue={billing.address} /></label>
-          <Button type="submit" busy={action.busy}>Save invoice details</Button>
-        </form>
-        <Payments client={props.client} billing={billing} />
         {billing.status === "active" && <form className="account-form" onSubmit={event => {
           event.preventDefault(); const form = new FormData(event.currentTarget);
           void action.run(async () => {
@@ -94,5 +83,23 @@ export function Billing(props: SettingsProps) {
       </>}
     </>}
     <Notice {...action} />
-  </Panel>;
+  </Panel>
+  {billing && organization && <>
+    <Panel title="Invoice details">
+      <form key={billing.id + ":" + billing.version} className="account-form" onSubmit={event => {
+        event.preventDefault(); const form = new FormData(event.currentTarget);
+        void invoicing.run(async () => {
+          setBilling(unwrap(await props.client.call(endpoints.billingDetails, { params: { o: organization.id }, query: {}, body: { invoiceEmail: value(form, "invoiceEmail"), taxId: value(form, "taxId"), address: value(form, "address"), expectedVersion: billing.version } })));
+          invoicing.setMessage("Invoice details saved.");
+        });
+      }}>
+        <div className="account-fields"><Field label="Invoice email" name="invoiceEmail" type="email" required defaultValue={billing.invoiceEmail} />
+        <Field label="Tax ID" name="taxId" defaultValue={billing.taxId} /></div>
+        <label className="q-field"><span className="q-field__label">Billing address</span><textarea className="q-input" name="address" defaultValue={billing.address} /></label>
+        <Button type="submit" busy={invoicing.busy}>Save invoice details</Button>
+      </form>
+      <Notice {...invoicing} />
+    </Panel>
+    <Payments client={props.client} billing={billing} />
+  </>}</>;
 }

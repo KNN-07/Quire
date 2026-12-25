@@ -49,14 +49,14 @@ export function PreferenceForm(props: SettingsProps & { readonly tab: Preference
       });
     }}>
       <fieldset disabled={action.busy}>
-        <div className="account-fields">
+        {props.tab !== "git" && <div className="account-fields">
           {fields[props.tab].map(([name, label, options]) => <Select key={name} label={label} name={name} options={options} defaultValue={preferences[name]} />)}
           {props.tab === "editor" && <Field label="Font size" name="fontSize" type="number" min={10} max={24} step={1} defaultValue={preferences.fontSize} required />}
           {props.tab === "ai" && <><Field label="Model" name="aiModel" defaultValue={preferences.aiModel ?? ""} hint="Leave blank to use the server default." />
             <Field label="Citation sources" name="citationProviders" defaultValue={preferences.citationProviders.join(", ")} hint="Enter provider IDs separated by commas." /></>}
-        </div>
+        </div>}
         {props.tab === "editor" && <label className="q-field"><span className="q-field__label">Custom dictionary words (one per line)</span><textarea className="q-input" name="customWords" defaultValue={preferences.customWords.join("\n")} /></label>}
-        {checks[props.tab].map(([name, label]) => <Check key={name} name={name} label={label} checked={preferences[name]} />)}
+        <div className="account-checks">{checks[props.tab].map(([name, label]) => <Check key={name} name={name} label={label} checked={preferences[name]} />)}</div>
         <Notice {...action} />
         {action.error && <Button onClick={() => { void action.run(async () => { await props.refresh(); action.setMessage("Latest preferences loaded. Review your changes before saving again."); }); }}>Reload current preferences</Button>}
         <SaveBar busy={action.busy} cancel={() => setGeneration(generation + 1)} />

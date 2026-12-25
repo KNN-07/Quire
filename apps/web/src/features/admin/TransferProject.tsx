@@ -35,7 +35,7 @@ export function TransferProject({ client, user, onComplete }: {
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <section aria-label="Project ownership"><h2>Transfer project</h2>
+  return <section className="admin-dialog-group" aria-label="Project ownership"><h2>Transfer project</h2>
     {projects.error ? <p role="alert">{projects.error}</p> : projects.loading ? <Spinner label="Loading owned projects" /> : <>
       <label className="admin-label">Owned project<select value={projectId} onChange={event => setProjectId(event.currentTarget.value)}>
         <option value="">Choose a project</option>

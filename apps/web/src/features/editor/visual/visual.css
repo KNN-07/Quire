@@ -15,7 +15,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   border-block-end: 1px solid var(--q-border);
   background: var(--q-surface);
   font: 500 var(--q-text-base)/1.3 var(--q-font-sans);
@@ -96,7 +96,7 @@
 .q-visual-heading[data-command="subsection"] { font-size: 1.25em; }
 .q-visual-heading[data-command="subsubsection"] { font-size: 1.06em; }
 .q-visual-byline { font: 500 var(--q-text-form)/1.6 var(--q-font-sans); color: var(--q-secondary); }
-.q-visual-and { padding-inline: 2px; color: var(--q-muted); }
+.q-visual-and { padding-inline: 2px; color: var(--q-tertiary); }
 .q-visual-abstract { margin: 1.5em 0; padding: 12px 18px; border-inline-start: 3px solid var(--q-brand); background: var(--q-inset); }
 .q-visual-abstract h2 { margin: 0 0 5px; font: 600 var(--q-text-form)/1.4 var(--q-font-sans); color: var(--q-brand); }
 .q-visual-paragraph { margin-block: .72em; }
@@ -161,8 +161,9 @@
 .q-visual-token textarea, .q-visual-math[data-inline="true"] textarea { inline-size: auto; min-block-size: 0; line-height: 1.3; }
 .q-visual-math { display: flex; align-items: center; gap: 5px; margin: 0; background: var(--q-inset); color: var(--q-syntax-math); padding: 8px 12px; }
 .q-visual-math[data-inline="true"] { padding-block: 0; color: var(--q-syntax-math); background: var(--q-inset); }
-.q-visual-bibliography { display: flex; align-items: baseline; gap: 8px; padding-block: 12px; border-block-start: 1px solid var(--q-border); color: var(--q-secondary); font: 500 var(--q-text-form)/1.4 var(--q-font-sans); }
-.q-visual-bibliography label { flex: 1; }
+.q-visual-bibliography { display: flex; align-items: center; gap: 8px; padding-block: 12px; border-block-start: 1px solid var(--q-border); color: var(--q-secondary); font: 500 var(--q-text-form)/1.4 var(--q-font-sans); }
+.q-visual-bibliography label { display: flex; flex: 1; align-items: baseline; gap: 8px; }
+.q-visual-bibliography textarea { flex: 1; inline-size: auto; }
 .q-visual-table { margin-block: 1em; font: var(--q-text-form)/1.5 var(--q-font-sans); }
 .q-visual-table table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; }
 .q-visual-table caption { text-align: start; margin-block-end: 5px; color: var(--q-secondary); }

@@ -28,6 +28,17 @@ export type PdfPanelOptions = PdfPanelProps & {
 };
 const empty: CompileState = { job: null, preview: null };
 const noop = () => () => {};
+/** Explains known compiler stop codes; a plain failed or timed-out job needs no second label, and an unknown code stays visible for support. */
+function failureReason({ failureCode }: CompileJob): string {
+  switch (failureCode) {
+    case null: case "COMPILE_FAILED": return "";
+    case "WALL_LIMIT": return " · time limit reached";
+    case "MEMORY_LIMIT": return " · memory limit reached";
+    case "WORKER_RESTARTED": case "WORKER_STOPPED": case "WORKER_LEASE_EXPIRED": return " · the compiler was interrupted, try again";
+    case "POLICY_CHANGED": return " · compile settings changed on the server";
+    default: return ` · ${failureCode}`;
+  }
+}
 export function PdfPanel(props: PdfPanelOptions) {
   const { engine, mainFileId, environmentId, draft, stopOnFirstError } = props.workspace.project.settings;
   const baseSettings = useMemo<CompileSettings>(() => ({ engine, mainFileId, environmentId, draft, stopOnFirstError }),
@@ -172,7 +183,7 @@ export function PdfPanel(props: PdfPanelOptions) {
     <div className={`q-pdf-status${quietStatus ? " q-sr-only" : ""}`} role="status" aria-live="polite"
       data-compile-status={state.job?.status ?? "uncompiled"} data-preview-stale={stale}>
       {loading ? "Checking for a compiled PDF…" : state.job ?
-        `Compile ${state.job.status} · revision ${state.job.snapshot.revision}${state.job.elapsedMs === null ? "" : ` · ${(state.job.elapsedMs / 1000).toFixed(2)} s`}${state.job.failureCode ? ` · ${state.job.failureCode}` : ""}` :
+        `Compile ${state.job.status} · revision ${state.job.snapshot.revision}${state.job.elapsedMs === null ? "" : ` · ${(state.job.elapsedMs / 1000).toFixed(2)} s`}${failureReason(state.job)}` :
         "No compilation yet."}
       {state.preview && <p>{failed ? "Showing the last successful PDF." :
         stale ? "The PDF is out of date." : "PDF is up to date."}

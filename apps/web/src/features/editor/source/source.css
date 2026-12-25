@@ -19,10 +19,20 @@
 .q-source-options{display:flex;flex-wrap:wrap;gap:var(--q-space-3) var(--q-space-5)}
 .q-source-options label{display:flex;flex-direction:row;align-items:center;min-block-size:var(--q-touch-target);gap:var(--q-space-2)}
 .q-source-options input{accent-color:var(--q-brand)}
+.q-source-stack label.q-source-row{flex-direction:row;align-items:center;gap:var(--q-space-2)}
+.q-source-tools input[type=checkbox]{flex:none;inline-size:16px;block-size:16px;margin:0;accent-color:var(--q-brand)}
+.q-source-setting>label{font-weight:500}
+.q-source-stack>.q-button,.q-source-stack>fieldset>.q-button{align-self:flex-start}
+/* A docked tool keeps its close action at the pane edge; its contents keep a readable width. */
+.q-source-tools>:not(.q-source-row){max-inline-size:60rem}
+.q-source-tools p{max-inline-size:75ch}
+.q-source-find>p:empty{padding:0}
 .q-source-tools label:has(>input[type=checkbox]){min-block-size:var(--q-touch-target)}
 .q-source-stack select,.q-source-stack textarea{inline-size:100%;box-sizing:border-box;min-block-size:var(--q-field-height);font:inherit;color:var(--q-ink);background:var(--q-surface);border:1px solid var(--q-control-border);border-radius:var(--q-radius-sm);padding:var(--q-space-3)}
 .q-source-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:var(--q-space-3)}
 .q-source-list{padding:0;margin:var(--q-space-2) 0;list-style:none}
+.q-source-list .q-button{padding-inline:var(--q-space-3);margin-inline-start:calc(-1*var(--q-space-3))}
+.q-source-list .q-button+.q-button{margin-inline-start:0}
 .q-source-list button{text-align:start;white-space:normal;max-inline-size:100%;overflow-wrap:anywhere}
 .q-source-panel .q-button[aria-pressed=true]{background:var(--q-selected);color:var(--q-brand)}
 .q-source-panel button:focus-visible,.q-source-panel select:focus-visible,.q-source-panel textarea:focus-visible,.q-source-panel input:focus-visible{outline:2px solid var(--q-brand);outline-offset:2px}
@@ -49,7 +59,7 @@
 .q-references-panel .q-references-blocked{padding:var(--q-space-2) var(--q-space-3);font-size:var(--q-text-sm);line-height:1.45;color:var(--q-warning);background:var(--q-warning-wash);border:1px solid var(--q-warning-border);border-radius:var(--q-radius-sm)}
 .q-references-actions{display:flex;justify-content:flex-end}
 .q-source-references select:disabled{opacity:1;color:var(--q-tertiary)}
-.q-source-references .q-button,.q-source-editor .q-reference-tooltip .q-button{border-color:var(--q-tertiary)}
+.q-source-references .q-button:not(.q-button--primary),.q-source-editor .q-reference-tooltip .q-button{border-color:var(--q-tertiary)}
 .q-source-editor .q-reference-tooltip{font-family:var(--q-font-sans);font-size:var(--q-text-form);inline-size:min(28rem,100%);border-color:var(--q-muted);border-radius:var(--q-radius-card);box-shadow:var(--q-shadow);overflow:hidden}
 .q-source-editor .q-reference-tooltip .cm-completionIcon{display:none}
 .q-source-editor .q-reference-tooltip .cm-completionLabel{display:block;position:relative;padding-inline-start:var(--q-space-8);font-family:var(--q-font-mono);font-size:var(--q-text-base);font-weight:600}
@@ -88,7 +98,7 @@
   .q-source-strip>.q-source-tracking>.q-source-row{flex-wrap:nowrap}
   .q-source-strip .q-source-tracking .q-button{min-block-size:26px;font-size:var(--q-text-sm)}
   .q-source-strip>.q-source-references{position:relative;flex:none;padding:0;border:0}
-  .q-source-strip>.q-source-references>summary{display:flex;align-items:center;min-block-size:28px;padding-inline:var(--q-space-3);border-radius:var(--q-radius-sm);font-size:var(--q-text-sm);color:var(--q-secondary);white-space:nowrap}
+  .q-source-strip>.q-source-references>summary{display:flex;align-items:center;min-block-size:32px;padding-inline:var(--q-space-3);border-radius:var(--q-radius-sm);font-size:var(--q-text-sm);color:var(--q-secondary);white-space:nowrap}
   .q-source-strip>.q-source-references>summary:hover,.q-source-strip>.q-source-references[open]>summary{background:var(--q-wash);color:var(--q-ink)}
   .q-source-strip>.q-source-references[open]>.q-source-stack{position:absolute;inset-block-start:calc(100% + var(--q-space-1));inset-inline-end:0;z-index:6;inline-size:min(320px,calc(100cqi - 16px));max-block-size:min(calc(100cqb - 86px),28rem);margin:0;padding:var(--q-space-5);gap:var(--q-space-4);background:var(--q-surface);border:1px solid var(--q-border);border-radius:var(--q-radius-card);box-shadow:var(--q-dialog-shadow);font-size:var(--q-text-base)}
   .q-source-strip>.q-source-references .q-references-panel label{gap:var(--q-space-1);font-size:var(--q-text-sm);font-weight:600;color:var(--q-secondary)}
@@ -116,4 +126,26 @@
   .q-source-strip>.q-source-references .q-references-panel label{gap:var(--q-space-1);font-size:var(--q-text-sm);font-weight:600;color:var(--q-secondary)}
   .q-source-strip>.q-source-references .q-references-panel select{font-size:16px;font-weight:400;padding:var(--q-space-2) var(--q-space-3);border-color:var(--q-control-border)}
   .q-source-strip>.q-source-references .q-button{font-size:var(--q-text-form)}
+}
+@media(pointer:fine) and (min-width:768px){
+  /* Docked tools match the density of the rest of the editor and leave more lines of source in view. */
+  .q-source-tools{padding:var(--q-space-3) var(--q-space-5) var(--q-space-5);font-size:var(--q-text-base)}
+  .q-source-tools .q-source-row h2{font-size:var(--q-text-form)}
+  .q-source-tools h3{font-size:var(--q-text-base)}
+  .q-source-tools .q-field{font-size:var(--q-text-base);gap:var(--q-space-1)}
+  .q-source-setting{gap:var(--q-space-1)}
+  .q-source-tools :is(.q-input,select){min-block-size:32px;padding-block:var(--q-space-1);border-radius:var(--q-radius-sm)}
+  .q-source-tools .q-button{min-block-size:30px;padding-block:var(--q-space-1)}
+  .q-source-options label,.q-source-tools label:has(>input[type=checkbox]){min-block-size:28px}
+  .q-source-stack p{padding-block:0}
+  .q-source-shortcuts{margin:0;gap:var(--q-space-2) var(--q-space-5);grid-template-columns:max-content minmax(0,1fr)}
+  .q-source-panel>.q-source-notice{padding:var(--q-space-1) var(--q-space-5);border-block-end:1px solid var(--q-border);background:var(--q-inset);font-size:var(--q-text-sm)}
+}
+.q-source-panel .q-source-tools .q-input:focus-visible{outline-offset:0}
+@container (min-width:520px){
+  .q-source-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .q-source-find{flex-flow:row wrap;align-items:center;gap:var(--q-space-3) var(--q-space-5)}
+  .q-source-find>.q-field{flex:1 1 calc(50% - var(--q-space-5))}
+  .q-source-find>.q-source-options{flex:1 1 auto}
+  .q-source-find>p{flex:1 1 100%}
 }

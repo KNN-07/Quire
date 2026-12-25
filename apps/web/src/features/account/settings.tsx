@@ -3,7 +3,7 @@ import type { MouseEvent } from "react";
 import { endpoints } from "@quire/contracts";
 import type { ResponseOf } from "@quire/contracts";
 import { AppHeader, Button, Icon } from "../../ui";
-import { Notice, readInput, unwrap } from "./shared";
+import { Notice, Panel, readInput, unwrap } from "./shared";
 import type { AccountPageProps } from "./shared";
 import { Profile } from "./profile";
 import { PreferenceForm } from "./preferences";
@@ -67,7 +67,7 @@ export function Settings(props: AccountPageProps) {
           setError(""); setLoading(true);
           void refresh().catch((cause: unknown) => { if (cause instanceof Error) setError(cause.message); else throw cause; }).finally(() => setLoading(false));
         }}>Retry loading account</Button></>}
-        {settingsProps && (tab === "profile" ? <Profile {...settingsProps} /> : tab === "editor" || tab === "ai" ? <PreferenceForm {...settingsProps} tab={tab} /> : tab === "security" ? <Security {...settingsProps} /> : tab === "git" ? <GitSettings {...settingsProps} /> : tab === "mcp" ? <McpCredentials key={settingsProps.account.user.id} client={props.client} /> : tab === "notifications" ? <Notifications {...settingsProps} /> : tab === "billing" ? <Billing {...settingsProps} /> : tab === "organizations" ? <Organizations {...settingsProps} /> : <><h2>Settings section not found</h2><a href="/settings/profile">Open profile settings</a></>)}
+        {settingsProps && (tab === "profile" ? <Profile {...settingsProps} /> : tab === "editor" || tab === "ai" ? <PreferenceForm {...settingsProps} tab={tab} /> : tab === "security" ? <Security {...settingsProps} /> : tab === "git" ? <GitSettings {...settingsProps} /> : tab === "mcp" ? <McpCredentials key={settingsProps.account.user.id} client={props.client} /> : tab === "notifications" ? <Notifications {...settingsProps} /> : tab === "billing" ? <Billing {...settingsProps} /> : tab === "organizations" ? <Organizations {...settingsProps} /> : <Panel title="Settings section not found"><p><a href="/settings/profile">Open profile settings</a></p></Panel>)}
       </main>
     </div>
   </>;

@@ -201,8 +201,8 @@ function SourcePanelContent(props: SourcePanelProps) {
           onClick={() => void tracking.submit()}>{tracking.draft.submission ? "Retry submitting suggestions" : "Submit suggestions"}</Button>}
         {tracking.dirty && <Button size="small" disabled={tracking.busy} onClick={() => setDiscard(true)}>Discard draft…</Button>}
       </div>
-      <p role="status" title={tracking.draft.enabled ? "While suggesting, only typed or pasted text is recorded. Visual mode, file changes, inserts and online reference lookup return when you switch to Editing." : undefined}>
-        {!tracking.canTrack ? "Suggesting requires review permission and the owner's Track Changes benefit."
+      <p role="status" title={!tracking.canTrack ? "You need review access, and the project owner needs the Track Changes benefit." : tracking.draft.enabled ? "While suggesting, only typed or pasted text is recorded. Visual mode, file changes, inserts and online reference lookup return when you switch to Editing." : undefined}>
+        {!tracking.canTrack ? "Suggesting needs review access and Track Changes."
         : tracking.draft.submission ? "Submission outcome pending. Retry the same request; your draft is kept."
           : tracking.conflict && tracking.dirty ? "Source changed. Your draft is kept and cannot overwrite newer source."
             : tracking.draft.enabled ? "Only you see these edits until you submit. Visual mode, inserts and file changes are paused."
@@ -260,7 +260,7 @@ function SourcePanelContent(props: SourcePanelProps) {
         ? <><SpellingStatus state={spelling.state} /><SourceSettings props={props} copy={copy} language={language} onLanguage={setLanguage} /></>
         : <p>Sign in to change your source preferences.</p>)}
       {tool === "shortcuts" && <div className="q-source-stack">
-        <dl className="q-source-shortcuts"><dt>Find / replace</dt><dd>Ctrl/Cmd+F; Ctrl+H (Windows/Linux)</dd><dt>Bold / italic / comment</dt><dd>Ctrl/Cmd+B / I / /</dd><dt>Completion</dt><dd>Ctrl+Space; Option+Space on Mac if the OS reserves Ctrl+Space</dd><dt>Undo / redo</dt><dd>Ctrl/Cmd+Z / Shift+Z</dd><dt>Indent / outdent</dt><dd>Tab / Shift+Tab</dd><dt>Close tools / completion</dt><dd>Escape</dd></dl>
+        <dl className="q-source-shortcuts"><dt>Find / replace</dt><dd>Ctrl/Cmd+F, or Ctrl+H on Windows and Linux</dd><dt>Bold / italic / comment</dt><dd>Ctrl/Cmd+B, Ctrl/Cmd+I, Ctrl/Cmd+/</dd><dt>Completion</dt><dd>Ctrl+Space, or Option+Space on a Mac that reserves Ctrl+Space</dd><dt>Undo / redo</dt><dd>Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z</dd><dt>Indent / outdent</dt><dd>Tab, Shift+Tab</dd><dt>Close tools / completion</dt><dd>Escape</dd></dl>
         <Button disabled={!online} busy={keysLoading} onClick={() => setRefresh(value => value + 1)}>{copy.refresh}</Button>
         <p>Language actions: Ctrl/Cmd+Alt+L. At the caret, choose Inline completion. Selected text offers eligible rewrite actions. All changes require Assistant Send and review.</p>
         <p>Commands show required packages in completion details. Labels and bibliography keys come from current project files.</p>

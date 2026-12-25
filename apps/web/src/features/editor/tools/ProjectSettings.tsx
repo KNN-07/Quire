@@ -79,14 +79,14 @@ export function ProjectSettings(props: ToolsPanelProps) {
           onChange={event => setSettings({ ...settings, environmentId: IdSchema.parse(event.target.value) })}>
           {environments && !admission && <option value={settings.environmentId} disabled>Current environment is unavailable</option>}
           {environments?.map(item => <option key={item.environment.id} value={item.environment.id} disabled={!item.selectable}>
-            {item.environment.label} · {item.environment.release}{item.selectable ? "" : item.probe !== "ready" ? " (toolchain unavailable)" : " (signed admission required)"}
+            {item.environment.label}{item.environment.label.includes(item.environment.release) ? "" : ` · ${item.environment.release}`}{item.selectable ? "" : item.probe !== "ready" ? " (toolchain unavailable)" : " (signed admission required)"}
           </option>)}
         </select></label>
         {!environments && <p>Loading installed environments.</p>}
         {environment && admission && <p>{admission.selectable ? "Installed and ready"
           : admission.probe === "unavailable" ? "This TeX environment is unavailable"
           : admission.probe === "untrusted" ? "This TeX environment could not be verified"
-          : "This TeX environment needs operator approval"} · {environment.backend}{environment.experimental ? " · experimental" : ""}</p>}
+          : "This TeX environment needs operator approval"}{environment.experimental ? " · experimental" : ""}</p>}
         <label><input type="checkbox" checked={settings.draft} onChange={event => setSettings({ ...settings, draft: event.target.checked })} /> Draft mode (skip figure rendering)</label>
         <label><input type="checkbox" checked={settings.stopOnFirstError} onChange={event => setSettings({ ...settings, stopOnFirstError: event.target.checked })} /> Stop on first error</label>
         <Button type="submit" variant="primary" disabled={!canSave}>Save project settings</Button>

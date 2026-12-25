@@ -193,7 +193,7 @@ describe("actual account connection workflows", () => {
         await page.getByRole("button", { name: "Connect Generic Git", exact: true }).click();
         await page.getByLabel("Repository secret", { exact: true }).focus();
         await capture(page, `generic-form-${width}-${colorScheme}`);
-        expect(await page.locator(".connection-settings button").evaluateAll(buttons => buttons.every(button => button.getBoundingClientRect().height >= 44))).toBe(true);
+        expect(await page.locator(".connection-settings button").evaluateAll((buttons, minimum) => buttons.every(button => button.getBoundingClientRect().height >= minimum), width === 390 ? 44 : 34)).toBe(true);
         // Then fields remain masked, keyboard reachable and outside persisted browser storage.
         expect(await page.getByLabel("Repository secret", { exact: true }).getAttribute("type")).toBe("password");
         await context.setOffline(true);

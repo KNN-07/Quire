@@ -4,6 +4,8 @@ import { Button, EmptyState, Field, Icon, Spinner } from "../../ui";
 import { loadTemplates, useResource } from "./api";
 import type { ProjectsPageProps } from "./api";
 
+const visibilityLabels = { public: "Public", organization: "Organization", private: "Private" } as const;
+
 export function TemplateBrowser({ client, onChoose, compact = false, externalQuery = "", selection }: {
   readonly client: ProjectsPageProps["client"];
   readonly onChoose: (template: TemplateVersion) => void;
@@ -29,14 +31,15 @@ export function TemplateBrowser({ client, onChoose, compact = false, externalQue
     </div>}
     {resource.loading && <Spinner label="Loading templates" />}
     {resource.error && <div role="alert">{resource.error} <Button onClick={resource.reload}>Retry templates</Button></div>}
-    {!resource.loading && !resource.error && visible.length === 0 && <EmptyState icon="template" title="No templates found" description={templates.length ? "Try another search or category." : "Start a blank project or import your own files."} />}
-    <div className="p-template-grid">
+    {!compact && !resource.loading && !resource.error && visible.length === 0 && <p className="p-hint">No templates match your search.</p>}
+    {compact && !resource.loading && !resource.error && visible.length === 0 && <EmptyState icon="template" title="No templates found" description={templates.length ? "Try another search or category." : "Start a blank project or import your own files."} />}
+    {visible.length > 0 && <div className="p-template-grid">
       {visible.map(template => <button type="button" key={template.id} className="p-template" aria-label={`${compact ? "Select" : "Use"} template ${template.name}`} aria-pressed={compact ? selection === template.id : undefined}
         onClick={() => onChoose(template)}>
         <span className="p-template__preview" aria-hidden="true"><span className="p-template__paper"><span>{template.name}</span><span /><span /></span></span>
-        <span className="p-template__text"><strong>{template.name}</strong><span>{template.description}</span><small>{[template.category, template.license, template.visibility].filter(Boolean).join(" · ")}</small>
+        <span className="p-template__text"><strong>{template.name}</strong><span>{template.description}</span><small>{[template.category, template.license, visibilityLabels[template.visibility]].filter(Boolean).join(" · ")}</small>
           {selection === template.id && <span className="p-template__selected"><Icon name="check" />Selected</span>}</span>
       </button>)}
-    </div>
+    </div>}
   </section>;
 }

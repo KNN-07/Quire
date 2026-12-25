@@ -97,11 +97,14 @@ function Conversation({ state, composer }: { readonly state: AssistantState; rea
     {state.run && idle && !composer.pending && <Suggestions title="Try next" items={followUps} state={state} composer={composer} />}
   </>;
 }
+function monthName(month: string): string {
+  return new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+}
 function Settings({ state }: { readonly state: AssistantState }) {
   return <section aria-label="Assistant settings" className="qa-assistant__governance">
     <h3>Assistant settings</h3>
     <p>{state.availability}</p>
-    <p>{state.usage ? `${state.usage.month} usage · ${state.usage.used} used · ${state.usage.reserved} reserved · ${state.usage.refunded} refunded`
+    <p>{state.usage ? `${monthName(state.usage.month)} usage · ${state.usage.used} used · ${state.usage.reserved} reserved · ${state.usage.refunded} refunded`
       : "Loading usage"}</p>
     <p className="qa-assistant__fine">Each request, including a retry, counts toward the shared daily allowance.</p>
     <AssistantConversation state={state} />

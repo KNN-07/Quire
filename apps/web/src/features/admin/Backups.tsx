@@ -4,6 +4,7 @@ import type { Backup, ResponseOf } from "@quire/contracts";
 import { Button, EmptyState, Field, Modal, Spinner, StatusBadge } from "../../ui";
 import type { AdminClient } from "./api";
 import { errorMessage } from "./api";
+import { SettingsRow } from "./SettingsRow";
 import { useAdminResource } from "./useAdminResource";
 
 export function Backups({ client, navigate }: { readonly client: AdminClient; readonly navigate: (path: string) => void }) {
@@ -58,7 +59,7 @@ export function Backups({ client, navigate }: { readonly client: AdminClient; re
     <p className="admin-muted">Full backups include the database, source history, review state and stored files. Project ZIP downloads are not full backups.</p>
     {message && <p role="status" className="admin-message">{message}</p>}
     {backups.error ? <p role="alert">{backups.error}</p> : backups.loading ? <Spinner label="Loading backups" />
-      : backups.resource?.data.items.length ? <div className="admin-user-table"><table className="admin-table">
+      : backups.resource?.data.items.length ? <div className="admin-user-table admin-backups-list"><table className="admin-table admin-table--actions">
         <thead><tr><th>Created</th><th>Destination</th><th>Status</th><th>Verification</th><th>Actions</th></tr></thead>
         <tbody>{backups.resource.data.items.map(backup => <tr key={backup.id}>
           <td data-label="Created"><time dateTime={backup.createdAt}>{new Date(backup.createdAt).toLocaleString()}</time></td>
@@ -119,9 +120,12 @@ function BackupPolicy({ client, policy, etag, onSaved }: {
     } catch (failure) { setError(errorMessage(failure)); }
     finally { setBusy(false); }
   }
-  return <section className="admin-policy"><h2>Backup policy</h2>
-    <form className="admin-form" onSubmit={event => { event.preventDefault(); void save(); }}>
-      <Field label="Destination" readOnly value={policy.destination}
+  return <section className="admin-policy">
+    <SettingsRow title="Backup policy" description={<p>Saving a schedule does not install or start a timer. The deployment operator must
+        configure a private timer to run the scheduled backup command once per minute under an enrolled operator's authority.
+        It evaluates UTC and catches up only the latest due daily slot; duplicate invocations are deduplicated.</p>}>
+    <form className="admin-form admin-form--wide" onSubmit={event => { event.preventDefault(); void save(); }}>
+      <Field label="Destination" readOnly title={policy.destination} value={policy.destination}
         hint="Fixed private backup root provisioned by the operator. Change deployment configuration to relocate it." />
       <div className="admin-settings-grid">
         <Field label="Schedule (cron)" value={schedule}
@@ -129,12 +133,9 @@ function BackupPolicy({ client, policy, etag, onSaved }: {
           onChange={event => setSchedule(event.currentTarget.value)} />
         <Field label="Retention (days)" type="number" min={1} max={36500} step={1} required value={retention} onChange={event => setRetention(event.currentTarget.value)} />
       </div>
-      <p className="admin-muted">Saving a schedule does not install or start a timer. The deployment operator must
-        configure a private timer to run the scheduled backup command once per minute under an enrolled operator's authority.
-        It evaluates UTC and catches up only the latest due daily slot; duplicate invocations are deduplicated.</p>
       <p className="admin-command"><code>bun scripts/ops/backup.ts --action scheduled --operator &lt;enrolled-operator-UUID&gt;</code></p>
-      <Button type="submit" busy={busy} disabled={!etag}>Save policy</Button>
+      <Button type="submit" variant="primary" busy={busy} disabled={!etag}>Save policy</Button>
       {error && <p role="alert">{error}</p>}
-    </form>
+    </form></SettingsRow>
   </section>;
 }

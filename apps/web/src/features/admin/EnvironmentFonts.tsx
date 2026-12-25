@@ -16,7 +16,7 @@ export function EnvironmentFonts({ client, value, onChange }: {
     params: {}, query: { q, cursor, limit: 50, owner: "all", state: "active", sort: "title", direction: "asc" }, body: undefined,
   });
   return <fieldset><legend>Custom fonts (optional)</legend>
-    <p>Choose font files already uploaded to a project you can read. The build service checks access and file content.</p>
+    <p className="admin-muted">Choose font files already uploaded to a project you can read. The build service checks access and file content.</p>
     <Field label="Find font project" value={q} onChange={event => { setQuery(event.currentTarget.value); setCursor(undefined); }} />
     {projects.error ? <p role="alert">{projects.error}</p> : projects.loading ? <Spinner label="Loading font projects" /> : <>
       <label className="admin-label">Font project<select value={project?.id ?? ""}

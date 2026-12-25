@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { endpoints, IdSchema } from "@quire/contracts";
 import type { Organization, ResponseOf } from "@quire/contracts";
 import { Button, Field, Modal } from "../../../ui";
-import { mutationHeaders, Notice, unwrap, useAction, value } from "../shared";
+import { mutationHeaders, Notice, Panel, unwrap, useAction, value } from "../shared";
 import { freshSignInPath } from "../onboarding-return";
 import type { SettingsProps } from "../settings";
 import { ManagedLifecycle } from "./lifecycle";
@@ -37,16 +37,16 @@ export function OrganizationManagement(props: Props) {
     return () => controller.abort();
   }, [load, props.organization.version, action.setError]);
   const recipients = members.filter(member => member.canReceiveProjects && member.id !== selection?.member.id);
-  return <section className="account-stack" aria-labelledby="organization-management-title">
-    <h3 id="organization-management-title">Managed accounts</h3>
-    <p>Membership is separate from account management. Each member must accept management in Sign-in &amp; SSO settings.</p>
-    <p>Sensitive actions require a recent sign-in. <a href={freshSignInPath(props.path)}>Sign in again</a>.</p>
+  return <><Panel title="Managed accounts" label="Managed accounts" action={<Button busy={action.busy} onClick={() => void action.run(async () => {
+      await props.refreshOrganization(); await load(); setLoading(false);
+    })}>Refresh managed accounts</Button>}>
+    <p className="account-muted">Membership is separate from account management. Each member must accept management in Sign-in &amp; SSO settings. Sensitive actions require a recent sign-in. <a href={freshSignInPath(props.path)}>Sign in again</a>.</p>
     <Notice {...action} />
     {loading && <p role="status">Loading managed accounts...</p>}
     {!loading && members.length === 0 && !action.error && <p>No current members are available.</p>}
-    <div className="account-stack">{members.map(member => <div className="organization-member account-stack" key={member.id} role="group" aria-label={`Management for ${member.email}`}>
-      <h4>{member.name}</h4><p>{member.email}</p>
-      <p>Management status: {member.management?.state.replaceAll("_", " ") ?? "Not managed"}</p>
+    <div className="organization-rows">{members.map(member => <div className="organization-row" key={member.id} role="group" aria-label={`Management for ${member.email}`}>
+      <div><h4>{member.name}</h4><small>{member.email}</small>
+      <small>Management status: {member.management?.state.replaceAll("_", " ") ?? "Not managed"}</small></div>
       <div className="account-actions">
         {member.canInvite && <Button busy={action.busy} onClick={() => void action.run(async () => {
           unwrap(await props.client.call(endpoints.managedInvite, { params: { o: props.organization.id }, query: {},
@@ -57,9 +57,7 @@ export function OrganizationManagement(props: Props) {
         {member.canDelete && <Button variant="danger" busy={action.busy} onClick={() => setSelection({ action: "delete", member })}>Delete managed account</Button>}
       </div>
     </div>)}</div>
-    <Button busy={action.busy} onClick={() => void action.run(async () => {
-      await props.refreshOrganization(); await load(); setLoading(false);
-    })}>Refresh managed accounts</Button>
+    </Panel>
     {!loading && <ManagedLifecycle {...props} members={members} canAuthorize={props.canAuthorizeLifecycle} refreshManaged={load} />}
     <Modal open={selection !== null} onClose={() => { if (!action.busy) setSelection(null); }}
       title={selection?.action === "delete" ? "Delete managed account" : "Release account"}>
@@ -109,5 +107,5 @@ export function OrganizationManagement(props: Props) {
         </div>
       </form>}
     </Modal>
-  </section>;
+  </>;
 }

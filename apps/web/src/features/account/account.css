@@ -2,20 +2,22 @@
 .account-page h1{font-size:var(--q-text-title);font-weight:600;margin:0}
 .account-page h2{font-size:var(--q-text-dialog);font-weight:600;margin:0}
 .account-page h3{font-size:var(--q-text-brand);margin:0}
-.account-page p{margin:0;line-height:var(--q-line-body)}
+.account-page h4{font-size:var(--q-text-form);font-weight:600;margin:0}
+.account-page p{margin:0;line-height:var(--q-line-body);text-wrap:pretty}
+.account-page summary{inline-size:fit-content;line-height:24px}
+.account-page small{font-size:var(--q-text-sm)}
 .account-page a{color:var(--q-brand)}
 .account-stack,.account-form{display:flex;flex-direction:column;gap:var(--q-space-8)}
 .account-form{gap:var(--q-space-7)}
 .account-form fieldset{display:flex;flex-direction:column;gap:var(--q-space-7);border:0;padding:0;margin:0;min-inline-size:0}
 .account-form .q-input{width:100%;box-sizing:border-box}
 .account-form textarea.q-input{min-height:100px;padding:var(--q-space-5);resize:vertical}
-.account-form .q-button{min-height:var(--q-touch-target)}
 .account-muted{color:var(--q-secondary)}
 .account-error{color:var(--q-error);background:var(--q-deletion);padding:var(--q-space-5);border-radius:var(--q-radius-md);overflow-wrap:anywhere}
 .account-notice{background:var(--q-wash);padding:var(--q-space-5);border-radius:var(--q-radius-md);overflow-wrap:anywhere}
-.account-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--q-space-4);padding-top:var(--q-space-7);border-top:1px solid var(--q-border)}
+.account-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--q-space-3);padding-top:var(--q-space-7);border-top:1px solid var(--q-border)}
 .account-auth{display:flex;flex-direction:column;background:var(--q-surface);min-height:100dvh}
-.account-intro{display:flex;align-items:center;flex-wrap:wrap;gap:var(--q-space-7);padding:var(--q-space-7) var(--q-space-9);background:var(--q-dark);color:var(--q-white)}
+.account-intro{display:flex;align-items:center;flex-wrap:wrap;gap:var(--q-space-3) var(--q-space-9);box-sizing:border-box;min-height:var(--q-header-height);padding:var(--q-space-3) var(--q-space-7);background:var(--q-dark);color:var(--q-white)}
 .account-intro>a{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .account-page .account-intro>a:focus-visible{outline-color:var(--q-white)}
 .account-intro .q-brand__mark{background:var(--q-white);color:var(--q-dark)}
@@ -23,19 +25,19 @@
 .account-intro ol{display:flex;flex-wrap:wrap;gap:var(--q-space-4) var(--q-space-9);margin:0;padding:0;list-style:decimal inside;font-size:var(--q-text-sm)}
 .account-intro li:not([aria-current]){opacity:.75}
 .account-intro li[aria-current]{font-weight:600}
-.account-auth__body{flex:1;box-sizing:border-box;padding:var(--q-space-13) var(--q-space-9);display:flex;justify-content:center;align-items:center;min-width:0}
+.account-auth__body{flex:1;box-sizing:border-box;padding:clamp(var(--q-space-12),18vh,280px) var(--q-space-9) var(--q-space-13);display:flex;justify-content:center;align-items:flex-start;min-width:0}
 .account-auth__form{width:100%;max-width:380px}
 .account-signup .account-auth__form{max-width:420px}
-.account-auth__form>.q-button,.account-auth__form .account-submit{width:100%;min-height:46px}
-.account-auth__form button[type=submit],.account-reset button[type=submit]{min-height:46px}
+.account-auth__form>.q-button,.account-auth__form .account-submit{width:100%}
+.account-auth__form .q-button,.account-reset .q-button{min-height:var(--q-field-height)}
+.account-auth__form>a,.account-reset__card>a{align-self:flex-start;display:inline-flex;align-items:center;min-height:24px}
 .account-provider-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--q-space-3)}
-.account-provider-grid .q-button{min-height:var(--q-touch-target)}
-.account-auth__form .account-sso{width:100%;min-height:46px}
+.account-auth__form .account-sso{width:100%}
 .account-auth__form .account-stack{gap:var(--q-space-5)}
 .account-auth__form .account-stack>.q-button--ghost{align-self:flex-start;color:var(--q-secondary);margin-inline-start:calc(-1 * var(--q-space-5))}
 .account-password{position:relative}
 .account-password label{padding-inline-end:100px}
-.account-forgot{position:absolute;top:0;inset-inline-end:0;font-size:var(--q-text-sm)}
+.account-forgot{position:absolute;top:-2px;inset-inline-end:0;display:inline-flex;align-items:center;min-height:24px;font-size:var(--q-text-sm)}
 .account-legal{color:var(--q-secondary);font-size:var(--q-text-sm)}
 .account-divider{display:flex;align-items:center;gap:var(--q-space-5);color:var(--q-tertiary);font-size:var(--q-text-sm);margin-block:var(--q-space-2)}
 .account-divider:before,.account-divider:after{content:"";flex:1;height:1px;background:var(--q-border)}
@@ -45,27 +47,35 @@
 /* The brand tile is fixed dark; on a dark page it needs the inverted tile to stay visible. */
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .account-reset .q-brand__mark{background:var(--q-ink);color:var(--q-bg)}}
 :root[data-theme="dark"] .account-reset .q-brand__mark{background:var(--q-ink);color:var(--q-bg)}
-.account-auth__form h1+p{margin-block-start:var(--q-space-3)}
+.account-auth__form div>h1+p{margin-block-start:var(--q-space-3);color:var(--q-secondary)}
+.account-reset__card>h1+h2{margin-block-start:calc(var(--q-space-3) - var(--q-space-8))}
+.account-facts{display:flex;flex-direction:column;gap:var(--q-space-1);color:var(--q-secondary)}
+.account-facts strong{color:var(--q-ink);font-weight:500}
+.account-role{text-transform:capitalize}
+.account-stack>h1+p{margin-block-start:calc(var(--q-space-3) - var(--q-space-8));color:var(--q-secondary)}
 .account-shell{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;max-width:1160px;box-sizing:border-box;margin:auto;gap:var(--q-space-11);padding:var(--q-space-11) var(--q-space-9) var(--q-space-15)}
-.account-nav{display:flex;flex-direction:column;gap:var(--q-space-1)}
+.account-nav{display:flex;flex-direction:column;gap:2px}
 .account-nav h1{padding:0 var(--q-space-4);margin-bottom:var(--q-space-7)}
 .account-nav a{min-height:44px;display:flex;align-items:center;padding:0 var(--q-space-5);text-decoration:none;color:var(--q-secondary);border-radius:var(--q-radius-md);font-weight:500}
 .account-nav a:hover{background:var(--q-wash)}
 .account-nav a[aria-current]{background:var(--q-selected);color:var(--q-ink);font-weight:600}
 .account-main{min-width:0}
-.account-panel{background:var(--q-surface);border:1px solid var(--q-border);border-radius:var(--q-radius-panel);padding:var(--q-space-10);display:flex;flex-direction:column;gap:var(--q-space-9);min-width:0}
+.account-panel{background:var(--q-surface);border:1px solid var(--q-border);border-radius:var(--q-radius-panel);padding:var(--q-space-9) var(--q-space-10) var(--q-space-10);display:flex;flex-direction:column;gap:var(--q-space-8);min-width:0}
 .account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--q-space-7);align-items:start}
 .account-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--q-space-5)}
 .account-row>span:first-child:not(.account-avatar){flex:1;min-width:0;overflow-wrap:anywhere}
-.account-identities .account-row small{display:block;color:var(--q-secondary);margin-top:var(--q-space-2)}
-.account-check{display:flex;gap:var(--q-space-5);align-items:center;min-height:44px;padding-block:var(--q-space-3);border-bottom:1px solid var(--q-border)}
-.account-check span{flex:1}
-.account-form fieldset>.account-check+.account-check{margin-block-start:calc(-1 * var(--q-space-7))}
-.account-check input{width:20px;height:20px;accent-color:var(--q-brand)}
+.account-identities .account-row{align-items:flex-start}
+.account-identities .account-row strong{display:block}
+.account-identities .account-row small{display:block;color:var(--q-secondary)}
+/* The box sits next to its label, so a wide card never separates the two. */
+.account-check{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:var(--q-space-4);align-items:center;width:fit-content;max-width:100%;min-height:32px;cursor:pointer}
+.account-check span{min-width:0}
+.account-checks{display:flex;flex-direction:column}
+.account-check input{flex:none;margin:0;width:16px;height:16px;accent-color:var(--q-brand)}
 .account-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column}
 .account-list li{padding:var(--q-space-7) 0;border-bottom:1px solid var(--q-border);overflow-wrap:anywhere}
 .account-list small{display:block;color:var(--q-secondary)}
-.account-code{font-family:var(--q-font-mono);overflow-wrap:anywhere;white-space:pre-wrap;background:var(--q-inset);padding:var(--q-space-5)}
+.account-code{font-family:var(--q-font-mono);overflow-wrap:anywhere;white-space:pre-wrap;background:var(--q-inset);padding:var(--q-space-5);border-radius:var(--q-radius-md)}
 .account-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:start}
 .account-table th,.account-table td{padding:var(--q-space-3);border-bottom:1px solid var(--q-border);overflow-wrap:anywhere;vertical-align:top}
 .account-avatar{width:72px;height:72px;display:grid;place-items:center;border-radius:50%;object-fit:cover;background:var(--q-avatar-kn);color:var(--q-avatar-kn-ink);font-size:var(--q-text-title)}
@@ -73,6 +83,11 @@
 .account-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--q-space-3)}
 .account-kinds .account-kind[aria-pressed=true]{background:var(--q-selected);border-color:var(--q-brand);color:var(--q-brand);font-weight:600}
 .account-page a:focus-visible,.account-page select:focus-visible,.account-page textarea:focus-visible,.account-page input:focus-visible{outline:2px solid var(--q-brand);outline-offset:2px}
+@media(any-pointer:coarse),(max-width:650px){
+ .account-auth__form .q-button,.account-reset .q-button{min-height:var(--q-touch-target)}
+ .account-check{min-height:var(--q-touch-target)}
+ .account-check input{width:20px;height:20px}
+}
 @media(max-width:650px){
  .account-intro{gap:var(--q-space-3);padding:var(--q-space-5) var(--q-space-8)}
  .account-intro ol{gap:var(--q-space-3);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 0 100%}
@@ -84,22 +99,39 @@
  .account-identities .account-row>span:first-child{flex-basis:100%}
  .account-identities .account-row>.q-button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:var(--q-touch-target)}
  .account-page .q-input{min-height:44px}
- .account-check{padding-block:var(--q-space-5)}
  .account-auth__form>a,.account-reset__card>a,.account-panel>a,.account-stack>a{min-height:var(--q-touch-target);display:inline-flex;align-items:center}
  .account-intro>a,.account-back{min-height:var(--q-touch-target)}
  .account-forgot{min-height:40px;display:inline-flex;align-items:center;top:-14px}
 }
 /* Settings: header, panel rhythm and the profile photo row. */
-.account-header .account-back{display:inline-flex;align-items:center;gap:var(--q-space-2);color:var(--q-secondary);text-decoration:none;font-size:var(--q-text-base)}
+.account-header .account-back{display:inline-flex;align-items:center;min-height:var(--q-control-height);gap:var(--q-space-2);color:var(--q-secondary);text-decoration:none;font-size:var(--q-text-base)}
 .account-header .account-back:hover{color:var(--q-ink)}
-.account-panel>h2+p.account-muted{margin-block-start:calc(var(--q-space-9) * -1 + var(--q-space-2))}
+.account-head>a{display:inline-flex;align-items:center;min-height:24px}
+.account-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--q-space-3) var(--q-space-7);min-height:var(--q-control-height)}
+/* A card's lead line belongs to its title. */
+.account-panel>.account-head+p.account-muted{margin-block-start:calc(var(--q-space-2) - var(--q-space-8))}
+/* On a phone the card action wraps under the title, so the lead line needs room below it. */
+@media(max-width:650px){.account-panel>.account-head:has(>.q-button)+p.account-muted{margin-block-start:calc(var(--q-space-4) - var(--q-space-8))}}
+.account-panel>.account-head+h3,.account-panel>.account-head+.account-stack:not(:first-child)>h3:first-child{margin-block-start:0}
+/* Forms and prose keep a readable measure inside the wide card; paired fields use the full row. */
+.account-main p,.account-main .account-requirement{max-inline-size:75ch}
+.account-main .account-error,.account-main .account-notice{max-inline-size:none}
+.account-main :is(.account-form,.account-panel,.account-form fieldset)>.q-field{inline-size:100%;max-inline-size:560px}
+.account-main :is(.account-form[data-inline],.account-usage-controls){max-inline-size:560px}
+.account-main .q-button{font-size:var(--q-text-base)}
+.account-main .account-panel .account-actions{justify-content:flex-start;padding-block-start:var(--q-space-3);border-block-start:0}
+.account-main .q-modal .account-actions{justify-content:flex-end;padding-block-start:var(--q-space-7);border-block-start:1px solid var(--q-border)}
+.account-main .q-modal .account-form>.q-field{max-inline-size:none}
+.account-form:not(.connection-form)>h3{margin-block:var(--q-space-3) calc(var(--q-space-2) - var(--q-space-7))}
+.account-form legend{padding:0;margin-block-end:var(--q-space-2);font-weight:500}
 .account-photo{display:flex;align-items:center;gap:var(--q-space-8);flex-wrap:wrap}
 .account-photo__controls{display:flex;flex-direction:column;gap:var(--q-space-4);min-inline-size:0}
 .account-photo .account-avatar{font-size:26px;font-weight:600}
 .account-file{position:relative;cursor:pointer}
 .account-file:focus-within{outline:2px solid var(--q-brand);outline-offset:2px}
 .account-subheading{margin-block-start:var(--q-space-5)!important;padding-block-start:var(--q-space-9);border-block-start:1px solid var(--q-border);font-size:var(--q-text-form)}
-@media(pointer:fine) and (min-width:651px){.account-nav a{min-height:40px}}
+@media(pointer:fine) and (min-width:861px){.account-page .account-nav a{min-height:36px}}
+@media(min-width:861px) and (min-height:640px){.account-nav{position:sticky;top:var(--q-space-9)}}
 .account-form[data-inline]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--q-space-4)}
 @media(max-width:650px){.account-form[data-inline]{grid-template-columns:minmax(0,1fr)}}
 .account-requirement{font-size:var(--q-text-sm);color:var(--q-tertiary)}
@@ -116,9 +148,10 @@
 .account-provider-grid .q-button .q-icon{color:var(--q-tertiary)}
 .account-auth__form{animation:q-fade-up var(--q-motion-slow) var(--q-ease-out)}
 /* Section rhythm: a heading sits close to its own content and further from the section before it. */
-.account-panel>h3{margin-block:var(--q-space-5) calc(var(--q-space-5) - var(--q-space-9))}
+.account-panel>h3{margin-block:var(--q-space-5) calc(var(--q-space-3) - var(--q-space-8))}
 .account-panel>.account-stack:not(:first-child)>h3:first-child{margin-block-start:var(--q-space-5)}
-.account-stack>h3{margin-block-end:calc(var(--q-space-5) - var(--q-space-8))}
+.account-stack>h3{margin-block-end:calc(var(--q-space-3) - var(--q-space-8))}
 .account-list:empty{display:none}
-.account-list li:first-child{padding-block-start:var(--q-space-3)}
+.account-list li:first-child{padding-block-start:0}
+.account-list li:last-child{padding-block-end:0;border-block-end:0}
 .account-main .account-form[data-inline]>.q-button{align-self:end;min-height:var(--q-field-height)}
