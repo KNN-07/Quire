@@ -6,6 +6,7 @@ import { SelfHosting } from "./self-hosting";
 import { Institution } from "./institution";
 import type { MarketingPageProps } from "./types";
 import "./marketing.css";
+import "../../../../../site/landing.css";
 
 export type { MarketingPageProps } from "./types";
 

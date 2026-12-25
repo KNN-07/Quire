@@ -15,6 +15,7 @@
     <link rel="preload" href="./assets/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="./assets/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./landing.css">
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -31,152 +32,116 @@
         <a class="button primary small header-action" href="https://github.com/KNN-07/Quire">View on GitHub</a>
       </div>
     </header>
-    <main id="main">
-      <section class="hero container" aria-labelledby="hero-title">
-        <h1 id="hero-title">Write LaTeX together</h1>
-        <p class="hero-description">Write with co-authors in source or visual mode. Preview the compiled PDF and track revisions in Git on your own server.</p>
-        <div class="actions">
-          <a class="button primary" href="./docs.html#quick-start">Run it locally <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
-          <a class="button secondary" href="https://github.com/KNN-07/Quire">Explore the source</a>
-        </div>
-        <figure class="editor-preview">
-          <a href="./assets/editor.png" aria-label="Open the full-size Quire editor screenshot">
-            <img src="./assets/editor.png" alt="The Quire editor: a project file tree, LaTeX source, the compiled PDF, and the project chat with messages between co-authors." width="1600" height="1000" fetchpriority="high">
-          </a>
-          <figcaption>Latent Dynamics Note in the split editor.</figcaption>
-        </figure>
-      </section>
-
-      <section class="section tinted" id="views" aria-labelledby="views-title">
-        <div class="container">
-          <div class="section-heading">
-            <h2 id="views-title">Editor views</h2>
+    <main id="main" class="land">
+      <section class="l-cover" aria-labelledby="hero-title">
+        <div class="l-in">
+          <div class="l-copy">
+            <h1 id="hero-title">Write LaTeX together</h1>
+            <p>Write with co-authors in source or visual mode, preview the compiled PDF, and track revisions in Git on your own server.</p>
+            <div class="l-actions"><a class="l-button l-button--paper" href="./docs.html#quick-start">Run it locally</a><a class="l-button l-button--line" href="https://github.com/KNN-07/Quire">Explore the source</a></div>
+            <p class="l-hint">Point at a line of source to find it on the page. In the editor, SyncTeX makes the same jump.</p>
           </div>
-          <div class="views-grid">
-            <article>
-              <h3>Source</h3>
-              <p>A code editor with LaTeX autocomplete, linting, project search, and Vim or Emacs keys.</p>
-            </article>
-            <article>
-              <h3>Split</h3>
-              <p>Source and PDF side by side. SyncTeX connects a line of source to its place on the page.</p>
-            </article>
-            <article>
-              <h3>Visual</h3>
-              <p>Edit the document directly, with tools for symbols, tables, figures, and citations.</p>
-            </article>
-            <article>
-              <h3>PDF</h3>
-              <p>Read the compiled paper on its own, with zoom, page navigation, and presentation views.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section container two-column" id="git" aria-labelledby="git-title">
-        <div class="section-copy">
-          <h2 id="git-title">Project history in Git</h2>
-          <p>Each project has a Git repository. Clone it to edit offline, then push your changes back to Quire.</p>
-          <ul class="feature-list">
-            <li>Review source changes before you commit</li>
-            <li>Keep branches for experiments and submissions</li>
-            <li>Label versions and restore earlier work</li>
-          </ul>
-        </div>
-        <figure class="terminal">
-          <figcaption class="terminal-bar"><b>Use your project clone URL for PROJECT_URL</b></figcaption>
-          <pre tabindex="0"><span class="prompt">$</span> git clone "$PROJECT_URL" paper
-<span class="prompt">$</span> cd paper
-<span class="prompt">$</span> git switch -c revision
-<span class="comment"># edit your paper locally</span>
-<span class="prompt">$</span> git add main.tex
-<span class="prompt">$</span> git commit -m "Revise introduction"
-<span class="prompt">$</span> git push origin revision</pre>
-        </figure>
-      </section>
-
-      <section class="section ai-section" id="ai" aria-labelledby="ai-title">
-        <div class="container two-column">
-          <figure class="proposal">
-            <figcaption class="proposal-head"><strong>Example edit</strong><span>main.tex</span></figcaption>
-            <div class="proposal-body">
-              <p>Shorten this sentence.</p>
-              <div class="proposal-diff">
-                <del>− We make use of a learned model.</del>
-                <ins>+ We use a learned model.</ins>
-              </div>
-            </div>
+          <figure class="l-spread" aria-label="LaTeX source beside the page it typesets">
+            <div class="l-sheet l-sheet--source"><pre aria-label="LaTeX source"><span data-pair="title"><i><b>\title</b>{Latent Dynamics for</i><i>  Sample-Efficient Control}</i></span><span data-pair="authors"><i><b>\author</b>{Kien Nguyen <b>\and</b> Mai Tran}</i></span><span><i><b>\maketitle</b></i></span><span data-pair="section"><i><b>\section</b>{Method}</i></span><span data-pair="state"><i>Let <b>\(</b>z_t<b>\)</b> denote the latent state</i><i>and <b>\(</b>a_t<b>\)</b> the selected action.<span class="l-caret" data-name="Mai" aria-hidden="true"></span></i></span><span data-pair="equation"><i><b>\begin</b>{equation}</i><i>  z_{t+1} = f_<b>\theta</b>(z_t, a_t)</i><i><b>\end</b>{equation}</i></span><span data-pair="loss"><i>We optimize the prediction error</i><i>jointly with the control objective.</i></span><span data-pair="contributions"><i><b>\section</b>{Contributions}</i></span><span data-pair="items"><i><b>\begin</b>{itemize}</i><i>  <b>\item</b> A multi-step objective</i><i>  <b>\item</b> A reachability regulariser<span class="l-caret l-caret--two" data-name="Kien" aria-hidden="true"></span></i><i><b>\end</b>{itemize}</i></span></pre></div>
+            <div class="l-sheet l-sheet--page"><div class="l-page">
+            <p class="l-title" data-pair="title">Latent Dynamics for Sample-Efficient Control</p>
+            <p class="l-authors" data-pair="authors">Kien Nguyen&emsp;Mai Tran</p>
+            <p class="l-section" data-pair="section">1&ensp;Method</p>
+            <p data-pair="state">Let <em>z<sub>t</sub></em> denote the latent state and <em>a<sub>t</sub></em> the selected action.</p>
+            <p class="l-equation" data-pair="equation"><span><em>z</em><sub><em>t</em>+1</sub> = <em>f<sub>θ</sub></em>(<em>z<sub>t</sub></em>, <em>a<sub>t</sub></em>)</span><span>(1)</span></p>
+            <p data-pair="loss">We optimize the prediction error jointly with the control objective.</p>
+            <p class="l-section" data-pair="contributions">2&ensp;Contributions</p>
+            <ul data-pair="items"><li>A multi-step objective</li><li>A reachability regulariser</li></ul>
+            <span class="l-folio" aria-hidden="true">1</span>
+            </div></div>
           </figure>
-          <div class="section-copy">
-            <h2 id="ai-title">Review edits from the AI assistant</h2>
-            <p>Ask questions about selected files or request an edit.</p>
-            <ul class="feature-list ai">
-              <li>You choose which files and selections it can read</li>
-              <li>Accept or reject proposed edits before they change your files</li>
-              <li>The assistant requires a configured model provider</li>
-            </ul>
+        </div>
+      </section>
+
+      <section class="l-part l-part--first" id="views" aria-labelledby="views-title">
+        <div class="l-in">
+          <div class="l-head"><h2 id="views-title"><span aria-hidden="true">1</span><span>Write the source, read the page</span></h2><p>One of you can work in LaTeX code while another uses the visual editor, in the same project at the same time. Every PDF comes from a real compile.</p></div>
+          <figure class="l-shot"><a href="./assets/editor.png"><img src="./assets/editor.png" alt="The Quire editor: a project file tree, LaTeX source, the compiled PDF, and the project chat with messages between co-authors." width="1600" height="1000"></a></figure>
+          <dl class="l-views">
+            <div><dt>Source</dt><dd>LaTeX autocomplete, linting, project search, and Vim or Emacs keys.</dd></div>
+            <div><dt>Split</dt><dd>Source and PDF side by side, with SyncTeX between a line and its place on the page.</dd></div>
+            <div><dt>Visual</dt><dd>Edit the document directly, with tools for symbols, tables, figures, and citations.</dd></div>
+            <div><dt>PDF</dt><dd>Read the compiled paper on its own, zoom in, or present it.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="l-part" id="git" aria-labelledby="git-title">
+        <div class="l-in">
+          <div class="l-head"><h2 id="git-title"><span aria-hidden="true">2</span><span>Keep every draft in Git</span></h2><p>Each project is a Git repository. Clone it to edit offline, then push your changes back to Quire.</p></div>
+          <div class="l-git">
+            <figure class="l-shot"><a href="./assets/git.png"><img src="./assets/git.png" alt="The Git view in Quire: two changed files, a highlighted source diff for the introduction, and a box for the commit message." width="1440" height="760" loading="lazy"></a></figure>
+            <div>
+              <ul class="l-list"><li>Review source changes before you commit</li><li>Keep branches for experiments and submissions</li><li>Label versions and restore earlier work</li></ul>
+              <pre class="l-command" tabindex="0">git clone "$PROJECT_URL" paper
+cd paper
+git switch -c revision
+# edit your paper locally
+git commit -am "Revise introduction"
+git push origin revision</pre>
+              <p class="l-note">Use your project clone URL for PROJECT_URL.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section container" aria-labelledby="paper-title">
-        <h2 id="paper-title">Project tools</h2>
-        <div class="features-grid">
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3"/><path d="M2 17c0-3 2-5 5-5s5 2 5 5M13 5a3 3 0 0 1 0 6M15 12c2 .6 3 2.4 3 5"/></svg>
-            <h3>Shared editing</h3><p>Work in the same project at the same time, with role-based permissions.</p>
-          </article>
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v9H9l-4 3v-3H3z"/></svg>
-            <h3>Comments and review</h3><p>Suggest edits, resolve threads, and review tracked changes.</p>
-          </article>
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg>
-            <h3>Projects and templates</h3><p>Start blank, pick a template, or bring existing files in a ZIP.</p>
-          </article>
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="1.5"/><path d="M8 2v3M12 2v3M8 15v3M12 15v3M2 8h3M2 12h3M15 8h3M15 12h3"/></svg>
-            <h3>Isolated compilation</h3><p>pdfLaTeX, XeLaTeX, and LuaLaTeX run in sandboxed workers, with diagnostics linked to source.</p>
-          </article>
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3zM4 14a3 3 0 0 1 3-3h9"/></svg>
-            <h3>References</h3><p>Edit bibliographies, import by DOI, and search configured reference providers.</p>
-          </article>
-          <article>
-            <svg class="feature-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>
-            <h3>Version history</h3><p>Compare and restore versions available under your project policy. Label important milestones for later.</p>
-          </article>
+      <section class="l-part l-proof-part" id="ai" aria-labelledby="ai-title">
+        <div class="l-in">
+          <div class="l-head"><h2 id="ai-title"><span aria-hidden="true">3</span><span>Approve AI edits one by one</span></h2><p>Ask questions about selected files or request an edit. Nothing changes in your source until you accept it.</p></div>
+          <figure class="l-proof"><figcaption>Example edit to main.tex</figcaption>We <del>make use of</del> <ins>use</ins> a learned model.</figure>
+          <ul class="l-facts"><li>You choose which files and selections it can read.</li><li>Accept or reject each proposed edit before it reaches your files.</li><li>The assistant needs a model provider you configure. Writing and compiling work without one.</li></ul>
         </div>
       </section>
 
-      <section class="section hosting-section" id="self-hosting" aria-labelledby="hosting-title">
-        <div class="container two-column">
-          <div class="section-copy">
-            <h2 id="hosting-title">Self-hosting</h2>
-            <p>Run Quire for your lab, department, or yourself. Projects stay on machines you manage, and you connect only the services you choose.</p>
-            <a class="button light-button" href="./self-hosting.html">See how to self-host <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
-          </div>
-          <div class="hosting-grid">
-            <div><h3>Local profile</h3><p>SQLite, local blobs, and Git repositories on one machine.</p></div>
-            <div><h3>Scale profile</h3><p>PostgreSQL, Redis, and S3-compatible storage with separate compiler workers.</p></div>
-            <div><h3>Identity and policy</h3><p>Accounts, organizations, SAML, OIDC, LDAP, and role-based permissions.</p></div>
-            <div><h3>Operations</h3><p>Documented setup, compiler readiness checks, signed backups, and recovery.</p></div>
-          </div>
+      <section class="l-part" aria-labelledby="tools-title">
+        <div class="l-in">
+          <div class="l-head"><h2 id="tools-title"><span aria-hidden="true">4</span><span>Everything else a paper needs</span></h2></div>
+          <dl class="l-index">
+            <div><dt>Shared editing</dt><dd>Work in the same project at the same time, with role-based permissions.</dd></div>
+            <div><dt>Comments and review</dt><dd>Suggest edits, resolve threads, and review tracked changes.</dd></div>
+            <div><dt>Projects and templates</dt><dd>Start blank, pick a template, or bring existing files in a ZIP.</dd></div>
+            <div><dt>Isolated compilation</dt><dd>pdfLaTeX, XeLaTeX, and LuaLaTeX run in sandboxed workers, with diagnostics linked to source.</dd></div>
+            <div><dt>References</dt><dd>Edit bibliographies, import by DOI, and search configured reference providers.</dd></div>
+            <div><dt>Version history</dt><dd>Compare and restore the versions your project policy keeps.</dd></div>
+          </dl>
         </div>
       </section>
 
-      <section class="section tinted" aria-labelledby="questions-title">
-        <div class="questions container">
+      <section class="l-part l-host" id="self-hosting" aria-labelledby="host-title">
+        <div class="l-in">
+          <div class="l-head"><h2 id="host-title"><span aria-hidden="true">5</span><span>Run it on your own server</span></h2><p>For your lab, your department, or yourself. Connect only the services you choose, including SAML, OIDC, or LDAP sign-in.</p></div>
+          <div class="l-table"><table>
+            <thead><tr><th scope="col"><span class="visually-hidden">What it uses</span></th><th scope="col">Local profile</th><th scope="col">Scale profile</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Database</th><td>SQLite</td><td>PostgreSQL and Redis</td></tr>
+              <tr><th scope="row">Files</th><td>Local disk</td><td>S3-compatible storage</td></tr>
+              <tr><th scope="row">Compiling</th><td>Isolated jobs on the same machine</td><td>Separate compiler workers</td></tr>
+            </tbody>
+          </table></div>
+          <div class="l-actions"><a class="l-button l-button--paper" href="./self-hosting.html">See how to self-host</a><a href="./security.html">How Quire protects your work</a></div>
+        </div>
+      </section>
+
+      <section class="l-part" aria-labelledby="questions-title">
+        <div class="l-in l-questions">
           <h2 id="questions-title">Common questions</h2>
           <div>
-          <details open><summary>Can I bring an existing project?</summary><p>Yes. Import a project ZIP, or start from a blank project or a published template. You can export your source at any time.</p></details>
-          <details><summary>Do I need an AI provider?</summary><p>No. Writing and compilation work without one. The assistant and other connected services use providers you configure.</p></details>
-          <details><summary>What do I need to run Quire?</summary><p>The local setup uses Bun, Node.js, and Git. Native compilation also needs Linux with a TeX distribution and the documented isolation tools. The <a href="./docs.html#quick-start">quick start</a> lists the requirements and readiness checks.</p></details>
-          <details><summary>Which features can I use today?</summary><p>Some administration, accessibility and integration work is still in progress. The <a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">feature matrix</a> records what is available and what is not.</p></details>
+            <details open><summary>Can I bring an existing project?</summary><p>Yes. Import a project ZIP, or start from a blank project or a published template. You can export your source at any time.</p></details>
+            <details><summary>Do I need an AI provider?</summary><p>No. Writing and compilation work without one. The assistant and other connected services use providers you configure.</p></details>
+            <details><summary>What do I need to run Quire?</summary><p>The local setup uses Bun, Node.js, and Git. Native compilation also needs Linux with a TeX distribution and the documented isolation tools. The <a href="./docs.html#quick-start">quick start</a> lists the requirements and readiness checks.</p></details>
+            <details><summary>Which features can I use today?</summary><p>Some administration, accessibility and integration work is still in progress. The <a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">feature matrix</a> records what is available and what is not.</p></details>
           </div>
         </div>
       </section>
 
+      <section class="l-close" aria-labelledby="close-title">
+        <div class="l-in"><h2 id="close-title">Free to self-host</h2><div class="l-actions"><a class="l-button l-button--paper" href="./docs.html#quick-start">Run it locally</a><a class="l-button l-button--line" href="./pricing.html">Compare options</a></div></div>
+      </section>
     </main>
     <footer class="site-footer">
       <div class="container footer-inner">
