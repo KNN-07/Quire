@@ -40,6 +40,8 @@ export class EditorSessionController {
   private recoveryKey: string | null = null;
   private expired = false;
   private sequence = 0;
+  /** The latest file choice still loading. A refresh keeps it; only another choice supersedes it. */
+  private opening: { readonly fileId: Id } | null = null;
   private closed = false;
   private disposal: Promise<void> | null = null;
   private closingTransport: Promise<void> = Promise.resolve();
@@ -126,15 +128,23 @@ export class EditorSessionController {
   readonly openFile = async (fileId: Id): Promise<void> => {
     await this.settle();
     const current = this.ready();
+    this.opening = null;
     if (current.document?.file.id === fileId) return;
     const file = current.workspace.files.find(entry => entry.id === fileId);
     if (!file) throw new EditorApiError("FILE_NOT_FOUND", "The selected file no longer exists");
     const transport = this.transport;
     if (!transport) throw new EditorApiError("EDITOR_CLOSED", "The document transport is closed");
-    const request = ++this.sequence;
-    const document = await transport.open(file);
-    if (request !== this.sequence || this.closed || this.expired) return;
-    this.publish({ ...this.ready(), document });
+    const request = this.opening = { fileId };
+    try {
+      const document = await transport.open(file).catch((cause: unknown) => {
+        if (transport === this.transport) throw cause;
+        return null;
+      });
+      // A refresh that replaced the transport opens the chosen file itself.
+      if (transport !== this.transport) { await this.refreshing; return; }
+      if (request !== this.opening || this.closed || this.expired) return;
+      this.publish({ ...this.ready(), document });
+    } finally { if (request === this.opening) this.opening = null; }
   };
   readonly refresh = (): Promise<boolean> => {
     this.refreshRequested = true;
@@ -166,8 +176,10 @@ export class EditorSessionController {
         }
         if (request !== this.sequence || this.closed || this.expired) return replaced;
         if (this.refreshRequested) continue;
+        // The open document can change while the workspace loads.
+        const { document } = this.ready();
         const actorChanged = workspace.access.actorId !== current.workspace.access.actorId;
-        const accessRecovery = needsAccessRefresh(current.document?.getSnapshot().persistence);
+        const accessRecovery = needsAccessRefresh(document?.getSnapshot().persistence);
         const changed = actorChanged || accessRecovery || current.workspace.files.some(previous => {
           const next = workspace.files.find(file => file.id === previous.id);
           return !next || next.version.epoch !== previous.version.epoch || next.path !== previous.path;
@@ -182,7 +194,8 @@ export class EditorSessionController {
           await closing;
           if (request !== this.sequence || this.closed || this.expired) return replaced;
           if (actorChanged) await this.readActor(workspace);
-          await this.open(workspace, current.document?.file.id ?? null);
+          const chosen = workspace.files.find(entry => entry.id === this.opening?.fileId && entry.editable);
+          await this.open(workspace, chosen?.id ?? document?.file.id ?? null);
         }
       } while (this.refreshRequested);
       return replaced;
