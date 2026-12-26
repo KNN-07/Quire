@@ -1,14 +1,18 @@
+import { useEffect, useRef } from "react";
+import { playOnScroll } from "../../../../../site/landing.js";
 import editorScreenshot from "../../../../../site/assets/editor.png?url";
 import gitScreenshot from "../../../../../site/assets/git.png?url";
 
 /** Shares its layout with site/index.html through site/landing.css; the copy differs where the product does. */
 export function Landing({ signedIn }: { readonly signedIn: boolean }) {
   const start = signedIn ? { href: "/projects", label: "Open your projects" } : { href: "/sign-up", label: "Create an account" };
-  return <div className="land">
+  const land = useRef<HTMLDivElement>(null);
+  useEffect(() => land.current ? playOnScroll(land.current) : undefined, []);
+  return <div className="land" ref={land}>
       <section className="l-cover" aria-labelledby="hero-title">
         <div className="l-in">
           <div className="l-copy">
-            <h1 id="hero-title">Write LaTeX together</h1>
+            <h1 id="hero-title" aria-label="Write LaTeX together">Write <span className="l-tex"><span>L</span><span>a</span><span>T</span><span>e</span><span>X</span></span> together</h1>
             <p>Write with co-authors in source or visual mode. Preview the compiled PDF and track revisions in Git.</p>
             <div className="l-actions"><a className="l-button l-button--paper" href={start.href}>{start.label}</a><a className="l-button l-button--line" href="/projects?view=templates">Browse templates</a></div>
             <p className="l-hint">Point at a line of source to find it on the page. In the editor, SyncTeX makes the same jump.</p>
@@ -50,12 +54,12 @@ export function Landing({ signedIn }: { readonly signedIn: boolean }) {
             <figure className="l-shot"><a href={gitScreenshot}><img src={gitScreenshot} alt="The Git view in Quire: two changed files, a highlighted source diff for the introduction, and a box for the commit message." width={1440} height={760} loading="lazy" /></a></figure>
             <div>
               <ul className="l-list"><li>Review source changes before you commit</li><li>Keep branches for experiments and submissions</li><li>Sync with GitHub or GitLab when your operator enables it</li></ul>
-              <pre className="l-command" tabIndex={0}>{`git clone "$PROJECT_URL" paper
+              <pre className="l-command" tabIndex={0}><span>{`git clone "$PROJECT_URL" paper
 cd paper
 git switch -c revision
 # edit your paper locally
 git commit -am "Revise introduction"
-git push origin revision`}</pre>
+git push origin revision`}</span></pre>
               <p className="l-note">Use your project clone URL for PROJECT_URL.</p>
             </div>
           </div>
@@ -65,7 +69,9 @@ git push origin revision`}</pre>
       <section className="l-part l-proof-part" id="ai" aria-labelledby="ai-title">
         <div className="l-in">
           <div className="l-head"><h2 id="ai-title"><span aria-hidden="true">3</span><span>Approve AI edits one by one</span></h2><p>If your operator connects a model, you can ask about selected files or request an edit. Nothing changes in your source until you accept it.</p></div>
-          <figure className="l-proof"><figcaption>Example edit to main.tex</figcaption>We <del>make use of</del> <ins>use</ins> a learned model.</figure>
+          <figure className="l-proof"><figcaption>Example edit to main.tex. Try it:</figcaption>
+            <fieldset aria-label="Your decision on the example edit"><label><input type="radio" name="proof" value="propose" defaultChecked /><span>Suggested</span></label><label><input type="radio" name="proof" value="accept" /><span>Accept</span></label><label><input type="radio" name="proof" value="reject" /><span>Reject</span></label></fieldset>
+            <p>We <del>make use of</del> <ins>use</ins> a learned model.</p></figure>
           <ul className="l-facts"><li>You choose which files and selections it can read.</li><li>Accept or reject each proposed edit before it reaches your files.</li><li>Citation search needs a separate provider. <a href="/self-hosting#ai">Self-hosting with AI</a></li></ul>
         </div>
       </section>
@@ -111,6 +117,7 @@ git push origin revision`}</pre>
 
       <section className="l-close" aria-labelledby="close-title">
         <div className="l-in"><h2 id="close-title">Free to self-host</h2><div className="l-actions"><a className="l-button l-button--paper" href="/self-hosting">Host Quire yourself</a><a className="l-button l-button--line" href="/pricing">Compare options</a></div></div>
+        <div className="l-sorts" aria-hidden="true"><span>∑</span><span>A</span><span>θ</span><span>∫</span><span>§</span><span>E</span><span>π</span><span>{"{"}</span><span>∂</span><span>T</span><span>{"&"}</span><span>{"}"}</span><span>∞</span><span>X</span></div>
       </section>
   </div>;
 }

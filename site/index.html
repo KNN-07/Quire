@@ -36,7 +36,7 @@
       <section class="l-cover" aria-labelledby="hero-title">
         <div class="l-in">
           <div class="l-copy">
-            <h1 id="hero-title">Write LaTeX together</h1>
+            <h1 id="hero-title" aria-label="Write LaTeX together">Write <span class="l-tex"><span>L</span><span>a</span><span>T</span><span>e</span><span>X</span></span> together</h1>
             <p>Write with co-authors in source or visual mode, preview the compiled PDF, and track revisions in Git on your own server.</p>
             <div class="l-actions"><a class="l-button l-button--paper" href="./docs.html#quick-start">Run it locally</a><a class="l-button l-button--line" href="https://github.com/KNN-07/Quire">Explore the source</a></div>
             <p class="l-hint">Point at a line of source to find it on the page. In the editor, SyncTeX makes the same jump.</p>
@@ -78,12 +78,12 @@
             <figure class="l-shot"><a href="./assets/git.png"><img src="./assets/git.png" alt="The Git view in Quire: two changed files, a highlighted source diff for the introduction, and a box for the commit message." width="1440" height="760" loading="lazy"></a></figure>
             <div>
               <ul class="l-list"><li>Review source changes before you commit</li><li>Keep branches for experiments and submissions</li><li>Label versions and restore earlier work</li></ul>
-              <pre class="l-command" tabindex="0">git clone "$PROJECT_URL" paper
+              <pre class="l-command" tabindex="0"><span>git clone "$PROJECT_URL" paper
 cd paper
 git switch -c revision
 # edit your paper locally
 git commit -am "Revise introduction"
-git push origin revision</pre>
+git push origin revision</span></pre>
               <p class="l-note">Use your project clone URL for PROJECT_URL.</p>
             </div>
           </div>
@@ -93,7 +93,9 @@ git push origin revision</pre>
       <section class="l-part l-proof-part" id="ai" aria-labelledby="ai-title">
         <div class="l-in">
           <div class="l-head"><h2 id="ai-title"><span aria-hidden="true">3</span><span>Approve AI edits one by one</span></h2><p>Ask questions about selected files or request an edit. Nothing changes in your source until you accept it.</p></div>
-          <figure class="l-proof"><figcaption>Example edit to main.tex</figcaption>We <del>make use of</del> <ins>use</ins> a learned model.</figure>
+          <figure class="l-proof"><figcaption>Example edit to main.tex. Try it:</figcaption>
+            <fieldset aria-label="Your decision on the example edit"><label><input type="radio" name="proof" value="propose" checked><span>Suggested</span></label><label><input type="radio" name="proof" value="accept"><span>Accept</span></label><label><input type="radio" name="proof" value="reject"><span>Reject</span></label></fieldset>
+            <p>We <del>make use of</del> <ins>use</ins> a learned model.</p></figure>
           <ul class="l-facts"><li>You choose which files and selections it can read.</li><li>Accept or reject each proposed edit before it reaches your files.</li><li>The assistant needs a model provider you configure. Writing and compiling work without one.</li></ul>
         </div>
       </section>
@@ -141,6 +143,7 @@ git push origin revision</pre>
 
       <section class="l-close" aria-labelledby="close-title">
         <div class="l-in"><h2 id="close-title">Free to self-host</h2><div class="l-actions"><a class="l-button l-button--paper" href="./docs.html#quick-start">Run it locally</a><a class="l-button l-button--line" href="./pricing.html">Compare options</a></div></div>
+        <div class="l-sorts" aria-hidden="true"><span>∑</span><span>A</span><span>θ</span><span>∫</span><span>§</span><span>E</span><span>π</span><span>{</span><span>∂</span><span>T</span><span>&amp;</span><span>}</span><span>∞</span><span>X</span></div>
       </section>
     </main>
     <footer class="site-footer">
@@ -150,5 +153,9 @@ git push origin revision</pre>
         <nav aria-label="Footer navigation"><a href="./docs.html">Docs</a><a href="./security.html">Security</a><a href="./privacy.html">Privacy</a><a href="https://github.com/KNN-07/Quire">GitHub</a><a href="https://github.com/KNN-07/Quire/blob/main/docs/feature-matrix.md">Project status</a></nav>
       </div>
     </footer>
+    <script type="module">
+      import { playOnScroll } from "./landing.js";
+      playOnScroll(document.querySelector(".land"));
+    </script>
   </body>
 </html>

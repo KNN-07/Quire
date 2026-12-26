@@ -17,6 +17,8 @@
   --l-serif: "Source Serif 4", Georgia, serif;
   --l-mono: "IBM Plex Mono", ui-monospace, monospace;
   --l-drop: 88px;
+  --l-spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --l-bounce: linear(0, .063, .25 18.2%, .563, 1 36.4%, .813, .75, .813, 1 72.7%, .938, 1 90.9%, .984, 1);
   overflow-x: clip;
   background: var(--l-paper);
   color: var(--l-ink);
@@ -47,12 +49,20 @@
 .land .l-cover > .l-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 40px 72px; align-items: stretch; padding-block: 72px 0; }
 .land .l-copy { align-self: center; padding-bottom: 64px; }
 .land .l-cover h1 { font-size: clamp(52px, 5.4vw, 100px); line-height: .98; letter-spacing: -.03em; }
+/* The LaTeX logo, with its small raised A and lowered E. */
+.land .l-tex { white-space: nowrap; }
+.land .l-tex > span { display: inline-block; text-transform: uppercase; }
+.land .l-tex > :nth-child(2) { margin: 0 -.06em 0 -.27em; font-size: .68em; transform: translateY(-.34em); }
+.land .l-tex > :nth-child(4) { margin: 0 -.05em 0 -.08em; transform: translateY(.19em); }
 .land .l-copy p { margin-top: 28px; max-width: 34ch; color: var(--l-cover-soft); font-size: 20px; line-height: 1.5; }
 .land .l-copy .l-actions { margin-top: 36px; }
 .land .l-copy .l-hint { margin-top: 32px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 28%); font-size: 14px; }
 
 /* The spread: source on the left sheet, the typeset page on the right, more sheets beneath. */
-.land .l-spread { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: calc(-1 * var(--l-drop)); margin-right: calc(-1 * clamp(0px, (100vw - 1500px) / 2, 170px)); color: #16181d; box-shadow: 5px 5px 0 -1px #f7f8ff, 5px 5px 0 0 #b9c5f3, 10px 10px 0 -1px #f7f8ff, 10px 10px 0 0 #b9c5f3, 0 30px 60px rgb(12 22 70 / 32%); }
+.land .l-spread { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: calc(-1 * var(--l-drop)); margin-right: calc(-1 * clamp(0px, (100vw - 1500px) / 2, 170px)); color: #16181d; position: relative; isolation: isolate; box-shadow: 0 30px 60px rgb(12 22 70 / 32%); }
+.land .l-spread::before, .land .l-spread::after { content: ""; position: absolute; z-index: -1; inset: 0; background: #f7f8ff; box-shadow: 0 0 0 1px #b9c5f3; }
+.land .l-spread::before { rotate: 1.4deg; }
+.land .l-spread::after { rotate: -.9deg; }
 .land .l-sheet { position: relative; min-width: 0; padding: clamp(28px, 5cqi, 48px) clamp(20px, 3.6cqi, 38px) 60px; background: #fff; }
 .land .l-sheet::after { content: ""; position: absolute; inset-block: 0; width: 48px; pointer-events: none; }
 .land .l-sheet--source::after { right: 0; background: linear-gradient(to left, rgb(22 24 29 / 13%), transparent); }
@@ -115,10 +125,22 @@
 
 /* A proofreader's correction at reading size, in place of a drawing of a panel. */
 .land .l-proof-part { background: var(--l-wash); }
-.land .l-proof { padding-block: 8px 64px; font: 400 clamp(34px, 3.9vw, 72px)/1.35 var(--l-serif); letter-spacing: -.02em; }
-.land .l-proof del { color: var(--l-cut); text-decoration-thickness: .045em; }
+.land .l-proof { padding-block: 8px 64px; }
+.land .l-proof p { margin-top: 20px; min-height: 1.35em; color: inherit; font: 400 clamp(34px, 3.9vw, 72px)/1.35 var(--l-serif); letter-spacing: -.02em; }
+.land .l-proof :is(del, ins) { display: inline-block; }
+.land .l-proof del { color: var(--l-cut); text-decoration: none; background: linear-gradient(currentcolor, currentcolor) 0 62% / 100% .05em no-repeat; }
 .land .l-proof ins { padding: 0 .12em; border-radius: .06em; background: var(--l-mark); color: #16181d; text-decoration: none; }
-.land .l-proof figcaption { margin: 0 0 12px; font: 14px/1.5 "IBM Plex Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--l-quiet); }
+.land .l-proof figcaption { display: inline-block; margin-right: 16px; font-size: 14px; line-height: 1.5; color: var(--l-quiet); }
+.land .l-proof fieldset { display: inline-flex; margin: 0; padding: 4px; border: 1px solid var(--l-line); border-radius: 10px; background: var(--l-paper); }
+.land .l-proof label { position: relative; cursor: pointer; }
+.land .l-proof input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.land .l-proof label span { display: grid; place-items: center; min-height: 40px; padding: 4px 16px; border-radius: 6px; font-size: 15px; font-weight: 600; color: var(--l-soft); }
+.land .l-proof label:hover span { color: var(--l-ink); }
+.land .l-proof input:checked + span { background: var(--l-cover); color: #fff; }
+.land .l-proof input:focus-visible + span { outline: 2px solid var(--l-blue); outline-offset: 2px; }
+.land .l-proof:has([value="accept"]:checked) del, .land .l-proof:has([value="reject"]:checked) ins { display: none; }
+.land .l-proof:has([value="accept"]:checked) ins { padding: 0; background: none; color: inherit; }
+.land .l-proof:has([value="reject"]:checked) del { background: none; color: inherit; }
 .land .l-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; list-style: none; font-size: 17px; line-height: 1.5; }
 
 .land .l-index { border-top: 1px solid var(--l-ink); }
@@ -142,8 +164,17 @@
 .land .l-questions summary { min-height: 64px; font-size: 18px; }
 .land .l-questions details p { max-width: 62ch; margin: 0 0 22px; font-size: 17px; line-height: 1.55; }
 
-.land .l-close > .l-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px 48px; padding-block: 88px; }
+.land .l-close > .l-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px 48px; padding-block: 88px 72px; }
 .land .l-close h2 { font-size: clamp(40px, 5vw, 84px); }
+/* Loose type sorts, dropped along the bottom of the page. */
+.land .l-close { display: flow-root; overflow: clip; }
+.land .l-close > .l-in { position: relative; z-index: 1; }
+.land .l-sorts { display: flex; align-items: flex-end; justify-content: space-between; width: min(1312px, calc(100% - 48px)); margin: 0 auto -.12em; font: 400 clamp(44px, 5.4vw, 104px)/.95 var(--l-serif); color: #a9bbff; user-select: none; }
+.land .l-sorts span { rotate: var(--r, 0deg); transform-origin: 50% 80%; }
+.land .l-sorts :nth-child(3n + 1) { --r: -11deg; }
+.land .l-sorts :nth-child(3n + 2) { --r: 7deg; }
+.land .l-sorts :nth-child(5n + 3) { --r: 19deg; color: var(--l-mark); }
+.land .l-sorts :nth-child(4n) { --r: -4deg; font-size: 1.25em; color: #fff; }
 
 @media (max-width: 1100px) {
   .land .l-cover > .l-in { grid-template-columns: minmax(0, 1fr); padding-top: 56px; }
@@ -182,7 +213,119 @@
   .land :is(.l-cover, .l-close) .l-button { flex: 1 1 100%; }
   .land .l-close > .l-in { padding-block: 64px; }
   .land .l-close .l-actions { width: 100%; }
+  .land .l-sorts :nth-child(n + 8) { display: none; }
+  .land .l-proof fieldset { margin-top: 12px; }
 }
 @media (max-width: 480px) { .land .l-views { grid-template-columns: minmax(0, 1fr); } }
 @media (hover: none) { .land .l-hint { display: none; } }
+@media (forced-colors: active) { .land .l-proof del { text-decoration: line-through; } }
 @media (prefers-reduced-motion: reduce) { .land * { transition: none !important; } }
+
+/* Motion. Entrances play once and end in the resting styles above; everything after that answers the pointer
+ * with a spring. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes l-drop { from { opacity: 0; translate: 0 -28px; rotate: -7deg; scale: .9; } 25% { opacity: 1; } }
+  @keyframes l-rise { from { opacity: 0; translate: 0 32px; } 30% { opacity: 1; } }
+  @keyframes l-fan { from { rotate: 0deg; } }
+  @keyframes l-hop { 0% { translate: 0 0; } 35% { translate: 0 -.34em; } 100% { translate: 0 0; } }
+  @keyframes l-type { from { clip-path: inset(-2px 100% -2px 0); } to { clip-path: inset(-2px 0 -2px 0); } }
+  @keyframes l-cursor { from { left: 0; opacity: 1; } 99% { opacity: 1; } to { left: 100%; opacity: 0; } }
+  @keyframes l-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  @keyframes l-mark { from { background-color: transparent; } }
+  @keyframes l-flag { from { scale: 0; } }
+  @keyframes l-strike { from { background-size: 0 .05em; } }
+  @keyframes l-fall { from { opacity: 0; translate: 0 -320px; rotate: calc(var(--r, 0deg) + 160deg); } 15% { opacity: 1; } }
+
+  /* LaTeX is typed flat, then its letters hop into the logo one after another. */
+  .land .l-tex > span { animation: l-hop 520ms ease-in-out backwards; transition: rotate 700ms var(--l-spring), scale 700ms var(--l-spring); }
+  .land .l-tex > :nth-child(1) { animation-delay: 500ms; }
+  .land .l-tex > :nth-child(2) { animation-delay: 570ms; }
+  .land .l-tex > :nth-child(3) { animation-delay: 640ms; }
+  .land .l-tex > :nth-child(4) { animation-delay: 710ms; }
+  .land .l-tex > :nth-child(5) { animation-delay: 780ms; }
+  .land .l-tex:hover > span { rotate: -10deg; }
+  .land .l-tex:hover > :nth-child(2n) { rotate: 16deg; scale: 1.14; }
+  .land .l-tex:hover > :nth-child(3) { rotate: 5deg; }
+
+  .land .l-spread { animation: l-rise 900ms var(--l-spring) backwards; }
+  .land .l-spread::before, .land .l-spread::after { animation: l-fan 1s 350ms var(--l-spring) backwards; }
+
+  /* Mai types the first half while Kien types the second. Each block lands on the page once its source is in.
+   * --t is when a block starts, --n its line, --end how long its source takes. \end lines arrive with their
+   * \begin, as the editor completes them. */
+  .land .l-spread { --mai: #8a4b08; --kien: #0b6656; }
+  .land .l-sheet pre > span { --t: 1.7s; --who: var(--mai); }
+  .land .l-spread [data-pair="title"] { --t: .7s; --end: .7s; }
+  .land .l-spread [data-pair="authors"] { --t: 1.36s; --end: .36s; }
+  .land .l-spread [data-pair="section"] { --t: 2.02s; --end: .36s; }
+  .land .l-spread [data-pair="state"] { --t: 2.36s; --end: .7s; }
+  .land .l-spread [data-pair="equation"] { --t: .9s; --end: .7s; --who: var(--kien); }
+  .land .l-spread [data-pair="loss"] { --t: 1.56s; --end: .7s; --who: var(--kien); }
+  .land .l-spread [data-pair="contributions"] { --t: 2.22s; --end: .36s; --who: var(--kien); }
+  .land .l-spread [data-pair="items"] { --t: 2.56s; --end: 1s; --who: var(--kien); }
+  .land .l-sheet pre [data-pair] { animation: l-mark 300ms calc(var(--t) + var(--end)) backwards; }
+  .land .l-sheet pre i { width: fit-content; max-width: 100%; animation: l-type 330ms calc(var(--t) + var(--n, 0) * 330ms) steps(14) backwards; }
+  .land .l-sheet pre i:nth-child(2) { --n: 1; }
+  .land .l-sheet pre i:nth-child(3) { --n: 2; }
+  .land .l-sheet pre span:is([data-pair="equation"], [data-pair="items"]) i:last-child { --n: 0; }
+  .land .l-sheet pre i::after { content: ""; position: absolute; inset-block: .35em; left: 100%; width: 2px; margin-left: -2px; opacity: 0; background: var(--who); animation: l-cursor 330ms calc(var(--t) + var(--n, 0) * 330ms) steps(14); }
+  .land .l-caret::after { transform-origin: 0 0; animation: l-flag 600ms 3.1s var(--l-spring) backwards; }
+  .land .l-caret--two::after { animation-delay: 3.55s; }
+  .land .l-page [data-pair] { animation: l-drop 700ms calc(var(--t) + var(--end)) var(--l-spring) backwards; transition: background-color 140ms ease, scale 600ms var(--l-spring), rotate 600ms var(--l-spring); }
+
+  /* Pointing at a pair makes its place on the page jump up to meet you. */
+  .land .l-spread:has([data-pair="title"]:hover) .l-page [data-pair="title"],
+  .land .l-spread:has([data-pair="authors"]:hover) .l-page [data-pair="authors"],
+  .land .l-spread:has([data-pair="section"]:hover) .l-page [data-pair="section"],
+  .land .l-spread:has([data-pair="state"]:hover) .l-page [data-pair="state"],
+  .land .l-spread:has([data-pair="equation"]:hover) .l-page [data-pair="equation"],
+  .land .l-spread:has([data-pair="loss"]:hover) .l-page [data-pair="loss"],
+  .land .l-spread:has([data-pair="contributions"]:hover) .l-page [data-pair="contributions"],
+  .land .l-spread:has([data-pair="items"]:hover) .l-page [data-pair="items"] { scale: 1.05; rotate: -1.2deg; }
+
+  .land .l-button { transition: background-color 140ms ease, border-color 140ms ease, scale 500ms var(--l-spring), rotate 500ms var(--l-spring); }
+  .land .l-button:hover { scale: 1.04; rotate: -1deg; }
+  .land .l-button:active { scale: .95; rotate: 0deg; }
+
+  /* landing.js holds a part with l-wait until it scrolls in, then swaps it for l-play. */
+  .land .l-wait:is(.l-shot, .l-command), .land .l-wait > * { opacity: 0; }
+  .land .l-play:is(.l-views, .l-list, .l-facts, .l-index, .l-questions) > *, .land .l-play tr, .land .l-head.l-play > p, .land .l-proof.l-play > *, .land .l-close.l-play .l-in > * { animation: l-rise 700ms calc(var(--i, 0) * 80ms) var(--l-spring) backwards; }
+  .land .l-play :nth-child(2) { --i: 1; }
+  .land .l-play :nth-child(3) { --i: 2; }
+  .land .l-play :nth-child(4) { --i: 3; }
+  .land .l-play :nth-child(5) { --i: 4; }
+  .land .l-play :nth-child(6) { --i: 5; }
+  .land .l-head h2 > span { display: inline-block; }
+  .land .l-head.l-play h2 > span:first-child { animation: l-drop 800ms 120ms var(--l-spring) backwards; }
+  .land .l-head.l-play h2 > span:last-child { animation: l-rise 700ms var(--l-spring) backwards; }
+  .land .l-shot { transition: rotate 700ms var(--l-spring), scale 700ms var(--l-spring); }
+  .land .l-shot.l-play { animation: l-drop 1s var(--l-spring) backwards; }
+  .land .l-shot:hover { rotate: -.5deg; scale: 1.008; }
+  .land .l-command.l-play { animation: l-rise 700ms var(--l-spring) backwards; }
+  .land .l-command.l-play > span { display: block; animation: l-print 1.5s 400ms steps(6) backwards; }
+
+  /* The strike is drawn, then the correction lands beside it. The same landing answers Accept and Reject. */
+  .land .l-proof.l-play del { animation: l-strike 500ms 700ms ease-out backwards; }
+  .land .l-proof ins { animation: l-drop 700ms var(--l-spring) backwards; }
+  .land .l-proof.l-play:has([value="propose"]:checked) ins { animation-delay: 1.1s; }
+  .land .l-proof:has([value="reject"]:checked) del { animation: l-hop 420ms ease-in-out; }
+  .land .l-proof:has([value="accept"]:checked) ins { animation: l-hop 420ms ease-in-out; }
+  .land .l-proof label span { transition: scale 500ms var(--l-spring); }
+  .land .l-proof input:active + span { scale: .92; }
+
+  .land .l-index dt { transition: translate 500ms var(--l-spring), color 140ms ease; }
+  .land .l-index > div:hover dt { translate: 12px 0; color: var(--l-blue); }
+  .land .l-host .l-index > div:hover dt { color: #9db0ff; }
+
+  .land .l-sorts span { transition: translate 600ms var(--l-spring), rotate 600ms var(--l-spring); }
+  .land .l-close.l-play .l-sorts span { animation: l-fall 1.1s calc(200ms + var(--d, 0) * 1ms) var(--l-bounce) backwards; }
+  .land .l-sorts :nth-child(2n) { --d: 260; }
+  .land .l-sorts :nth-child(3n) { --d: 120; }
+  .land .l-sorts :nth-child(5n + 1) { --d: 420; }
+  .land .l-sorts :nth-child(7n + 4) { --d: 560; }
+  .land .l-sorts span:hover { translate: 0 -.12em; rotate: calc(var(--r, 0deg) * -1.6); }
+
+  .land .l-questions details { interpolate-size: allow-keywords; }
+  .land .l-questions details::details-content { block-size: 0; overflow: clip; transition: block-size 320ms cubic-bezier(.2, .8, .2, 1), content-visibility 320ms allow-discrete; }
+  .land .l-questions details[open]::details-content { block-size: auto; }
+}
